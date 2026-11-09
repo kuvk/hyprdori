@@ -39,7 +39,7 @@ Dropdown {
         id: dnsMetrics
 
         font.family: Theme.font
-        font.pixelSize: Theme.fontSize - 1
+        font.pixelSize: Theme.smallSize
     }
 
     // Lines under a working connection, one every few seconds
