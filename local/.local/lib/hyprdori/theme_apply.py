@@ -317,16 +317,21 @@ def set_shape(shape: str) -> None:
 
 def btop_corners(shape: str) -> None:
     """btop has no includes and rewrites btop.conf itself, so the one line is changed in
-    place; a running btop re-reads it on SIGUSR2."""
-    conf = HOME / ".config/btop/btop.conf"
-    try:
-        text = conf.read_text()
-    except OSError:
-        return
+    place; a running btop re-reads it on SIGUSR2. Also in the copy ~/.local/bin/btop runs btop
+    on while the NVIDIA card sleeps, which that btop reads instead."""
+    copy = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "btop-without-nvidia.conf"
     line = f"rounded_corners = {'false' if shape == 'square' else 'true'}"
-    new = re.sub(r"^rounded_corners\s*=.*$", line, text, count=1, flags=re.M)
-    if new != text:
-        conf.write_text(new)
+    changed = False
+    for conf in (HOME / ".config/btop/btop.conf", copy):
+        try:
+            text = conf.read_text()
+        except OSError:
+            continue
+        new = re.sub(r"^rounded_corners\s*=.*$", line, text, count=1, flags=re.MULTILINE)
+        if new != text:
+            conf.write_text(new)
+            changed = True
+    if changed:
         run_quiet(["pkill", "-USR2", "-x", "btop"])
 
 

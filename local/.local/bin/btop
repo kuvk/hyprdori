@@ -21,7 +21,13 @@ fi
 copy="${XDG_RUNTIME_DIR:-/tmp}/btop-without-nvidia.conf"
 shown=$(grep '^shown_gpus = ' "$conf")
 sed -E '/^shown_gpus = /{s/nvidia ?//; s/ +"$/"/}' "$conf" >"$copy"
-"$real" -c "$copy" "$@"
+# Waiting for btop here, this script is named btop too: the theme switch's reload signal
+# (pkill -USR2 -x btop) would end it and leave btop running on a closed terminal (100% CPU).
+# Ignored here and in btop until btop sets its own handler, which reloads the config
+trap '' USR2
+# with -c, btop looks for its themes only in its own install: the user's (the current theme's)
+# are named
+"$real" -c "$copy" --themes-dir "${conf%/*}/themes" "$@"
 status=$?
 # back into the real config (written through its link into Hyprdori)
 sed "s|^shown_gpus = .*|$shown|" "$copy" >"$copy.new" && cat "$copy.new" >"$conf"
