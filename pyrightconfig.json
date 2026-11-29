@@ -1,0 +1,6 @@
+{
+  "executionEnvironments": [
+    { "root": "local/.local/lib/hyprdori" },
+    { "root": "local/.local/bin", "extraPaths": ["local/.local/lib/hyprdori"] }
+  ]
+}

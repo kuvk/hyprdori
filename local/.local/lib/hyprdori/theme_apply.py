@@ -9,9 +9,10 @@ import signal
 import subprocess
 from pathlib import Path
 
-import browsers as browser_table
 from theme_colors import CURRENT_DIR, HOME, current_theme, notify, run_quiet
 from theme_render import EXTRA_DESTINATIONS, SPICETIFY_DIR, generate, write_if_changed
+
+import browsers as browser_table
 
 
 def hypr_running() -> bool:
@@ -125,8 +126,10 @@ def reload_visible(theme: dict) -> None:
             [
                 "hyprctl",
                 "eval",
-                "package.loaded['configs.generated.theme'] = nil; local ok, t = pcall(require, 'configs.generated.theme'); "
-                "if ok then hl.config({ general = { col = { active_border = t.active_border, inactive_border = t.inactive_border } } }) end",
+                (
+                    "package.loaded['configs.generated.theme'] = nil; local ok, t = pcall(require, 'configs.generated.theme'); "
+                    "if ok then hl.config({ general = { col = { active_border = t.active_border, inactive_border = t.inactive_border } } }) end"
+                ),
             ]
         )
 
@@ -141,7 +144,7 @@ def spicetify_follows() -> bool:
         return False
     return (
         shutil.which("spicetify") is not None
-        and re.search(r"^current_theme\s*=\s*hyprdori\s*$", config, re.M) is not None
+        and re.search(r"^current_theme\s*=\s*hyprdori\s*$", config, re.MULTILINE) is not None
     )
 
 
@@ -181,7 +184,7 @@ def reload_apps(theme: dict) -> None:
     redraw_prompts()
     if (
         shutil.which("tmux")
-        and subprocess.run(["tmux", "info"], capture_output=True).returncode == 0
+        and subprocess.run(["tmux", "info"], capture_output=True, check=False).returncode == 0
     ):
         run_quiet(["tmux", "source-file", str(HOME / ".tmux.conf")])
     # a running cliamp re-reads the theme file when told to switch to it
@@ -209,7 +212,7 @@ def reload_apps(theme: dict) -> None:
             path = theme["dir"] / path
         if path.exists():
             out = subprocess.run(
-                ["hyprctl", "monitors", "-j"], capture_output=True, text=True
+                ["hyprctl", "monitors", "-j"], capture_output=True, text=True, check=False
             )
             try:
                 monitors = [m["name"] for m in json.loads(out.stdout)]
@@ -223,20 +226,31 @@ def reload_apps(theme: dict) -> None:
 
 def reload_zathura() -> None:
     """Open zathura windows read their config again (current/zathurarc: colors and font).
-    Each one is on the session bus as org.pwmt.zathura.PID-<pid> and runs a command sent to it."""
+    Each one is on the session bus as org.pwmt.zathura.PID-<pid> and runs a command sent to it.
+    """
     if not shutil.which("busctl"):
         return
     out = subprocess.run(
         ["busctl", "--user", "list", "--no-legend", "--no-pager"],
         capture_output=True,
         text=True,
+        check=False,
     )
     for line in out.stdout.splitlines():
         name = line.split(maxsplit=1)[0] if line.strip() else ""
         if name.startswith("org.pwmt.zathura.PID-"):
             run_quiet(
-                ["busctl", "--user", "call", name, "/org/pwmt/zathura", "org.pwmt.zathura",
-                 "ExecuteCommand", "s", "source"]
+                [
+                    "busctl",
+                    "--user",
+                    "call",
+                    name,
+                    "/org/pwmt/zathura",
+                    "org.pwmt.zathura",
+                    "ExecuteCommand",
+                    "s",
+                    "source",
+                ]
             )
 
 
@@ -289,12 +303,19 @@ def browsers(color: str) -> None:
         ["sudo", "-n", BROWSER_HELPER, color[1:]],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        check=False,
     )
     if result.returncode != 0:
         return
     # Running browsers pick the policy up without a restart
     for browser in browser_table.installed(default_first=False):
-        if browser.policy and subprocess.run(["pgrep", "-x", browser.process], capture_output=True).returncode == 0:
+        if (
+            browser.policy
+            and subprocess.run(
+                ["pgrep", "-x", browser.process], capture_output=True, check=False
+            ).returncode
+            == 0
+        ):
             subprocess.Popen(
                 [browser.command, "--refresh-platform-policy", "--no-startup-window"],
                 stdout=subprocess.DEVNULL,
@@ -309,7 +330,7 @@ def set_shape(shape: str) -> None:
     # templates that draw corners (lazygit)
     generate(current_theme())
     # nvim watches the file
-    if subprocess.run(["tmux", "info"], capture_output=True).returncode == 0:
+    if subprocess.run(["tmux", "info"], capture_output=True, check=False).returncode == 0:
         run_quiet(["tmux", "source-file", str(HOME / ".tmux.conf")])
     restart_yazi()
     btop_corners(shape)
@@ -346,6 +367,7 @@ def notify_switch(summary: str) -> None:
             [str(script), "--check"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            check=False,
         ).returncode
         == 0
     )
