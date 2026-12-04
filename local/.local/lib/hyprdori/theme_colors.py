@@ -162,7 +162,7 @@ def icon_strings(colors: dict) -> dict:
 # saved settings file has them: the same as the shell's (hyprdori-check compares them)
 SETTING_DEFAULTS = {
     "font": "JetBrainsMono Nerd Font",
-    "displayFont": "SF Pro Display",
+    "displayFont": "Adwaita Sans",
     "monoEverywhere": False,
     "fontHinting": "slight",
     "fontAntialiasing": "rgba",
