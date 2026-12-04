@@ -9,5 +9,5 @@ link_text = rgba({{ accent.hex }}ff)
 accent = rgba({{ accent.hex }}ff)
 accent_secondary = rgba({{ accent.hex }}ff)
 icon_theme = {{ icon_theme }}
-font_family = {{ text_font }}
+font_family = {{ shell_font }}
 font_family_monospace = {{ nerd_font }}

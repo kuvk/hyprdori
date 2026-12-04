@@ -17,4 +17,6 @@ return {
   inactive_opacity = {{ hypr_inactive_opacity }},
   blur = {{ hypr_blur }},
   animations = {{ hypr_animations }},
+  -- Hyprland's own text (group bars, its messages): the shell's font (Settings > Fonts)
+  font_family = "{{ shell_font }}",
 }

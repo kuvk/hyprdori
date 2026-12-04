@@ -3,7 +3,6 @@ as the templates use them (load_theme). For hyprdori-theme-set and what reads th
 (hyprdori-theme-icons, hyprdori-check)."""
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -22,12 +21,6 @@ CURRENT_DIR = THEME_DIR / "current"
 ICONS_DIR = THEME_DIR / "icons"
 STATE_FILE = CURRENT_DIR / "theme"
 DEFAULT_THEME = "catppuccin"
-
-# there or not: browsers keep the display font with Monospace everywhere (hyprdori-browser-theme-setup)
-BROWSER_DISPLAY_FONT = (
-    Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
-    / "hyprdori/browser-display-font"
-)
 
 # The named colors in every theme's colors.toml (missing ones are worked out)
 PALETTE = (
@@ -163,7 +156,7 @@ def icon_strings(colors: dict) -> dict:
 SETTING_DEFAULTS = {
     "font": "JetBrainsMono Nerd Font",
     "displayFont": "Adwaita Sans",
-    "monoEverywhere": False,
+    "monoOnly": False,
     "fontHinting": "slight",
     "fontAntialiasing": "rgba",
     "windowButtons": False,
@@ -204,11 +197,14 @@ def shell_settings() -> dict:
             continue
         settings.update({key: saved[key] for key in settings if key in saved})
         # settings saved before these names: the Nerd Font was the terminals' font, and
-        # "Nerd Fonts only" put it everywhere
+        # "Nerd Fonts only", then "Monospace everywhere", put it everywhere
         if "font" not in saved and saved.get("nerdFont"):
             settings["font"] = saved["nerdFont"]
-        if "monoEverywhere" not in saved and "nerdFontOnly" in saved:
-            settings["monoEverywhere"] = bool(saved["nerdFontOnly"])
+        if "monoOnly" not in saved:
+            for old in ("monoEverywhere", "nerdFontOnly"):
+                if old in saved:
+                    settings["monoOnly"] = bool(saved[old])
+                    break
     return settings | SETTINGS_OVERRIDE
 
 
@@ -420,15 +416,11 @@ def load_theme(name: str) -> dict:
         "cursor_size": str(shell["cursorSize"]),
         # Settings > Fonts: the terminals' font (also monospace), and what apps show text in
         "nerd_font": shell["font"],
-        "text_font": shell["font"] if shell["monoEverywhere"] else shell["displayFont"],
-        # the browsers' own text (tabs, address bar, menus; fontconfig.conf): the display font
-        # with Monospace everywhere when they don't follow the font (hyprdori-browser-theme-setup
-        # --follow-font false), else the same as everything else (the rule changes nothing)
-        "browser_font": (
-            shell["displayFont"]
-            if shell["monoEverywhere"] and BROWSER_DISPLAY_FONT.exists()
-            else (shell["font"] if shell["monoEverywhere"] else shell["displayFont"])
-        ),
+        # apps' text (GTK, Qt, browsers' own): always the display font
+        "text_font": shell["displayFont"],
+        # Hyprdori's own text outside the shell (Hyprland's, its dialogs', the login screen's):
+        # the shell's font, so the monospace font with Monospace only
+        "shell_font": shell["font"] if shell["monoOnly"] else shell["displayFont"],
         "font_hinting": hinting,
         "font_antialiasing": antialiasing,
         "gtk_font_pt": gtk_font_pt(),

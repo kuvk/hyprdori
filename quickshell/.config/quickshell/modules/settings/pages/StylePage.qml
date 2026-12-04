@@ -215,6 +215,21 @@ ColumnLayout {
                 }
             }
         }
+
+        // the monospace font (Settings > Fonts) in the shell, Hyprland and the login screen; apps
+        // keep the display font
+        SettingRow {
+            label: "Monospace only"
+            hint: "Applied to shell and Hyprland"
+
+            Switch {
+                checked: Config.monoOnly
+                onToggled: {
+                    Config.monoOnly = !Config.monoOnly;
+                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing]);
+                }
+            }
+        }
     }
 
     SettingsSection {

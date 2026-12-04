@@ -70,21 +70,9 @@ ColumnLayout {
         }
     }
 
-    SettingRow {
-        label: "Monospace everywhere"
-
-        Switch {
-            checked: Config.monoEverywhere
-            onToggled: {
-                Config.monoEverywhere = !Config.monoEverywhere;
-                fontApply.restart();
-            }
-        }
-    }
-
     Caption {
         Layout.topMargin: 4
-        text: "Font"
+        text: "Monospace font"
     }
 
     FontDropdown {
@@ -100,11 +88,9 @@ ColumnLayout {
     Caption {
         Layout.topMargin: 4
         text: "Display font"
-        opacity: Config.monoEverywhere ? 0.4 : 1
     }
 
     FontDropdown {
-        enabled: !Config.monoEverywhere
         value: Config.displayFont
         options: fontsPage.displayFonts
         onPicked: family => {
@@ -143,6 +129,6 @@ ColumnLayout {
         id: fontApply
 
         interval: 400
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoEverywhere ? "on" : "off", Config.fontHinting, Config.fontAntialiasing])
+        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing])
     }
 }
