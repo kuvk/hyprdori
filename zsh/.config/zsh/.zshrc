@@ -13,7 +13,7 @@ path=(
     $HOME/.config/spicetify
     $HOME/.pyenv/shims
     $HOME/.pyenv/bin
-    $HOME/.cargo/bin
+    ${CARGO_HOME:-$HOME/.local/share/cargo}/bin
     $path
 )
 path=(${^path}(N-/))

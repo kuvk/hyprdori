@@ -473,6 +473,10 @@ echo "Linked: ${packages[*]}"
 
 # --- Packages -------------------------------------------------------------------------------------------
 step "Packages"
+# Go's and cargo's folders where the session and zsh put them (environment.lua, .zshenv), not ~/go
+# and ~/.cargo: the AUR builds below use them before either is set
+export GOPATH=${GOPATH:-${XDG_DATA_HOME:-$HOME/.local/share}/go}
+export CARGO_HOME=${CARGO_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/cargo}
 if ! command -v paru >/dev/null; then
     echo "Building paru from the AUR"
     build=$(mktemp -d)
