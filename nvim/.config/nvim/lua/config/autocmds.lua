@@ -81,6 +81,9 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = { "conf" },
   callback = function(ev)
     vim.bo[ev.buf].commentstring = "# %s"
+    -- a fold for each [section] (pacman.conf, Hyprdori's packages/*.conf), which treesitter
+    -- has no parser for; after/syntax/conf.lua colors the headers
+    vim.opt_local.foldexpr = [=[getline(v:lnum) =~# '^\s*\[[^]]\+\]' ? '>1' : '=']=]
   end,
 })
 vim.api.nvim_create_autocmd("FileType", {
