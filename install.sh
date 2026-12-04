@@ -554,6 +554,10 @@ install.sh again: it skips what's done and goes on from here."
     exit 1
 fi
 
+# The home folder's own folders (Documents, Downloads, Pictures, ...), named in the system's
+# language; those there already stay
+xdg-user-dirs-update && echo "The home folder's folders are there (~/.config/user-dirs.dirs names them)"
+
 # Flathub's apps: the chosen sections' ([flatpak], [gaming])
 mapfile -t apps < <(wanted_flatpaks)
 if ((${#apps[@]})); then
