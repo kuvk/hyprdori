@@ -82,10 +82,10 @@ Singleton {
     readonly property int borderWidth: Config.borderWidth
 
     // Fonts. Settings > Fonts: text in the display font, or the terminals' (monoFont) with
-    // "Monospace everywhere". Icons from Symbols Nerd Font, centered in buttons whatever the
+    // "Monospace only". Icons from Symbols Nerd Font, centered in buttons whatever the
     // font; without it, the font's own (a Nerd Font's proportional "Propo" variant when installed)
     readonly property string monoFont: Config.font || "JetBrainsMono Nerd Font"
-    readonly property string font: Config.monoEverywhere ? monoFont : (Config.displayFont || "Adwaita Sans")
+    readonly property string font: Config.monoOnly ? monoFont : (Config.displayFont || "Adwaita Sans")
     readonly property string iconFont: {
         const families = Qt.fontFamilies();
         if (families.includes("Symbols Nerd Font"))

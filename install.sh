@@ -280,12 +280,6 @@ if ask "Virtual machines and Docker ([vm] in packages/apps.conf)?" "$($guest && 
     groups+=(vm)
 fi
 ask "Flatpak apps: Obsidian, Flatseal ([flatpak] in packages/apps.conf)?" y && groups+=(flatpak)
-# The browsers' own text (tabs, address bar, menus): the font everything else uses, or always the
-# display font, so a later Monospace everywhere (Settings > Fonts) leaves them alone, a monospace
-# font being wide there. hyprdori-browser-theme-setup --follow-font true|false changes it later.
-browser_font=true
-ask "Browsers: should their tabs, address bar and menus follow the font everything else uses (also monospace, if you turn that on)?" y ||
-browser_font=false
 # The boot menu, splash and login screen ([menu], [splash], [login] in packages/system.conf):
 # each only when chosen, and kept once set up (uninstall.sh removes them). What's there already
 # picks the defaults
@@ -649,8 +643,6 @@ mimeapps=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
 [[ -e $mimeapps ]] || { install -Dm644 "$hyprdori/packages/mimeapps.list" "$mimeapps" && record file "$mimeapps"; }
 # The browsers' color policy helper, so the theme below colors the Chromium-based browsers too
 sudo "$HOME/.local/bin/hyprdori-browser-theme-setup" >/dev/null
-# and the browsers' font, as answered above (no sudo: a per-user setting)
-"$HOME/.local/bin/hyprdori-browser-theme-setup" --follow-font "$browser_font" >/dev/null
 "$HOME/.local/bin/hyprdori-theme-set"
 # Backgrounds: ~/.local/share/hyprdori/backgrounds/default (wallpapers) and /live, and
 # ~/.config/hyprdori/backgrounds.json for more folders. The desktop, lock screen and login

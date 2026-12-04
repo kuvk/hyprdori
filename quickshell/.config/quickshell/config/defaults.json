@@ -45,7 +45,7 @@
   "lockImage": "",
   "lockInputOpacity": 75,
   "lockPowerOpacity": 85,
-  "monoEverywhere": false,
+  "monoOnly": false,
   "nightlightEnd": "07:00",
   "nightlightSchedule": false,
   "nightlightStart": "20:00",

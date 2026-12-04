@@ -54,11 +54,12 @@ Singleton {
     // the login screen's power buttons
     property alias lockPowerOpacity: adapter.lockPowerOpacity
 
-    // Fonts (hyprdori-theme-set --fonts): the terminals' font, monospaced; the display font for
-    // the shell's and apps' text unless monoEverywhere puts the font there too
+    // Fonts (hyprdori-theme-set --fonts): the monospace font, the terminals'; the display font for
+    // the shell's, Hyprland's, the login screen's and apps' text. monoOnly puts the monospace font
+    // in the shell, Hyprland and the login screen too, never in apps
     property alias font: adapter.font
     property alias displayFont: adapter.displayFont
-    property alias monoEverywhere: adapter.monoEverywhere
+    property alias monoOnly: adapter.monoOnly
     property alias fontHinting: adapter.fontHinting
     property alias fontAntialiasing: adapter.fontAntialiasing
 
@@ -236,7 +237,7 @@ Singleton {
             // Fonts
             property string font: "JetBrainsMono Nerd Font"
             property string displayFont: "Adwaita Sans"
-            property bool monoEverywhere: false
+            property bool monoOnly: false
             property string fontHinting: "slight"
             property string fontAntialiasing: "rgba"
 

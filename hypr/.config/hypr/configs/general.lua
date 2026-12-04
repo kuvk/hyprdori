@@ -34,6 +34,8 @@ hl.config({
   },
 
   misc = {
+    -- Hyprland's own text: the shell's font (Settings > Fonts)
+    font_family = theme.font_family or "Sans",
     force_default_wallpaper = 0,
     disable_hyprland_logo = true,
     disable_splash_rendering = true,

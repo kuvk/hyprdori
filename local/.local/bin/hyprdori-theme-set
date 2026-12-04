@@ -20,8 +20,9 @@ out. After Omarchy's omarchy-theme-color and omarchy-theme-set-templates
                           apply a cursor everywhere (Settings > Style saves the choice)
   hyprdori-theme-set --fonts FONT DISPLAY on|off HINTING ANTIALIASING
                           apply the fonts (Settings > Fonts saves the choice): FONT for
-                          terminals and fontconfig's monospace, DISPLAY for the shell, apps and
-                          the login screen, or FONT there too with on (Monospace everywhere).
+                          terminals and fontconfig's monospace, DISPLAY for apps (and
+                          fontconfig's sans-serif), the shell, Hyprland and the login screen,
+                          or FONT in those three with on (Monospace only).
                           HINTING: none|slight|medium|full, ANTIALIASING: none|grayscale|rgba
   hyprdori-theme-set --login    rewrite the login screen's colors from Settings > Style > Lock screen
   hyprdori-theme-set --text-size  GTK's font size from Displays > Text size (hyprdori-monitors)
@@ -100,11 +101,11 @@ def main(argv: list[str]) -> int:
         run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", strings["icon_theme"]])
         return 0
     if len(argv) == 6 and argv[0] == "--fonts":
-        font, display, everywhere, hinting, antialiasing = argv[1:]
-        if everywhere not in ("on", "off") or hinting not in HINTINGS or antialiasing not in ANTIALIASINGS:
-            print(f"Unknown font options '{everywhere} {hinting} {antialiasing}'", file=sys.stderr)
+        font, display, mono_only, hinting, antialiasing = argv[1:]
+        if mono_only not in ("on", "off") or hinting not in HINTINGS or antialiasing not in ANTIALIASINGS:
+            print(f"Unknown font options '{mono_only} {hinting} {antialiasing}'", file=sys.stderr)
             return 1
-        SETTINGS_OVERRIDE.update(font=font, displayFont=display, monoEverywhere=everywhere == "on",
+        SETTINGS_OVERRIDE.update(font=font, displayFont=display, monoOnly=mono_only == "on",
                                  fontHinting=hinting, fontAntialiasing=antialiasing)
         apply_fonts(generate(current_theme())["strings"])
         # kitty rereads kitty-font.conf, zathura its config
