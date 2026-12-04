@@ -263,6 +263,7 @@ local floating = {
   { name = "brasero", class = "^brasero$" },
   { name = "timeshift", class = "^timeshift-gtk$" },
   { name = "frame-checker", class = "^Frame Checker$" },
+  { name = "qbittorrent-windows", class = "^org\\.qbittorrent\\.qBittorrent$", title = "negative:.*qBittorrent v.*" },
   { name = "ubisoft-connect", title = "^Ubisoft Connect$" },
   { name = "rockstar", title = "^Rockstar Games.*" },
 }
