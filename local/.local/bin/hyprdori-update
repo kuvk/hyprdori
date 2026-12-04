@@ -87,7 +87,8 @@ if [[ ${1:-} == --in-window ]]; then
         "the boot menu when Limine or a kernel changed, Neovim's plugins, spicetify and" \
         "Hyprdori's migrations. It asks before each package transaction." \
         "" "Boot menu and splash: Limine's menu and the Plymouth splash in the current theme," \
-        "logos and password field, and the login screen's layout." \
+        "logos and password field, and the login screen's layout. A kernel installed since" \
+        "(linux-lts, ...) goes on the boot menu too." \
         "" "Maintenance: clean up what builds up (old packages in pacman's cache, AUR build" \
         "folders, orphaned packages, unused Flatpak runtimes, download caches, crash dumps, the" \
         "journal), each showing what it frees and asking first; then failed services and config" \
