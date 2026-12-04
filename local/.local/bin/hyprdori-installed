@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Which of Hyprdori's boot and login parts this machine has, answered in one place. Each is set
-# up only when chosen at install (packages/boot.txt), and each leaves a mark this reads, so a
+# up only when chosen at install (packages/system.conf), and each leaves a mark this reads, so a
 # script asks `hyprdori-installed menu && ...`; with several, all must hold. Nothing is cached: a
 # check is a file or two read.
 #
