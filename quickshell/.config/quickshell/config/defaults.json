@@ -26,7 +26,7 @@
   "clockFormat": "dddd HH:mm",
   "cursorSize": 24,
   "cursorTheme": "Adwaita",
-  "displayFont": "SF Pro Display",
+  "displayFont": "Adwaita Sans",
   "font": "JetBrainsMono Nerd Font",
   "fontAntialiasing": "rgba",
   "fontHinting": "slight",

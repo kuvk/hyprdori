@@ -235,7 +235,7 @@ Singleton {
 
             // Fonts
             property string font: "JetBrainsMono Nerd Font"
-            property string displayFont: "SF Pro Display"
+            property string displayFont: "Adwaita Sans"
             property bool monoEverywhere: false
             property string fontHinting: "slight"
             property string fontAntialiasing: "rgba"

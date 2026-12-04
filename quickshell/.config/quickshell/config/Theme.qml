@@ -85,7 +85,7 @@ Singleton {
     // "Monospace everywhere". Icons from Symbols Nerd Font, centered in buttons whatever the
     // font; without it, the font's own (a Nerd Font's proportional "Propo" variant when installed)
     readonly property string monoFont: Config.font || "JetBrainsMono Nerd Font"
-    readonly property string font: Config.monoEverywhere ? monoFont : (Config.displayFont || "SF Pro Display")
+    readonly property string font: Config.monoEverywhere ? monoFont : (Config.displayFont || "Adwaita Sans")
     readonly property string iconFont: {
         const families = Qt.fontFamilies();
         if (families.includes("Symbols Nerd Font"))
