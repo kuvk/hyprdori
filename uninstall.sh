@@ -411,7 +411,7 @@ PY
             run sudo flatpak uninstall -y "${apps[@]}"
         fi
     else
-        echo "No record of what install.sh added (it was installed before the record was kept): packages/*.txt lists what it installs."
+        echo "No record of what install.sh added (it was installed before the record was kept): packages/*.conf lists what it installs."
     fi
     run sudo rm -rf /etc/hyprdori
 

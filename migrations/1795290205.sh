@@ -9,5 +9,5 @@ if ((${#pkgs[@]} == 0)); then
     rm -f "$file"
     echo "Removed ~/.config/hyprdori/user_pkg.txt (only notes; install.sh no longer reads it)"
 else
-    echo "$file is no longer read: move ${pkgs[*]} to packages/apps.txt, then delete it"
+    echo "$file is no longer read: move ${pkgs[*]} to [apps] in packages/apps.conf, then delete it"
 fi

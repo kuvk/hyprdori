@@ -5,15 +5,15 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/kuvk/hyprdori/main/boot.sh | bash
 #
-# Expects only what packages/base.txt lists, and a user with sudo. Any boot loader, login
-# screen, file system and drive layout, encrypted or not: Hyprdori's boot menu (Limine), boot
-# splash (Plymouth) and login screen (SDDM) are each asked about, on by default where nothing
-# else is in their place. Safe to run again: each step skips what's already done. What it
+# Expects only what [base] in packages/system.conf lists, and a user with sudo. Any boot loader,
+# login screen, file system and drive layout, encrypted or not: Hyprdori's boot menu (Limine),
+# boot splash (Plymouth) and login screen (SDDM) are each asked about, on by default where
+# nothing else is in their place. Safe to run again: each step skips what's already done. What it
 # changes outside the home folder and what it installs is written to /etc/hyprdori/install.log,
 # which uninstall.sh reads.
 #
 # Steps: pacman.conf (multilib, the g14 repo on ASUS laptops), mirrors (reflector), config links
-# (stow; files in the way go to ~/.hyprdori-backup), packages (packages/*.txt by detected
+# (stow; files in the way go to ~/.hyprdori-backup), packages (packages/*.conf by detected
 # hardware and answers), Flatpak, services, zsh and its plugins, the theme (and the login screen,
 # with autologin if chosen), snapshots on a btrfs root (snapper), then boot: the initramfs, the
 # splash, the menu and its kernel options.
@@ -56,8 +56,18 @@ ask() {
     read -r -p "$1 $hint " answer </dev/tty
     [[ ${answer:-$2} =~ ^[yY] ]]
 }
-# Package names from a list: comments and blank lines dropped
-list() { sed 's/#.*//; s/[[:space:]]//g; /^$/d' "$hyprdori/packages/$1.txt"; }
+# The package files: a section is named after what installs it (a list, a boot part, or several
+# joined by "+" that must all be chosen), one name a line under it
+package_files=("$hyprdori/packages/system.conf" "$hyprdori/packages/apps.conf")
+# Every name in them after its section ("section name" a line each); comments and blank lines
+# dropped
+entries() {
+    awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, "") }
+        /^\[.+\]$/ { section = substr($0, 2, length($0) - 2); next }
+        $0 != "" && section != "" { print section, $0 }' "${package_files[@]}"
+}
+# The names of one section
+list() { entries | awk -v s="$1" '$1 == s { print $2 }'; }
 # A Flathub app ID (com.example.App: two dots or more), as against a package's name
 is_flathub() { [[ $1 =~ ^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$ ]]; }
 # Files where a link should go, which aren't links into Hyprdori already: their paths under the
@@ -74,51 +84,33 @@ in_the_way() {
         done < <(find "$hyprdori/$name" \( -type f -o -type l \) -print0)
     done
 }
-# Every package of the chosen lists, once each. A list may name Flathub apps next to packages
-# (gaming.txt): those are wanted_flatpaks'
-wanted_packages() {
-    local name
-    {
-        for group in "${groups[@]}"; do
-            while read -r name; do is_flathub "$name" || echo "$name"; done < <(list "$group")
-        done
-        boot_packages
-    } | sort -u
-}
-# The packages the config can't do without: core.txt and the lists the hardware picked (the GPU's
-# driver, a virtual machine's agent). Without one of them the install stops after the packages;
-# the lists that were asked about (apps, gaming, ...) only say what failed.
-needed_lists=(core guest nvidia intel amd hybrid)
-needed_packages() {
-    local group name
-    {
-        for group in "${groups[@]}"; do
-            [[ " ${needed_lists[*]} " == *" $group "* ]] || continue
-            while read -r name; do is_flathub "$name" || echo "$name"; done < <(list "$group")
-        done
-        boot_packages needed
-    } | sort -u
-}
-# The packages of the chosen boot parts (packages/boot.txt): a section names a part, or parts
-# joined by "+" that must all be chosen. With "needed", only the one-part sections: a part's own
-# packages, without which the install stops
-boot_packages() {
-    local chosen=" ${parts[*]} " section= line name part ok need=()
-    while IFS= read -r line; do
-        line=${line%%#*}
-        if [[ $line =~ ^\[([a-z+]+)\] ]]; then
-            section=${BASH_REMATCH[1]}
-            continue
-        fi
-        name=${line//[[:space:]]/}
-        [[ -n $name && -n $section ]] || continue
-        [[ ${1:-} == needed && $section == *+* ]] && continue
+# The names of the sections whose lists and boot parts are all chosen. With "needed", only the
+# sections of needed_lists
+chosen_names() {
+    local chosen=" ${groups[*]} ${parts[*]} " section name part ok need=()
+    while read -r section name; do
+        [[ ${1:-} == needed && " ${needed_lists[*]} " != *" $section "* ]] && continue
         ok=true
         IFS=+ read -ra need <<<"$section"
         for part in "${need[@]}"; do [[ $chosen == *" $part "* ]] || ok=false; done
         $ok && echo "$name"
-    done <"$hyprdori/packages/boot.txt"
+    done < <(entries)
     return 0
+}
+# Every package of the chosen sections, once each. A section may name Flathub apps next to
+# packages ([gaming]): those are wanted_flatpaks'
+wanted_packages() {
+    local name
+    chosen_names | while read -r name; do is_flathub "$name" || echo "$name"; done | sort -u
+}
+# The packages the config can't do without: [core], the lists the hardware picked (the GPU's
+# driver, a virtual machine's agent) and the chosen boot parts' own. Without one of them the
+# install stops after the packages; the sections that were asked about ([apps], [gaming], ...)
+# and those of several parts ([menu+snapshots]) only say what failed.
+needed_lists=(core guest nvidia intel amd hybrid menu splash login)
+needed_packages() {
+    local name
+    chosen_names needed | while read -r name; do is_flathub "$name" || echo "$name"; done | sort -u
 }
 # What this changes outside the home folder, and what it installs, a line each, so uninstall.sh
 # undoes exactly that (and offers to remove exactly those packages)
@@ -129,15 +121,10 @@ record() {
 }
 # A file on the ESP or in /boot, which may be readable by root only
 on_esp() { [[ -e $1 ]] || { ! $dry && sudo test -e "$1"; } 2>/dev/null; }
-# Every Flathub app: flatpak.txt if chosen, and the ones in the chosen lists
+# Every Flathub app of the chosen sections ([flatpak], [gaming])
 wanted_flatpaks() {
     local name
-    {
-        $flatpak && list flatpak
-        for group in "${groups[@]}"; do
-            while read -r name; do is_flathub "$name" && echo "$name"; done < <(list "$group")
-        done
-    } | sort -u
+    chosen_names | while read -r name; do is_flathub "$name" && echo "$name"; done | sort -u
 }
 # The system services enabled for the chosen lists
 services_for() {
@@ -220,7 +207,7 @@ dry_report() {
 missing=()
 while read -r pkg; do pacman -Q "$pkg" &>/dev/null || missing+=("$pkg"); done < <(list base)
 if ((${#missing[@]})); then
-    echo "The Arch install is missing ${missing[*]} (packages/base.txt): sudo pacman -S ${missing[*]}, then run this again." >&2
+    echo "The Arch install is missing ${missing[*]} ([base] in packages/system.conf): sudo pacman -S ${missing[*]}, then run this again." >&2
     exit 1
 fi
 curl -fsI --max-time 10 https://archlinux.org >/dev/null || { echo "No internet connection." >&2; exit 1; }
@@ -279,30 +266,29 @@ has_gpu 0x1002 && groups+=(amd)
 "$hw" hybrid && groups+=(hybrid)
 # Both asked on every machine, as not every laptop or desktop needs them; what the hardware
 # suggests is the default
-if ask "ASUS laptop: the g14 repo, asusctl and ROG Control Center (packages/laptop.txt)?" "$($asus_laptop && echo y || echo n)"; then
+if ask "ASUS laptop: the g14 repo, asusctl and ROG Control Center ([laptop] in packages/system.conf)?" "$($asus_laptop && echo y || echo n)"; then
     groups+=(laptop)
 fi
-if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB (packages/desktop.txt)?" "$($laptop || $guest && echo n || echo y)"; then
+if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB ([desktop] in packages/system.conf)?" "$($laptop || $guest && echo n || echo y)"; then
     groups+=(desktop)
 fi
-ask "Apps with window rules (packages/apps.txt)?" y && groups+=(apps)
-if ask "Gaming: Steam, Lutris, Gamescope, ProtonUp-Qt, and Heroic from Flathub (packages/gaming.txt)?" "$($guest && echo n || echo y)"; then
+ask "Additional apps: GIMP, Thunderbird, LibreOffice, Brave, LocalSend and more ([apps] in packages/apps.conf)?" y && groups+=(apps)
+if ask "Gaming: Steam, Lutris, Gamescope, ProtonUp-Qt, and Heroic from Flathub ([gaming] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(gaming)
 fi
-if ask "Virtual machines and Docker (packages/vm.txt)?" "$($guest && echo n || echo y)"; then
+if ask "Virtual machines and Docker ([vm] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(vm)
-    has_gpu 0x10de && groups+=(nvidia-docker)
 fi
-flatpak=false
-ask "Flatpak apps (packages/flatpak.txt)?" y && flatpak=true
+ask "Flatpak apps: Obsidian, Flatseal ([flatpak] in packages/apps.conf)?" y && groups+=(flatpak)
 # The browsers' own text (tabs, address bar, menus): the font everything else uses, or always the
 # display font, so a later Monospace everywhere (Settings > Fonts) leaves them alone, a monospace
 # font being wide there. hyprdori-browser-theme-setup --follow-font true|false changes it later.
 browser_font=true
 ask "Browsers: should their tabs, address bar and menus follow the font everything else uses (also monospace, if you turn that on)?" y ||
 browser_font=false
-# The boot menu, splash and login screen (packages/boot.txt): each only when chosen, and kept
-# once set up (uninstall.sh removes them). What's there already picks the defaults
+# The boot menu, splash and login screen ([menu], [splash], [login] in packages/system.conf):
+# each only when chosen, and kept once set up (uninstall.sh removes them). What's there already
+# picks the defaults
 installed() { "$hyprdori/local/.local/bin/hyprdori-installed" "$1"; }
 # The ESP, by its partition type, at /efi, /boot or /boot/efi, and where the menu's kernels go:
 # /boot when the ESP is there, else ESP/arch (Limine reads only FAT)
@@ -401,7 +387,7 @@ $menu && parts+=(menu)
 # menu when it's Limine
 snapshots=false
 if "$hw" btrfs &&
-ask "Snapshots: before and after every update$($menu && echo ", bootable from the boot menu") (packages/snapshots.txt)?" y; then
+ask "Snapshots: before and after every update$($menu && echo ", bootable from the boot menu") ([snapshots] in packages/system.conf)?" y; then
     snapshots=true
     groups+=(snapshots)
     parts+=(snapshots)
@@ -419,7 +405,7 @@ encrypted disk still protects it)."
 fi
 
 echo
-echo "Package lists: ${groups[*]}$($flatpak && echo ", flatpak"); boot parts: ${parts[*]:-none}$([[ $autologin == --autologin ]] && echo "; autologin")"
+echo "Package lists: ${groups[*]}; boot parts: ${parts[*]:-none}$([[ $autologin == --autologin ]] && echo "; autologin")"
 if $dry; then
     dry_report
     exit 0
@@ -568,7 +554,7 @@ install.sh again: it skips what's done and goes on from here."
     exit 1
 fi
 
-# Flathub's apps: flatpak.txt if chosen, and the ones in the chosen lists (gaming.txt)
+# Flathub's apps: the chosen sections' ([flatpak], [gaming])
 mapfile -t apps < <(wanted_flatpaks)
 if ((${#apps[@]})); then
     step "Flatpak"

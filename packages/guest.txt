@@ -1,9 +1,0 @@
-# Inside a virtual machine (install.sh finds one with systemd-detect-virt): Vulkan for the
-# virtio GPU (Venus; Mesa is in core.txt), the agent the host talks to (a clean shutdown from
-# virt-manager, the guest's IP), and the clipboard shared with the host through Spice.
-vulkan-virtio
-lib32-vulkan-virtio
-qemu-guest-agent
-spice-vdagent
-xclip                    # X11's clipboard, and
-clipnotify               # its changes: hyprdori-vm-clipboard carries them to Wayland apps and back

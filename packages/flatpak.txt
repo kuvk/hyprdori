@@ -1,3 +1,0 @@
-# Flatpak apps (Flathub IDs)
-md.obsidian.Obsidian
-com.github.tchx84.Flatseal
