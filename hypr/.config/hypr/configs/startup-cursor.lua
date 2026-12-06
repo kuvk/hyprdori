@@ -14,7 +14,8 @@ local blank_dir = home .. "/.config/hypr/cursors"
 -- XCURSOR_PATH without the blank theme's folder
 local function real_path()
   local kept = {}
-  local path = os.getenv("XCURSOR_PATH") or (home .. "/.local/share/icons:" .. home .. "/.icons:/usr/share/icons:/usr/share/pixmaps")
+  local path = os.getenv("XCURSOR_PATH")
+    or (home .. "/.local/share/icons:" .. home .. "/.icons:/usr/share/icons:/usr/share/pixmaps")
   for entry in path:gmatch("[^:]+") do
     if entry ~= blank_dir then
       table.insert(kept, entry)
@@ -43,9 +44,14 @@ function hyprdori_cursor_reveal()
   local size = os.getenv("XCURSOR_SIZE") or "24"
   -- xsetroot: XWayland's default arrow, for X11 apps without cursors of their own (Parsec).
   -- Hyprland gives it the blank theme's when XWayland starts, and setcursor doesn't change it.
-  hl.exec_cmd("hyprctl setcursor '" .. real_theme() .. "' " .. size
-    .. "; xsetroot -cursor_name left_ptr >/dev/null 2>&1"
-    .. "; hyprctl eval 'hl.config({ cursor = { invisible = false } })'")
+  hl.exec_cmd(
+    "hyprctl setcursor '"
+      .. real_theme()
+      .. "' "
+      .. size
+      .. "; xsetroot -cursor_name left_ptr >/dev/null 2>&1"
+      .. "; hyprctl eval 'hl.config({ cursor = { invisible = false } })'"
+  )
 end
 
 -- A cold start: no monitors yet (a reload always has some)
