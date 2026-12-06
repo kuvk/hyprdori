@@ -15,15 +15,12 @@ surface_dim = "black"
 
 [terminal]
 default_shell = "/bin/zsh"
-# a split, tab or workspace starts in the pane's folder
-new_cwd = "follow"
 
 [keys]
 prefix = "ctrl+s"
 
-# Config and help
+# Config and leaving
 reload_config = "prefix+q"
-help = "prefix+?"
 detach = "prefix+d"
 
 # Copy mode, as tmux's prefix+v
@@ -33,15 +30,8 @@ copy_mode = ["prefix+v", "prefix+["]
 split_vertical = ["prefix+|", "alt+shift+enter"]
 split_horizontal = ["prefix+minus", "alt+enter"]
 close_pane = ["prefix+x", "alt+esc"]
-zoom = "prefix+z"
 last_pane = "prefix+;"
 
-focus_pane_left = "prefix+h"
-focus_pane_down = "prefix+j"
-focus_pane_up = "prefix+k"
-focus_pane_right = "prefix+l"
-
-resize_mode = "prefix+r"
 resize_pane_left = "prefix+shift+h"
 resize_pane_down = "prefix+shift+j"
 resize_pane_up = "prefix+shift+k"
@@ -99,14 +89,12 @@ pane_outer_borders = false
 pane_scrollbars = false
 confirm_close = false
 prompt_new_tab_name = false
-mouse_capture = true
 tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
-# what Hyprland shows as the window title
-window_title = "{hostname}: {workspace}"
-
-status_indicators = "dots"
-[ui.sound.agents]
-claude = "on"
 
 [ui.toast]
 delivery = "herdr"
+
+[update]
+# paru updates herdr (hyprdori-update); its own check would suggest `herdr update`, which
+# can't replace the package's /usr/bin/herdr
+version_check = false
