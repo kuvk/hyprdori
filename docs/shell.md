@@ -1,0 +1,409 @@
+# The shell (Quickshell)
+
+Bar, notifications, launchers, panels and settings for Hyprland. The look follows the system theme
+([theming.md](theming.md)). Paths are inside `quickshell/.config/quickshell/`
+(`~/.config/quickshell/` once stowed).
+
+## Packages
+
+`install.sh` installs everything the shell needs from `[core]` in `packages/system.conf` (see
+"Quickshell, and the services it talks to" and "Commands the shell and scripts run"). To install by
+hand:
+
+```sh
+awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, "") } /^\[/ { s = $0; next } s == "[core]" && $0 != ""' \
+  <repo>/packages/system.conf | xargs paru -S --needed
+```
+
+Brightness of external monitors over DDC/CI also needs `ddcutil` and `sudo usermod -aG i2c "$USER"`,
+then log in again.
+
+Needs Quickshell 0.2 or newer. No other notification daemon may run: only one can own the D-Bus
+name.
+
+## What's in it
+
+<!-- prettier-ignore -->
+| Part | File | Opens with |
+|---|---|---|
+| Top bar (one per monitor), tooltips on hover; the status icons on the right in slots of one width, so an open dropdown's underline is the same under each | `modules/bar/Bar.qml` | starts with `qs`; `SUPER+CTRL+B` hides/shows it, `SUPER+SHIFT+B` floats it |
+| Clock and calendar (week numbers, scroll for months) | `modules/dropdowns/CalendarDropdown.qml` | click the clock |
+| Weather (wttr.in) | `modules/dropdowns/WeatherDropdown.qml` | click the temperature |
+| Network: the connection with ping, packet loss, throughput, IP and gateway (click to copy); Wi-Fi band (Automatic or pinned); DNS; VPNs (import WireGuard `.conf` from `~/.config/wireguard` or `~/Downloads`); wired ports with a cable; Wi-Fi networks as Connected, Known and Other, filled in live while it's open. Buttons for the Wi-Fi QR code (with the password on request) and the speed test (download and upload dials) | `modules/network/NetworkDropdown.qml`, `modules/network/` + `services/Network.qml` (Quickshell.Networking) + `hyprdori-network` | click the network icon |
+| Bluetooth devices, pair, connect | `modules/dropdowns/BluetoothDropdown.qml` | click; right-click toggles power |
+| Volume, output and input device, per-app volume | `modules/audio/AudioDropdown.qml` | click; right-click mutes, scroll changes volume |
+| Now playing; with several players a card each, switched with the arrows or Left/Right (also in the Control Center) | `components/MediaCard.qml`, `modules/dropdowns/MediaDropdown.qml` | click the track; middle-click play/pause, right-click next player |
+| System tray, themed right-click menus | `modules/bar/Tray.qml`, `modules/dropdowns/TrayMenu.qml` | hover the arrow; right-click an icon |
+| Battery: charge, time left, power draw, health (full charge against when new); power mode (Quiet / Balanced / Performance). Held at a charge limit (ROG Control Center's) while plugged in, it shows its level and "Plugged in, not charging", which UPower calls fully charged; full is 98% and up | `modules/dropdowns/BatteryDropdown.qml` | click the battery |
+| On-screen display (bars one width; states as wide as the widest state name, at the current text size), centered 10% above the bottom of the focused monitor, gone after 1.5 s (grey while off: muted, a light at 0): a bar for volume, screen brightness and the keyboard light (with a mark at each of its levels); the state for mute, microphone mute and the power mode; a line from a script (`hyprdori-osd`: the mode, Single window, live wallpapers paused, logging out). Each stays quiet while a panel with its own control for it is open | `modules/osd/OsdPopup.qml` + `services/Osd.qml` (`kinds`: what each one shows; PipeWire for sound, sysfs for brightness, the keyboard light and the power mode (platform_profile, so plugging in or out shows too), else power-profiles-daemon) | the keys, or anything else that changes them |
+| Night light | `hyprdori-nightlight` + `services/System.qml` | the Control Center tile, or `SUPER+CTRL+N`; temperature and schedule in Settings |
+| Stay awake | `services/System.qml` | the coffee icon: no idle lock or sleep; the same while media plays |
+| Mode: **Default**, **Work** (no blur, animations or rounding, own gaps, live wallpapers paused) and **Game** (the same, plus a plain US keyboard and Stay Awake) | `hyprdori-mode` + `services/System.qml` | `SUPER+G` Work, `SUPER+CTRL+G` Game (each again for off); the bar icon or Control Center's Mode tile goes Default, Work, Game. Each mode has its icon (`Icons.modeDefault`, `modeWork`, `modeGame`: the rocket), shown in the bar, the tile and the on-screen display; magenta in Work, orange in Game |
+| Displays | `modules/displays/DisplaysDropdown.qml` (a dropdown) and Settings > Displays, both `DisplaysEditor.qml` | the monitor icon, or `SUPER+CTRL+M` |
+| Notification popups, with actions and inline replies; web apps show their own name and icon | `modules/notifications/NotificationPopups.qml` | |
+| Clipboard history in RAM (a reboot wipes it): text and images, type to filter | `modules/launcher/Clipboard.qml` | `SUPER+SHIFT+V` |
+| Control Center: a header like the dropdowns' (its name and the notification count on the left, time and date on the right), toggles, sliders, media (with visualizer), notifications grouped by app, session buttons | `modules/controlcenter/ControlCenter.qml` | `SUPER+N`, or the sliders icon (right-click toggles DND) |
+| Search launcher (just the field; apps appear as you type) | `modules/launcher/Launcher.qml` | `SUPER+Space` |
+| App menu: categories on the left, apps on the right | `modules/launcher/AppMenu.qml` + `services/Apps.qml` | the Arch icon, or `SUPER+CTRL+Space` |
+| Theme carousel (each card the theme's palette as bars, type to search; other monitors are blurred) | `modules/themes/ThemePicker.qml` | `SUPER+CTRL+T`, or the Theme tile |
+| Power menu (log out, reboot and shut down go through `hyprdori-session`, which closes apps first and cancels when one stays open) | `modules/powermenu/PowerMenu.qml` | `SUPER+CTRL+Q`, or the power icon |
+| Lock screen (Settings > Style > Lock screen has a preview) | `modules/lock/` + `services/Lock.qml` | `` SUPER+` ``, the power menu, idle, the lid, before every sleep |
+| Wallpaper carousel (type to search; other monitors are blurred) | `modules/wallpaper/WallpaperPicker.qml` | `SUPER+W`, Tab for live wallpapers |
+| System information: fastfetch in a kitty window sized to its output; no cursor or prompt, the text selectable, any key closes it | `hyprdori-sysinfo` (run again, it closes the window; fitted to the output from inside kitty, the size remembered for the next time) | `SUPER+SHIFT+I`, or the ⓘ button in the app menu and Control Center |
+| Update: a window to check for updates (then update), the full system update, the boot menu and splash, maintenance or Spotify's theme, then its output | `hyprdori-update --window` (`hyprdori-present`) | `SUPER+CTRL+U`, or the update button before ⓘ in the app menu and Control Center |
+| Keybindings (built from `bindings.lua`, type to filter) | `modules/keybinds/KeybindsWindow.qml` + `hyprdori-keybinds` | `SUPER+/` |
+| Settings | `modules/settings/SettingsWindow.qml` | `SUPER+CTRL+S`, or the gear in the Control Center |
+
+The search launcher takes arrows, Tab, Ctrl+J/K and Ctrl+N/P to move, Enter to launch, and Esc to
+clear and close. The app menu switches categories with ←/→ or Tab and filters the category as you
+type. The power menu takes `l` lock, `u` sleep, `e` log out, `r` reboot, `s` shut down. In the
+Control Center, `Shift+C` clears the notifications and `Shift+D` toggles do not disturb.
+
+The Control Center (under the clock) has a row of buttons of one width for Settings, Displays
+(Settings on its Displays page), Keybindings, Update (the update window: checking for updates, the
+full system, the boot menu and splash, maintenance or Spotify's theme; peach with a dot while the
+weekly check's updates wait, `~/.local/state/hyprdori/updates-waiting`), Manage WebApps and System
+information; the app menu's sidebar has the Settings one. Those windows, the System monitor and the
+Wallpaper generator are in the app launcher too, by name or keyword, and together in the app menu's
+**Shell** group (`Categories=X-Hyprdori`) (`~/.local/share/applications/hyprdori-*.desktop`, from
+`local`). Dropdowns stay open when you switch workspaces (a click elsewhere closes them), and
+clicking another bar icon switches straight to its dropdown.
+
+Settings and Keybindings are regular windows: a Hyprland rule (`rules.lua`) makes them float
+centered; they always stay floating (tiling one reopens it), open at their default size and can grow
+but not shrink below it. They have no close button unless Settings > Style > Window buttons is on;
+close them with Esc or your close-window binding.
+
+Switching the theme or the wallpaper is animated: a capture of every monitor covers it while the
+switch happens underneath, then opens from the middle out along a diagonal (`services/SwitchFx.qml`,
+`modules/transition/`). Off with animations or in Work and Game.
+
+Dropdowns slide out of the bar; one click anywhere outside closes them. Hovering a bar item shows a
+dot under it, an open dropdown an accent line.
+
+Chrome is neutral: controls are the text color at 4% with a hairline border at 40%, 8% and 25% on
+hover, 18% without a border when selected; sliders and progress bars are the text color on an 18%
+track. Selected text and focus are the theme's accent, and each bar item keeps its own hue by state
+(`services/Hues.qml`), which its dropdown's header icon shares. Text sizes come from one scale
+(`config/Theme.qml`): at 12 px, caption 10, small 11, subtitle 13, title 14, heading 16; the bar is
+26 px high with 12 px icons.
+
+Preferences are set in Settings, one sidebar entry per page, each page in sections:
+
+- **Style:** System, what the shell and Hyprland share (the accent per theme, the background: the
+  theme's or your choice from the wallpaper picker, corner radius, border width, cursor and size,
+  icon theme, blur, animations, window buttons, Monospace only: the monospace font in the shell,
+  Hyprland and the login screen, apps keeping the display font); Shell (bar and shell opacity,
+  notification timeout); Hyprland (active and inactive window opacity, gaps for Default and for Work
+  and Game); Lock screen, which the login screen shares (background, avatar, opacity of the password
+  field and the login screen's power buttons; the field's corners on the lock, login and boot
+  screens are the corner radius).
+- **Fonts:** the monospace font, the terminals' (any monospaced family, Mono variants included), a
+  display font for apps, the shell, Hyprland and the login screen (Adwaita Sans to start with),
+  hinting and antialiasing; icons always from Symbols Nerd Font. Typing in an unfolded font list
+  narrows it to the families with that text.
+- **Bar:** General (full width or floating with a margin, clock format, weather location and unit,
+  tray icon style and the apps that keep their colors, the player's visualizer and its bar count);
+  Per monitor (which modules each connected monitor's bar shows; a new monitor shows all of them).
+- **Displays:** the display settings, as in the bar's Displays dropdown (`DisplaysEditor`).
+- **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
+  second pair for battery); Night light (temperature and schedule).
+
+The ones for Default are dimmed in Work and Game. A section starts with its heading in capitals;
+while a page doesn't fit the window its sections become dropdowns with dividers between them (the
+first open, the rest folded; a click on the heading slides one open or shut, its arrow up or down).
+Every option has its label in small capitals and its control on the right (`SettingRow`,
+`SettingSlider`).
+
+They are saved to Quickshell's state folder
+(`~/.local/state/quickshell/by-shell/<id>/settings.json`). The bars are made once it has loaded
+(`Config.ready`), so each starts with its saved look: Quickshell can drop a margin change made as a
+bar first appears. **Save as defaults** writes them to `config/defaults.json` in this repo; a first
+start and **Reset to defaults** apply that file, then `config/Config.qml` covers anything it lacks.
+
+Fonts apply to the shell, GTK, Qt, Hyprland's own windows and the lock and login screens; terminals
+set theirs in `kitty.conf`. Slight hinting suits most screens, and grayscale antialiasing avoids
+color fringes. Cursors reach the login screen only from `/usr/share/icons`. An icon theme with
+`-Light` and `-Dark` versions follows the color theme. The Window buttons switch adds a close button
+to shell windows and GTK apps with their own title bar; minimize and maximize never show. Windows
+without a title bar (most Qt apps) have no button to show.
+
+## Network
+
+Wi-Fi comes from NetworkManager over D-Bus (`Quickshell.Networking`): while the dropdown is open the
+Wi-Fi scanner runs and networks appear as scans report them; connecting, forgetting and the Wi-Fi
+switch go through it too, and a wrong or missing password opens the network's password field again.
+`hyprdori-network` covers the rest: wired, VPN and DNS (`status`), the live stats with a ping to the
+router and 1.1.1.1 every 1.5 s (`stats`), the Wi-Fi band (`band`), the QR code (`qr`, needs
+`qrencode`), the password (`password`), WPA-Enterprise sign-in (`eap`, the password on stdin) and
+the speed test against Cloudflare (`speedtest`).
+
+The dropdown's header shows what the traffic goes through (the default route, so a cable and a phone
+both connected show the one in use): the Wi-Fi network, or `Ethernet` with its link speed, or
+`Tethering` for a phone's USB connection, which reports none (the WIRED list below names the
+connection); with neither, `Network`. Under it, in capitals, its kind: `WI-FI` or `WIRED`;
+`WI-FI: OFF` when the Wi-Fi switch is off and nothing is wired (the switch is Wi-Fi's alone), or
+`NOT CONNECTED`. NetworkManager's connectivity check adds what's wrong after the kind, in red:
+`SIGN-IN REQUIRED` (a login page, with a button to open it), `NO INTERNET` (the check failed) or
+`LOCAL NETWORK ONLY` (no route out), as in `WI-FI: NO INTERNET`.
+
+## Notifications
+
+The shell is the notification daemon. These come from Hyprdori, every one through `hyprdori-notify`
+(its sender names, as the App name below); to give one a shell icon, add its App name to `appGlyphs`
+in `services/Notifs.qml`. What a key switches on or off (the mode, Single window, live wallpapers
+paused) shows on the on-screen display instead and leaves no notification.
+
+<!-- prettier-ignore -->
+| App name | Sent by | When |
+|---|---|---|
+| Theme | `hyprdori-theme-set` | a theme switch or new accent colors (with an Update button while the bootloader and Plymouth have older colors), or applying fails |
+| Boot screens | `hyprdori-theme-boot` | updating the bootloader and Plymouth finished or failed, when run outside a terminal |
+| Wallpapers | `hyprdori-wallpaper` | mpvpaper is missing |
+| System update | `hyprdori-update --notify` | the weekly check found updates; **Update** opens the update window |
+| Spotify | `hyprdori-spicetify` | Spotify follows the theme now, or couldn't be styled |
+| Lock screen | `hyprdori-sleep-lock` | the machine slept before the lock was up |
+| System Information | `hyprdori-sysinfo` | fastfetch isn't installed |
+| Session | `hyprdori-session` | logging out, a reboot or a shutdown was cancelled: apps still open, named |
+| Hyprland | `hyprland.lua` | `~/.config/hyprdori/hypr.lua` has a mistake and wasn't loaded |
+| Hyprdori | `hyprdori-osd` | an on-screen message, when the shell isn't running |
+
+Screenshots (`hyprshot`) send their own notification. Neovim and yazi show theirs inside the app.
+
+## Keyboard
+
+Every window and panel of the shell works without the mouse (`services/Nav.qml`, the same keys
+everywhere): Up / Down, Left / Right and Ctrl+K / J, Ctrl+H / L move to the previous or next control
+(Tab and Shift+Tab too), Enter or Space use it, Esc closes. A stepper or slider takes Left / Right
+(Ctrl+H / L) itself to change its value; Up / Down move on. Sliders step as finely as they show:
+Settings' by 0.1 % (brightness by 1 %), volume and brightness in the Control Center and dropdowns by
+1 % (the media keys keep their own steps), sliders with fixed values (text size) from one value to
+the next, each value marked on the track; the wheel steps the same. In Settings the focus on a page
+in the sidebar shows that page, and Right, Ctrl+L or Enter goes into it; a section's header folds or
+unfolds it, and a folded section's controls are skipped. The color and font menus unfold with Enter,
+move with Up / Down, pick with Enter and fold with Esc. The control with the keyboard has an accent
+outline on its edge (`components/FocusRing.qml`; around icon buttons and section titles), a slider
+an accent fill instead. The shared controls carry all of this, so a window built from them needs
+only `Nav.handle(event, root)` in its root's key handler. The launcher, clipboard, app menu, pickers
+and power menu keep their own keys (arrows and Ctrl+J / K); Keybindings scrolls with them.
+
+## Lock screen
+
+The lock screen is part of the shell (`modules/lock/`, `services/Lock.qml`) . It's a Wayland session
+lock: a surface on every monitor, with the password field on the one focused when locking (or the
+first one left if that monitor is gone), moving to the one the mouse goes to. `` SUPER+` ``, the
+power menu, the idle timer, the lid and every suspend lock it (`qs ipc call lock lock`). It stays on
+screen until the machine sleeps: on hybrid laptops Hyprland doesn't survive the NVIDIA GPU losing
+all its lit outputs.
+
+- **Password:** checked by the system's PAM stack (`/etc/pam.d/login`, the same as hyprlock used),
+  so nothing in your home folder decides it. Keys typed on any monitor count.
+- **Waking up:** the monitors come back one by one, and with the laptop's screen off Hyprland can
+  have only its FALLBACK output for a moment; the lock goes up only once a real screen exists, and
+  once up stays until the right password, whatever the monitors do. A monitor that drops and comes
+  back on a wake gets the password back: the pointer is ignored for 2 s after the monitors change
+  (`Lock.followPointer`), so Hyprland moving it off a vanished monitor doesn't move the password.
+  After every wake `hyprdori-sleep-monitor` has each screen take the keys again
+  (`qs ipc call lock focus`, at once and half a second later): a wake could leave the lock typing
+  nowhere until a click. The shell's log says whether Hyprland gave that screen the keyboard
+  (`qs log | grep "lock: keys"`).
+- **Reloads and crashes:** Hyprland keeps the session locked when the shell goes away, and a shell
+  that starts while Hyprland still holds a lock (and no other lock program runs) locks again at once
+  (`misc:allow_session_lock_restore`), as after a reload (editing a shell file) or a crash. A new
+  session never starts locked. `hyprdori-shell` starts the shell again if it crashes, and gives up
+  after 5 failures in a row right after starting (`journalctl -t hyprdori-shell`): a Hyprland
+  restarted after its own crash can refuse it; log in again from a TTY then.
+
+Settings > Style > Lock screen sets the **Background**: the theme's (it changes with the theme)
+until you choose another, and the theme's again with **Theme's** or by choosing it; the theme's too
+if yours can't be read. `hyprdori-wallpaper lock` makes it ready whenever it changes: the file
+itself when it's light (the theme backgrounds), else a JPEG scaled to the largest screen, so a large
+picture never holds up locking and nothing stays loaded while unlocked. It also sets the **Avatar**
+(`~/.face`, off by default), the password field's and the login screen's power buttons' opacity, and
+**Preview** shows it without locking.
+
+The password field (338 × 38: the background with 5 % of the text color, an accent outline, dots for
+what's typed, no text) is centered on the screen, the avatar's center 130 above it, with "Caps Lock
+is on" under it when it is. Both are sized for each screen as the default background is
+(`max(width / 1920, height / 1200)`, 1 on a 1920 × 1080 screen), so they keep their size against the
+logos on every monitor; the theme's background leaves the middle for them. The field's corners are
+Settings > Style > Corner radius (square at 0). The login screen (`sddm/hyprdori`) uses the same
+settings, sizes and positions, and the lock screen's background.
+
+## Idle and sleep
+
+The shell does idle itself, using its own idle service and sleep lock.
+
+- **Idle** (`services/Idle.qml`): Hyprland reports the idle time (Quickshell's `IdleMonitor`, which
+  respects apps' own idle inhibitors, like a playing video). The screen locks and the machine sleeps
+  after the times in Settings > Screen & Sleep > Idle, the battery ones while unplugged on a laptop;
+  any input starts over. Stay Awake and playing media hold both off, and so does any program holding
+  logind's idle lock (`systemd-inhibit --what=idle`, as Hyprdori's long scripts do through
+  `hyprdori-awake`): when the lock or sleep is due the shell asks logind once, then every minute
+  while the lock is held. The screens go off when it sleeps. Displays reads monitor brightness
+  (DDC/CI) only while it's open and the screen isn't locked: probing the monitors as they woke from
+  sleep upset them. A change of the lock or sleep time (in Settings, or the charger plugged in or
+  out) makes the monitor again with the new time: one whose time changes while it runs never reports
+  idle again.
+- **Before every suspend** (the power menu, idle, the lid): `hyprdori-sleep-monitor`, started at
+  login, holds a logind delay inhibitor; when logind announces the sleep it runs
+  `hyprdori-sleep-lock`, which locks and waits until the lock is up on every screen, within logind's
+  delay window (`InhibitDelayMaxSec`: 15 s with the drop-in `install.sh` adds, 5 s otherwise). If it
+  can't, a notification says the session slept unlocked. After the wake it has the lock take the
+  keys again (above).
+- **The lid** (`hyprdori-lid-close`, from `bindings.lua`): with no external monitor connected it
+  locks at once, and logind suspends (`HandleLidSwitch`, suspend by default, on battery and plugged
+  in alike). With one connected the laptop counts as docked: logind ignores the lid
+  (`HandleLidSwitchDocked`), nothing locks, and the laptop's screen goes off while the lid is closed
+  (clamshell: `hyprdori-monitors lid`, also run when it opens). The profile keeps your Displays
+  choice for the laptop's screen, so it comes back when the lid opens; it's never the last screen
+  turned off. Unplugging the monitors with the lid closed makes logind suspend after a while, and
+  `hyprdori-sleep-lock` locks first.
+
+## Web apps
+
+`~/.local/bin/hyprdori-webapp` makes a site its own app: an `--app` window of a Chromium-based
+browser (the default browser when it's one of them, else Chromium, Brave, Chrome or Vivaldi: the
+rows of `local/.local/lib/hyprdori/browsers`; no tabs, address bar or extension icons) with a
+launcher entry and an icon, listed under Internet in the app menu. **Manage WebApps** (the Control
+Center, the app launcher) lists, installs and uninstalls them; `hyprdori-webapp` asks for name, URL
+and icon; `hyprdori-webapp install NAME URL [ICON] [--browser B]`, `list`, `remove NAME`. The icon
+can be a PNG URL, a file, or a name from https://dashboardicons.com; without one it tries the app's
+name there, then the site's favicon. For no title bar, turn on Brave > Settings > Appearance > "Use
+system title bar and borders".
+
+## Wallpapers
+
+`~/.local/bin/hyprdori-wallpaper` backs the carousel. It lists Hyprdori's own backgrounds, static
+ones in `~/.local/share/hyprdori/backgrounds/default` (hyprpaper) and live ones in
+`~/.local/share/hyprdori/backgrounds/live` (mpvpaper, one process per monitor, paused while covered
+by windows); `uninstall.sh` removes that folder. Pictures and videos of your own go in folders
+listed in `~/.config/hyprdori/backgrounds.json` (created with empty lists; `~` works), never
+touched:
+
+```json
+{ "static": ["~/Pictures/Wallpapers"], "live": ["~/Videos/Wallpapers"] }
+```
+
+Enter applies to every monitor, Shift+Enter to the focused one only. The choice is saved and
+restored at login.
+
+Each theme has its own wallpapers in `backgrounds/default/<theme>/`, and the carousel lists only the
+current theme's folder (your folders show with every theme). One of them is the theme's background:
+the standard one (the logo and text logo in magenta on the theme's dark background, drawn by
+`hyprdori-theme-set`), one made with the app launcher's **Wallpaper generator**, or any `dori*`
+image there you pick in the carousel; with the chosen one deleted, the newest left, and with none
+the standard one again. While the desktop shows the theme's background (the default), it changes
+with the theme; another wallpaper stays through theme changes. Picking one of the theme's own, or
+Settings > Style > Background > **Theme's**, makes it follow again. The lock screen does the same on
+its own (Settings > Style > Lock screen > Background: the theme's until you choose one, the theme's
+again with **Theme's** or by choosing it), and the login screen shows what the lock screen does.
+`SUPER+CTRL+W` stops live wallpapers and `SUPER+SHIFT+W` pauses them. Put source videos in
+`backgrounds/live/source` and run `hyprdori-convert-live-wallpapers` to make lighter 1440p/30fps
+copies.
+
+## Displays
+
+`~/.local/bin/hyprdori-monitors` keeps one profile per combination of connected monitors in
+`~/.config/hypr/monitors.json`. Monitors are matched by their EDID description, so a profile
+survives a different port or dock. The first time a setup is seen, its profile is created from the
+current layout and workspaces 1–10 are split across the screens. When a monitor is plugged in or
+out, the shell re-applies the matching profile.
+
+Workspace defaults: the primary monitor gets 1–5 and a second one 6–10; with three monitors each
+gets three, starting with the primary. Click a workspace to assign it to the selected monitor, click
+again to unassign it.
+
+In Displays (the bar's dropdown, or Settings > Displays) you can drag monitors (they snap edge to
+edge), turn them on or off, pick the primary, change resolution and scale (only scales Hyprland
+accepts for that mode), set brightness (laptop backlight, or DDC/CI with `ddcutil`), set variable
+refresh rate (off, always, fullscreen, fullscreen games and video; only where the screen supports
+it) and the color mode (sRGB, or Built-in: the panel's own colors from its EDID; no HDR, see
+`hyprdori-monitors`), assign workspaces, and set the text size in px (12 by default, on steps from 9
+to 20, kept per combination of monitors like the rest, so plugging a setup in brings its size back).
+Text size sets the shell font, the GTK and Qt font size and kitty's in points (0.75 pt a px: 12 px
+is 9 pt). Apply writes `~/.config/hypr/configs/generated/monitors.lua` and reloads Hyprland; Revert
+drops what isn't applied; Reset treats the setup as new (`hyprdori-monitors reset`): Hyprland places
+the monitors itself (preferred mode, automatic position and scale) and the workspaces are split
+again. The workspaces' own Defaults only splits them again. The options run: on or off, primary and
+the workspaces; resolution, refresh rate, scale, brightness and text size; variable refresh, colors
+and color depth. Brightness changes right away.
+
+## Layout
+
+```
+shell.qml          entry point: loads the windows
+Ipc.qml            every `qs ipc call` command
+config/            Theme (colors, states, sizes), Icons (Nerd Font glyphs), Config (settings, grouped
+                   by Settings page), defaults.json (what Reset applies)
+services/          state singletons: Apps, Audio, Battery, Bluetooth, Cava, Displays, Distro, Hues, Hypr,
+                   Idle, Lock, Media, Network, Notifs, Osd, Panels, SwitchFx, System, Time, Weather
+components/        shared widgets: buttons, switches, steppers, dropdowns (font, color), the
+                   Dropdown panel base and its parts (Hero, Caption, Chip, Label + Value,
+                   Separator, InputField, FooterLink)
+modules/
+  bar/             the bar and its modules (workspaces, window title, tray, media)
+  dropdowns/       one-file bar dropdowns: battery, Bluetooth, calendar, media, weather, tray menu
+  audio/           volume dropdown and its rows
+  network/         network dropdown, Wi-Fi rows, QR code and speed test
+  controlcenter/   ControlCenter (header, player) with Toggles, Sliders, NotificationList,
+                   SessionRow
+  displays/        DisplaysDropdown (the bar's) and DisplaysEditor (its logic, Apply; also
+                   Settings > Displays) with MonitorCanvas, MonitorPicker, MonitorOptions, TextSize
+  settings/        SettingsWindow (sidebar), pages/ with one <Name>Page.qml per sidebar entry and
+                   SettingsSection for the sections in them
+  wallpaper/       WallpaperPicker (list, keys) with WallpaperCard, PickerTabs, the backdrop
+  osd/             OsdPopup: volume, brightness, keyboard light, mute, mic, power mode (services/Osd.qml)
+  launcher/ keybinds/ lock/ notifications/ powermenu/ themes/ transition/
+```
+
+### Where to change what
+
+<!-- prettier-ignore -->
+| To change | Edit |
+|---|---|
+| A setting's default | `config/defaults.json` (and its starting value in `config/Config.qml`) |
+| A new setting | `config/Config.qml` (the shortcut and the stored value, in its page's group), the row in `modules/settings/pages/<Page>Page.qml` |
+| Colors, states, sizes, radii used everywhere | `config/Theme.qml` |
+| A bar item's color (and its dropdown header's) | `services/Hues.qml` |
+| An icon | `config/Icons.qml` |
+| A bar module | `modules/bar/Bar.qml` (or its own file there) |
+| A bar dropdown | `modules/dropdowns/`, `modules/audio/` or `modules/network/` |
+| A Control Center part | `modules/controlcenter/<Part>.qml` |
+| A Displays option | `modules/displays/MonitorOptions.qml`, and `local/.local/bin/hyprdori-monitors` that applies it |
+| Notification look | `modules/notifications/NotificationCard.qml` |
+| A `qs ipc` command | `Ipc.qml` |
+| An OSD (icon, text, when it shows) | `services/Osd.qml` (`kinds`) |
+| A shared widget | `components/` |
+
+## IPC
+
+Every `qs ipc call TARGET FUNCTION [ARG]` the shell answers (`Ipc.qml`), and what calls it. Keys are
+in `hypr/configs/bindings.lua`.
+
+<!-- prettier-ignore -->
+| Call | Does | Called by |
+|---|---|---|
+| `launcher toggle` / `menu` / `themes` | the search launcher / the app menu / the theme carousel | `SUPER+Space` and the like (`SUPER+/` lists them) |
+| `themes toggle` | the theme carousel | `SUPER+CTRL+T` |
+| `clipboard toggle` | clipboard history | `SUPER+SHIFT+V` |
+| `notifications toggle` / `clear` / `toggleDnd` / `dnd true\|false` | the Control Center's notifications, clearing them, do not disturb | keys |
+| `bar toggle` / `reveal` / `hide` / `floating` | the bar shown or hidden, briefly shown, floating or full width | keys (`SUPER+CTRL+B` shown or hidden, `SUPER+SHIFT+B` floating) |
+| `power toggle` | the power menu | keys |
+| `displays toggle` | the Displays dropdown on the focused monitor's bar | `SUPER+CTRL+M` |
+| `wallpaper toggle` / `static` / `live` | the wallpaper picker, on its last tab or a given one | `SUPER+W` |
+| `settings toggle` / `open PAGE` | Settings, or Settings on a page: `style`, `fonts`, `bar`, `displays`, `sleep` | keys; by hand |
+| `keybinds toggle` | the Keybindings window | `SUPER+/` |
+| `sysinfo toggle` | System information | keys |
+| `panels close` | every open panel | keys |
+| `osd message ICON TEXT MS` | a line on the on-screen display: an icon by its name in `config/Icons.qml`, for MS ms (0: 1.5 s) | `hyprdori-osd` |
+| `theme reload` | read `~/.config/theme/current/quickshell.json` again | `hyprdori-theme-set` |
+| `theme mode default\|work\|game` | the mode's look in the shell | `hyprdori-mode` |
+| `lock lock` / `isLocked` / `status` / `focus` | lock; whether locked; `{requested, secure}` as JSON; every screen takes the keys again (only while locked) | `` SUPER+` ``, `hyprdori-lid-close`, `hyprdori-sleep-lock`; `focus` from `hyprdori-sleep-monitor` after a wake |
+| `idle status` | what the idle timer is doing and what holds it off | by hand |
+
+## Notes
+
+- With a Lua Hyprland config, workspace clicks dispatch Lua (`hl.dsp.focus({ workspace = N })`);
+  with hyprlang they use `workspace N`.
+- Debug with `qs -d` or `qs log`. Quickshell reloads on save.

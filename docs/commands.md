@@ -1,0 +1,711 @@
+# Commands
+
+Everything Hyprdori runs is a command in `~/.local/bin` (stowed from `local/.local/bin`, one link
+per file), named `hyprdori-*`, plus one wrapper (`btop`). The two largest keep their code in parts
+beside them, in `~/.local/lib/hyprdori` (stowed from `local/.local/lib/hyprdori`): `theme_*.py` for
+`hyprdori-theme-set`, `monitors_*.py` for `hyprdori-monitors`; each finds them through its own link,
+and Python keeps their compiled copies there (`__pycache__`, not in the repo). Hyprland puts
+`~/.local/bin` first on PATH, but the config calls every command by its full path, so nothing
+depends on PATH. Each command finds the repo through its own link when it needs it (`readlink -f`),
+so the clone can live anywhere.
+
+Every command answers `-h` or `--help` with its usage, and does nothing else then. None needs `sudo`
+in front: those that need root ask for your password themselves (`sudo` wouldn't find them anyway:
+its PATH has no `~/.local/bin`).
+
+Below: what each one does, its arguments, what calls it, and every file it reads or writes outside
+the repo. Paths use the defaults (`~/.local/state`, `~/.cache`, `$XDG_RUNTIME_DIR` =
+`/run/user/<uid>`). The [last section](#files-outside-the-repo) lists the same files by place.
+
+### `hyprdori`
+
+The commands, listed: each with the first sentence of its own help, cut to the terminal's width.
+With a name it runs that command, so the `hyprdori-` can be left out when typing.
+
+`hyprdori` (the list), `hyprdori NAME [ARGS...]` (runs `hyprdori-NAME`: `hyprdori update`,
+`hyprdori theme-set nord`), `hyprdori NAME -h` (that command's help). A command's opening sentence
+is its line in the list, so it's kept short.
+
+## Theme and look
+
+### `hyprdori-theme-set`
+
+The one place that writes colors and style into app configs. Renders every template in
+`~/.config/theme/templates/*.tpl` with the current theme's colors and your settings into
+`~/.config/theme/current/` (and a few files apps only read from their own folders), then tells the
+running apps to reload. Details per app: [theming.md](theming.md#app-by-app).
+
+Its parts (`local/.local/lib/hyprdori`): `theme_colors.py` (the themes, the shell's settings, a
+theme's colors and strings), `theme_render.py` (the placeholders, where each file goes),
+`theme_backgrounds.py` (each theme's own background), `theme_apply.py` (reloads, cursor, fonts, GTK,
+browsers, corners, the notification).
+
+<!-- prettier-ignore -->
+| Arguments | Does | Called by |
+|---|---|---|
+| `NAME` | apply a theme | the theme picker (`SUPER+CTRL+T`, Control Center tile), with the switch animation |
+| (none) | re-render the current theme (after editing a template or a setting) | autostart at login; Settings > Style > Accent; `install.sh` |
+| `--list` / `--json` / `--current` | theme names / themes with a few colors (the picker) / the current one | the theme picker |
+| `--cursors` / `--icon-themes` | installed cursor and icon themes as JSON | Settings > Style |
+| `--cursor NAME SIZE` | the cursor everywhere: Hyprland, GTK, XWayland, the login screen | Settings > Style > Cursor |
+| `--icons NAME` | the icon theme for GTK, Qt and hyprtoolkit | Settings > Style > Icons |
+| `--fonts FONT DISPLAY on\|off HINTING AA` | fonts (kitty, fontconfig, GTK, Qt, Hyprland, hyprtoolkit, the login screen); `on` is Monospace only: FONT in Hyprland, hyprtoolkit and the login screen too | Settings > Fonts |
+| `--login` | the login screen's colors and Lock screen settings (`/var/lib/hyprdori/theme.conf`) | Settings > Style > Lock screen |
+| `--text-size` | GTK's and Qt's font size from Displays > Text size | `hyprdori-monitors` |
+| `--follow-wallpaper` | the theme's own wallpaper again, while the desktop follows the theme | Settings > Style > Background > Theme's; the wallpaper generator |
+| `--theme-default PATH` | make PATH (a `dori*` image in the current theme's folder) the theme's background: the lock screen at once, the desktop with `--follow-wallpaper` | the wallpaper picker (picking one), the wallpaper generator |
+| `--window-buttons on\|off` | GTK's close button | Settings > Style > Window buttons |
+| `--hypr` | Hyprland's gaps, border width, corners, window opacity, blur and animations into `hypr/configs/generated/theme.lua` | the shell, on a change in Settings (`services/Hypr.qml`) |
+| `--shape rounded\|square` | corners of tmux, Neovim (its status line at once, windows when next opened, its command line and completion menu after a restart), yazi, LazyGit, btop and starship | the shell (`shell.qml`): square in Work or Game or at radius 0 |
+
+A theme switch does what's visible first (the shell, Hyprland's borders, kitty, the wallpaper) and
+returns, so the switch animation can reveal it; the rest goes on in a background process (btop,
+cava, swayimg, zathura, bat, yazi, zsh prompts, tmux, cliamp, the file dialogs' portal, browsers,
+GTK settings), and ends with the theme notification. When the boot screens were built from other
+colors (`hyprdori-theme-boot --check`), the notification has an **Update** button that runs
+`hyprdori-theme-boot --window`.
+
+Reads: `~/.config/theme/themes/<name>/colors.toml` and `neovim.lua`, `~/.config/theme/overrides/`,
+`~/.config/theme/icons.toml`, the shell's settings
+(`~/.local/state/quickshell/by-shell/*/settings.json`, then `quickshell/config/defaults.json`),
+`~/.config/hypr/monitors.json` (text size).
+
+Writes: `~/.config/theme/current/*` (with `theme`, the current name, and `shape`), the theme's
+background in its own folder, `~/.local/share/hyprdori/backgrounds/default/<theme>/`: the image
+chosen for it (kept by name in `~/.local/state/hyprdori/theme-backgrounds.json`), with that one gone
+the newest `dori*` image there, and with none the standard one, `dori-theme-<colors>-<logo>.png`
+(through `hyprdori-logo-wallpaper`; `<logo>` is a checksum of `dori-logo`, `dori-text` and the two
+commands that draw them, so a changed logo or color is drawn again),
+`~/.config/btop/themes/current.theme`, `~/.config/bat/themes/Current.tmTheme`,
+`~/.config/yazi/theme.toml`, `~/.config/starship.toml`, `~/.config/fastfetch/config.jsonc`,
+`~/.config/cava/themes/current`, `~/.config/cliamp/themes/system.toml`, `~/.config/eza/theme.yml`,
+`~/.config/gtk-{3,4}.0/{gtk.css,settings.ini}`, `~/.config/qt{5,6}ct/`, `~/.config/Kvantum/`,
+`~/.config/kdeglobals`, `~/.config/hypr/hyprtoolkit.conf`,
+`~/.config/hypr/configs/generated/theme.lua`, tmux's theme in `~/.tmux/plugins/catppuccin/`;
+`/var/lib/hyprdori/theme.conf` and `cursor.conf` for the login screen (once `sddm/install.sh` has
+made that folder); the browsers' color through `/usr/local/bin/browser-theme-policy` (once
+`hyprdori-browser-theme-setup` has run); `gsettings`. Signals: kitty (USR1), btop and cava (USR2),
+swayimg (USR1), zsh shells registered in `$XDG_RUNTIME_DIR/zsh-prompt/` (USR1), yazi windows
+registered in `$XDG_RUNTIME_DIR/yazi-live/`; open zathura windows get `source` over D-Bus
+(`org.pwmt.zathura.PID-<pid>`), also after `--fonts` and `--text-size`.
+
+### `hyprdori-theme-sync`
+
+Copies Omarchy's themes, unchanged, into `theme/.config/theme/themes/` (`colors.toml`, `neovim.lua`,
+`icons.theme`, `keyboard.rgb`, `shell.lock.toml`, and its licence); not their backgrounds. Lists
+new, changed and removed themes, then asks.
+
+`hyprdori-theme-sync [PATH]` (an Omarchy checkout, `~/.src/omarchy` by default), `--yes` without
+asking. Run by hand.
+
+### `hyprdori-theme-icons`
+
+The power menu's icons in each theme's colors: recolors `~/.config/theme/icons/source/*.svg`
+(wlogout's) into `~/.config/theme/icons/<theme>/`. The shell uses a theme's folder, or Catppuccin's.
+
+`hyprdori-theme-icons` (every theme), `NAME...`, or `--missing` (themes without a folder). Run by
+hand after adding a theme. Uses `hyprdori-theme-set`'s palette code.
+
+### `hyprdori-theme-boot`
+
+The boot splash (Plymouth) and boot menu (Limine) in the current theme, for the ones this machine
+has (`hyprdori-installed`), and the login screen's QML copied where SDDM reads it. With the boot
+menu it first runs `hyprdori-kernel-preset`, so a kernel installed since (`linux-lts`, ...) goes on
+the ESP and the menu (one that doesn't fit is named and the rest goes on). Then it runs
+`plymouth/install.sh`, then `limine/install.sh` with the options it was installed with (kept in
+`limine.conf`), with one password prompt (sudo in a terminal, pkexec from the desktop). On battery
+it first asks whether to go on, and it keeps the machine awake while it runs (`hyprdori-awake`).
+
+<!-- prettier-ignore -->
+| Arguments | Does | Called by |
+|---|---|---|
+| (none) | update, unless already built from the current theme | by hand |
+| `--force` | update anyway | by hand |
+| `--check` | exit 0 if an update is needed, 1 if not (also without the splash and the menu); no root | `hyprdori-theme-set` (the notification) |
+| `--window` | in a `hyprdori-present` window: the text logo, what it does, Yes / No, the output | the notification's **Update**; Settings > Style > Lock screen > Update boot splash |
+| `--radius PX` | with any of the above: the splash's password field and progress bar with these corners (0 square) instead of Settings > Style's | by hand |
+
+What they were built from is a checksum in `/etc/hyprdori/boot-theme` (read from the older
+`/var/lib/hyprdori/boot-theme` until the next update writes it): the theme's
+`~/.config/theme/current/colors.sh`, `~/.config/theme/logo/dori-logo` and `dori-text`, `plymouth/*`,
+`limine/install.sh`, `hyprdori-logo-render` and `sddm/hyprdori/*`. Writes (as root):
+`/usr/share/plymouth/themes/hyprdori/`, every initramfs, the ESP's `limine.conf` (its snapshot
+entries filled again by limine-snapper-sync when installed) and `EFI/limine/` (Limine, the
+wallpaper), `/usr/share/sddm/themes/hyprdori/`. Reads the options Limine was installed with from the
+menu (`# Options:`), the ESP's `limine.conf` or the older `EFI/limine/limine.conf` (the ESP:
+`hyprdori-installed --esp`).
+
+### `hyprdori-logo-render`
+
+Draws a text logo (`~/.config/theme/logo/dori-logo` unless `--logo` names another, such as
+`dori-text`) to a transparent PNG the way kitty draws it: braille as 2x4 dots, block characters as
+exact rectangles and Nerd Font's triangles (◢ ◣ ◤ ◥) as exact triangles, on cells 45.5 % as wide as
+tall (JetBrains Mono's in kitty). Shades (░ ▒ ▓), which kitty draws as dot patterns, are see-through
+fills of their cell (25, 50 and 75 %); the middle dot (·) a small square where the font has it.
+Other characters are left blank.
+
+`hyprdori-logo-render --logo FILE --color '#rrggbb' --cell-height PX --out FILE`. Called by
+`hyprdori-logo-wallpaper`, `plymouth/install.sh` (24 px rows) and `limine/install.sh` (12 or 24 px).
+
+### `hyprdori-logo-wallpaper`
+
+Wallpapers on a plain color with the middle left for the lock and login screens' password field: the
+logo (`dori-logo`) above it and the text logo (`dori-text`) below, centered across. Colors are the
+theme's names or hex values; lists make every combination.
+
+`hyprdori-logo-wallpaper [--bg COLORS] [--fg COLORS] [--text-fg COLORS] [--size PERCENTS] [--res WxH] [--output-dir DIR] [--logo FILE] [--text FILE|none] [--output FILE]`:
+defaults magenta on `dark_background`, the text in the logo's color, both together 30 % of the
+screen height (the logo ending 6 % of the height above the middle and the text starting 12 % below
+it; with that space never more than 50 % of the height, nor 60 % of the width; the numbers at the
+top of the command), the largest connected monitor's resolution, into the current theme's folder
+`~/.local/share/hyprdori/backgrounds/default/<theme>` as `dori-FG-on-BG-SIZE.png`.
+`hyprdori-theme-set` uses `--output` for each theme's background. Reads
+`~/.config/theme/current/quickshell.json` for the colors.
+
+`hyprdori-logo-wallpaper --window` is the wallpaper generator (the app launcher's **Wallpaper
+generator**), a `hyprdori-present` window: what it does, Yes / No, then the background, logo and
+text logo colors (the theme's, shown as swatches; the text in the logo's color or none) and the
+size; the wallpaper goes into the theme's folder (`dori-FG[-TEXT]-on-BG-SIZE.png`) and becomes the
+theme's background (`hyprdori-theme-set --theme-default`, then `--follow-wallpaper`).
+
+### `hyprdori-browser-theme-setup`
+
+One-time, as root: lets `hyprdori-theme-set` color the Chromium-based browsers: Chromium, Brave and
+Chrome (the rows of `local/.local/lib/hyprdori/browsers` with a policy folder), installed now or
+later. Installs `/usr/local/bin/browser-theme-policy` (writes `{"BrowserThemeColor": "#rrggbb"}` to
+`color.json` in each of those folders, which are written into it when it's installed, so after
+adding a row this is run again; it accepts nothing but six hex digits) and
+`/etc/sudoers.d/zz-hyprdori-browser-theme` (you may run exactly that without a password; named to
+come last, as sudo applies the last matching rule and a `%wheel` rule in a later file would ask for
+the password). The browsers show the color with Settings > Appearance > Theme on "Classic".
+
+`hyprdori-browser-theme-setup` (install), `--unlock` (drop the color for now, to change the
+browser's theme setting), `--remove` (undo). Run it as yourself, without `sudo` in front: it asks
+for your password and runs itself through sudo by its full path (sudo's own PATH has no
+`~/.local/bin`, so `sudo hyprdori-...` isn't found). Called by `install.sh` before the first theme.
+
+## Wallpapers
+
+### `hyprdori-wallpaper`
+
+Static wallpapers (hyprpaper) and live ones (mpvpaper, a process per monitor), the lock screen's
+background and the login screen's copy.
+
+<!-- prettier-ignore -->
+| Arguments | Does | Called by |
+|---|---|---|
+| `list static\|live` | JSON list for the picker | the wallpaper picker |
+| `thumbs static\|live` | make missing thumbnails | the wallpaper picker |
+| `set static\|live PATH [MONITOR]` | apply, on every monitor or one | the picker (with the switch animation); `hyprdori-theme-set` (the theme's background) |
+| `stop [MONITOR]` | stop live wallpapers | `SUPER+CTRL+W` |
+| `pause [on\|off]` | pause or resume live wallpapers | `SUPER+SHIFT+W`; `hyprdori-mode` (on in Work and Game) |
+| `lock PATH` | the lock screen's background, small enough to load at once; prints it and a stamp | the shell (`services/Lock.qml`) |
+| `export-greeter` | copy the lock screen's background for the login screen (`lock` does it each time it makes one) | by hand |
+| `default [PATH]` | first run: PATH or the theme's background, unless one is chosen | `install.sh` |
+| `restore` | the saved static wallpapers again | autostart at login |
+
+Folders: `~/.local/share/hyprdori/backgrounds/default` (its subfolders named after themes listed
+only for the current theme) and `/live`, plus those in `~/.config/hyprdori/backgrounds.json`
+(`{"static": [...], "live": [...]}`, made empty if missing). State:
+`~/.local/state/wallpaper/state.json` (the choice, per monitor) and `current` (a link to it, which
+`hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`,
+`~/.cache/wallpaper-debug.log`. Runtime: `$XDG_RUNTIME_DIR/wallpaper/mpvpaper-<monitor>.pid` and
+`mpv-<monitor>.sock`. Login screen: `/var/lib/hyprdori/wallpaper`.
+
+### `hyprdori-convert-live-wallpapers`
+
+Makes lighter copies of videos for live wallpapers (2560 px wide, 30 fps, H.264, no sound) with
+ffmpeg: `--source-dir DIR` (needed; every video in it and its subfolders, left as they are) into
+`--out-dir DIR`, `~/.local/share/hyprdori/backgrounds/live` by default, which the picker lists.
+Another output folder is listed once it's a `live` one in `~/.config/hyprdori/backgrounds.json`,
+e.g. `--source-dir ~/Videos --out-dir ~/Pictures/Live`; it may not be the source folder or inside
+it. A copy made before is made again. Settings by environment: `TARGET_W`, `TARGET_FPS`, `CRF`,
+`PRESET`. Run by hand.
+
+## Monitors
+
+### `hyprdori-monitors`
+
+A profile per combination of connected monitors in `~/.config/hypr/monitors.json`, matched by EDID
+description: layout, modes, scale, rotation, variable refresh, colors, depth, the primary monitor,
+workspaces and the text size. Writes Hyprland's rules to
+`~/.config/hypr/configs/generated/monitors.lua` (read by `hyprland.lua`) and reloads Hyprland when
+they change. No HDR anywhere (`supports_hdr = -1`).
+
+<!-- prettier-ignore -->
+| Arguments | Does | Called by |
+|---|---|---|
+| `apply` (or none) | apply the profile for what's connected | `SUPER+=` |
+| `startup` | the same at login, after late outputs show up | autostart |
+| `hotplug` | the same when a monitor comes or goes (after unlocking, if locked) | `autostart.lua` (`monitor.added`, `monitor.removed`) |
+| `lid` | the lid opened or closed: clamshell, the laptop's screen off with another connected | the lid switch (`bindings.lua`), `hyprdori-lid-close` |
+| `state` | the profile as JSON | the shell (Displays) |
+| `set '<json>'` | save and apply changes | Displays > Apply |
+| `reset` | the setup as if new: Hyprland places the monitors, the profile is made again | Displays > Reset |
+| `export-greeter` | the layout for the login screen (every apply writes it too: at login, on hotplug, Apply in Displays) | by hand |
+| `brightness` / `brightness NAME PCT` | read / set brightness (backlight, or DDC/CI on the screen's own scale) | Displays (the Control Center's slider uses `brightnessctl` for the laptop's screen itself) |
+
+The text size goes to the shell (it reads `monitors.json`), to kitty
+(`~/.config/kitty/text-size.conf`, 0.75 pt a px) and to GTK and Qt
+(`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also:
+`~/.cache/hypr-monitors.log`, `$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
+the same monitors again within 10 s are skipped), `$XDG_RUNTIME_DIR/hyprdori-mode` (goes back to
+Default before a reload, which would undo it), `/var/lib/hyprdori/monitors.conf` (the login screen's
+layout).
+
+Its parts (`local/.local/lib/hyprdori`): `monitors_base.py` (files, limits, asking Hyprland, the
+log), `monitors_screens.py` (EDID, names, modes, scales), `monitors_profiles.py` (`monitors.json`, a
+new setup's profile and workspaces), `monitors_apply.py` (Hyprland's rules, text size, the login
+screen's layout, the closed lid, what Displays reads and saves), `monitors_brightness.py`,
+`monitors_events.py` (plugging, login, the lid).
+
+## Shell and session
+
+### `hyprdori-shell`
+
+Starts Quickshell (`qs`) and starts it again if it crashes: the lock screen is part of it, and
+Hyprland keeps a locked session locked until a new shell takes over. Stops with Hyprland, when the
+shell quits on its own, or after 5 failed starts in a row (logged as `hyprdori-shell` in the
+journal). Reads Hyprland's pid from `$XDG_RUNTIME_DIR/hypr/<instance>/hyprland.lock`. Started by
+autostart.
+
+### `hyprdori-sleep-monitor`
+
+Locks the screen before every suspend: holds a logind delay inhibitor, and when logind announces a
+sleep (`PrepareForSleep`) runs `hyprdori-sleep-lock`, then lets go. After every wake
+(`PrepareForSleep` false) the lock screen takes the keys again (`qs ipc call lock focus`, at once
+and half a second later), as a wake could leave it typing nowhere until a click; that listener is
+its own `dbus-monitor`, outside the inhibitor (every child of `systemd-inhibit` holds its lock, and
+would hold off the sleep). One per session (`$XDG_RUNTIME_DIR/sleep-monitor.lock`); stops with
+Hyprland. Started by autostart.
+
+### `hyprdori-sleep-lock`
+
+Locks through the shell (`qs ipc call lock lock`) and waits until the lock is up on every screen
+(`qs ipc call lock status`), within logind's inhibit delay: 15 s with `install.sh`'s
+`/etc/systemd/logind.conf.d/20-inhibit-delay.conf` (5 s without). Called by
+`hyprdori-sleep-monitor`.
+
+### `hyprdori-lid-close`
+
+The lid closed: locks at once, unless an external monitor is connected (a docked laptop), then the
+laptop's screen goes off instead (`hyprdori-monitors lid`). Called by the lid switch in
+`bindings.lua`.
+
+### `hyprdori-mode`
+
+Mode: Default, Work or Game. Work: no animations, blur or rounding, opaque windows and shell, Work
+and Game gaps, live wallpapers paused. Game: the same, plus a plain US keyboard (no Alt/Super swap,
+no layout switching) and Stay Awake.
+
+`work` (`SUPER+G`), `game` (`SUPER+CTRL+G`), `cycle` (the bar and Control Center), `default`,
+`restyle` (the mode's look again after Hyprland reloads its config: `services/Hypr.qml`). The mode
+is `$XDG_RUNTIME_DIR/hyprdori-mode` (Default: no file; gone at logout, as the look is); it tells the
+shell over `qs ipc call theme mode MODE`, pauses live wallpapers (`hyprdori-wallpaper pause`), reads
+`~/.config/theme/current/colors.sh` for the borders and `~/.config/hypr/configs/input.lua` to put
+the keyboard back. The new mode shows on the on-screen display (`hyprdori-osd`).
+
+### `hyprdori-session`
+
+Logs out, reboots or shuts down once the open apps have closed. Every window is asked to close, as
+its own close button would; when all are gone within 5 seconds, and their apps have ended (2 seconds
+more at most), the session ends: Hyprland's exit, `systemctl reboot` or `systemctl poweroff`. A
+window still open then (an app asking about unsaved work) cancels it: nothing is lost, and a
+notification names the apps still open. The on-screen display says what's happening.
+
+`hyprdori-session logout|reboot|shutdown`. Called by the power menu and the Control Center
+(`services/System.qml`).
+
+### `hyprdori-osd`
+
+A line on the shell's on-screen display, gone by itself and kept nowhere: for what a key just
+switched on or off, where a notification would pile up. `hyprdori-osd ICON TEXT [MS]`: ICON is a
+name in the shell's `config/Icons.qml` (or the glyph itself), MS how long (1500). Without the shell
+running, a notification. Called by `hyprdori-mode`, `hyprdori-single-window`,
+`hyprdori-wallpaper pause`, `hyprdori-session`.
+
+### `hyprdori-notify`
+
+A notification from one of the commands, with the sender's name and icon kept in one place, so every
+notification of a kind looks the same. The shell knows the senders by these names
+(`services/Notifs.qml` gives Theme and Wallpapers the bar's own icons). Without `notify-send`
+installed nothing happens.
+
+`hyprdori-notify SENDER TITLE [BODY] [notify-send's options...]`. What follows SENDER goes to
+`notify-send` as it is (`-u critical`, `-A update=Update` for a button, `-c x-hyprdori.hint` for a
+smaller key hint as the body), and the button clicked is printed.
+
+<!-- prettier-ignore -->
+| Sender | Shown as | Used by |
+|---|---|---|
+| `theme` | Theme | `hyprdori-theme-set` |
+| `wallpapers` | Wallpapers | `hyprdori-wallpaper` |
+| `update` | System update | `hyprdori-update --notify` |
+| `boot` | Boot screens | `hyprdori-theme-boot` |
+| `lock` | Lock screen | `hyprdori-sleep-lock` |
+| `session` | Session | `hyprdori-session` |
+| `spotify` | Spotify | `hyprdori-spicetify` |
+| `sysinfo` | System Information | `hyprdori-sysinfo` |
+| `osd` | Hyprdori | `hyprdori-osd`, without the shell running |
+| `hyprland` | Hyprland | `hyprland.lua`, when `~/.config/hyprdori/hypr.lua` has a mistake |
+
+### `hyprdori-nightlight`
+
+The night light (hyprsunset) at Settings > Screen & Sleep > Night light's temperature, read from the
+shell's settings file.
+
+`hyprdori-nightlight` (toggle: `SUPER+CTRL+N`, the Control Center tile), `on|off` (the schedule,
+from `services/System.qml`), `apply` (again at a new temperature, from Settings).
+
+### `hyprdori-switch-layout`
+
+The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`). Called by the shell
+(the bar's layout button, `services/Hypr.qml`).
+
+### `hyprdori-single-window`
+
+A lone tiled window keeps the shape in `hypr/configs/single-window.lua` instead of filling the
+screen. `hyprdori-single-window` (toggle, `SUPER+SHIFT+S`) or `on|off`. On while
+`~/.local/state/hyprdori/single-window` exists, which `hyprland.lua` checks at every (re)load.
+
+### `hyprdori-sysinfo`
+
+System information: fastfetch in a kitty window (class `hyprdori-sysinfo`, floated by `rules.lua`)
+sized to its output; any key closes it, and running it again while open closes it. The size that fit
+is kept in `~/.local/state/hyprdori/sysinfo.fit` and set as a window rule before the next launch.
+Called by `SUPER+SHIFT+I` and the ⓘ buttons (app menu, Control Center).
+
+### `hyprdori-keybinds`
+
+Every binding in `hypr/configs/bindings.lua` as JSON, by section: a `-- Name` comment line starts a
+section, a `-- description` after `hl.bind(...)` names a binding, `--> keys | description` describes
+one made in a loop. Called by the shell's Keybindings window (`SUPER+/`).
+
+### `hyprdori-network`
+
+The Network dropdown's details and actions, through NetworkManager (nmcli).
+
+<!-- prettier-ignore -->
+| Arguments | Does |
+|---|---|
+| `status` | JSON: wired devices, VPNs, details, DNS |
+| `wired on\|off IFACE` | connect or disconnect a wired device |
+| `vpn up\|down\|delete NAME`, `vpn import FILE.conf` | VPNs; WireGuard configs from `~/.config/wireguard` or `~/Downloads` |
+| `dns auto\|cloudflare\|google\|quad9`, `dns custom "1.1.1.1 9.9.9.9"` | DNS for the active connections |
+| `speedtest` | JSON lines: ping, download, upload (Cloudflare's endpoints) |
+| `stats` | JSON: the default route's interface, addresses, byte counters, a ping to the router and 1.1.1.1 |
+| `band [auto\|2.4\|5\|6]` | the Wi-Fi band in use and available, or pin one |
+| `qr [IFACE]` | the connected Wi-Fi as a QR matrix (qrencode) |
+| `password IFACE` | the connected Wi-Fi's password |
+| `eap SSID IDENTITY` | join a WPA-Enterprise network, the password on stdin |
+
+Called by the shell (`services/Network.qml`, `modules/network/`).
+
+### `hyprdori-yazi-live`
+
+yazi that reopens in the same folder when the theme changes (yazi can't reload its theme): it
+registers in `$XDG_RUNTIME_DIR/yazi-live/<pid>.client`; `hyprdori-theme-set` touches `<pid>.restart`
+and tells it to quit, and this starts it again. `hyprdori-yazi-live [yazi args]`;
+`YAZI_LIVE_CWD_OUT=FILE` writes the last folder there. Called by `SUPER+E` (in kitty), zsh's `y`,
+and `yazi.desktop` (`local/.local/share/applications/`), which opens folders from other apps
+(`inode/directory`).
+
+### `hyprdori-autostart`
+
+The rest of what starts at login: clipboard history (`wl-paste --watch cliphist store`, kept in RAM
+in `/tmp/cliphist-<uid>`, which `~/.config/cliphist/config` points cliphist at), with
+limine-snapper-sync installed its two notifications (`limine-snapper-restore --notify`: after
+booting a snapshot, an offer to restore it; `limine-snapper-notify`: menu sync errors, following the
+journal) as Hyprland doesn't run their autostart entries, Spotify's theme setup
+(`hyprdori-spicetify`, until done), in a virtual machine `hyprdori-vm-clipboard` (the clipboard
+shared with the host, which the spice-vdagent package's own agent carries through Xwayland, to and
+from Wayland apps; a second agent started here kept one busy until the first copy), and ROG Control
+Center in the background when installed. Your own additions go here. Called by autostart.
+
+### `hyprdori-browser`
+
+The default browser, opened, named or changed. Whatever the system has as its default web browser
+(`xdg-settings`, kept in `~/.config/mimeapps.list`) is what the browser key opens, links open in,
+and web apps prefer when it's a Chromium-based one. A fresh install's is Chromium.
+
+`hyprdori-browser [URL...]` (opens it: `SUPER+CTRL+Return`), `default` (its launcher entry), `list`
+(the Chromium-based browsers installed, the default marked), `set NAME` (a command from the list, or
+any browser's launcher entry: `firefox`).
+
+The known Chromium-based browsers are the rows of `local/.local/lib/hyprdori/browsers` (command,
+launcher entry, process, web app window class, policy folder): those can hold web apps and get the
+theme's color. A browser is added by its row, then `hyprdori-browser-theme-setup` once more.
+
+### `hyprdori-webapp`
+
+Web apps: a site in its own browser window, with a launcher entry and an icon.
+
+`hyprdori-webapp` (asks), `--window` (Manage WebApps: a `hyprdori-present` window from the Control
+Center or the app launcher: list them, install (the browser, then name, address and icon for as many
+as you like) or uninstall, back to the choice after each until Close),
+`install NAME URL [ICON] [--browser B]`, `list`, `remove NAME`, `launch [--browser B] URL` (the
+entries run this, with the browser they were made for). B: an installed Chromium-based browser
+(`chromium`, `brave`, `google-chrome-stable`, `vivaldi-stable`: the rows of
+`local/.local/lib/hyprdori/browsers`; web apps need its `--app` mode); without it the default
+browser when it's one of those, else the first installed. Their windows are named `brave-<site>…` in
+Brave and `chrome-<site>…` in Chromium and Chrome (the entries' `StartupWMClass`, which the bar uses
+for their icon and name; Hyprland's web app rules match both). Entries:
+`~/.local/share/applications/webapp-*.desktop`; icons: `~/.local/share/icons/hicolor/256x256/apps/`.
+Icons from a URL, a file, dashboardicons.com, or the site's favicon.
+
+### `hyprdori-spicetify`
+
+Spotify in the theme's colors through Spicetify: its "hyprdori" theme
+(`~/.config/spicetify/Themes/hyprdori/`, `color.ini` and `user.css`), which `hyprdori-theme-set`
+writes for every theme from `templates/spicetify-*.tpl` and refreshes on every switch
+(`spicetify refresh`; an open Spotify shows it when restarted). This sets it up once: Spicetify's
+config pointed at Spotify as spotify-launcher installs it
+(`~/.local/share/spotify-launcher/install/usr/share/spotify`) and at that theme, then patched:
+`spicetify apply` with a backup of this Spotify, `restore backup apply` when Spicetify's
+preprocessing is outdated, and when Spotify updated itself (spotify-launcher, on opening; that also
+undoes the patch) the old backup cleared and a new one made (`clear`, `backup apply`). Only once
+Spotify has run with you logged in (`autologin.` in `~/.config/spotify/prefs`) and is closed;
+otherwise nothing (in a terminal it says what's missing). Done means our theme and a backup from the
+Spotify installed now (spotify-launcher's `state.json`): after Spotify updates itself, it's not
+done, and the next chance applies it again. `hyprdori-spicetify` (if not done), `--force` (again),
+`--wait` (after up to 20 s for Spotify to exit), `--check` (exit 0 if done). Called by
+`hyprdori-autostart` at every login, by the shell with `--wait` whenever Spotify's window closes
+(`services/System.qml`; a few file checks once done), by the update window's **Spotify's theme**;
+`hyprdori-update` runs `--force` once it's set up (Spotify closed; open, it says to close it and run
+that).
+
+### `hyprdori-vm-clipboard`
+
+In a virtual machine: the clipboard between X11 and Wayland apps, which Hyprland's bridge doesn't
+carry there, so the one shared with the host (spice-vdagent, X11 only) reaches every app. Text only,
+both ways, each copied only when it differs from the other side (no loops); it waits for changes
+(`clipnotify` for X11, `wl-paste --watch` for Wayland, which runs `--to-x11`), no polling. Started
+by `hyprdori-autostart` in a VM (`xclip` and `clipnotify` from `[guest]`); remove that line to go
+without.
+
+### `hyprdori-sysmon`
+
+System monitor: btop (through `~/.local/bin/btop`, which keeps a sleeping NVIDIA card asleep) in a
+kitty window (class `hyprdori-sysmon`, floated, centered, 60 % × 65 % of the screen below the bar by
+`rules.lua`). Only one: run again while it's open, it's brought to the front. btop's own launcher
+entry is hidden (`local/.local/share/applications/btop.desktop`), so the app launcher's **System
+monitor** is the one.
+
+## Upkeep
+
+### `hyprdori-update`
+
+Updates everything: pacman and AUR packages (paru, which shows Arch news first), Flatpak apps, the
+Limine menu (the ESP's `limine.conf`, when it's Hyprdori's: `hyprdori-installed menu`) when Limine
+or a kernel changed (its Snapshots folder doesn't count), Neovim's plugins (`Lazy sync` on the
+machine marked by `~/.config/hyprdori/plugin-updates`, which then commits `lazy-lock.json`;
+elsewhere `Lazy restore` and `clean`, the committed versions, the file left alone, so pulling never
+clashes on it) and Mason tools, spicetify, the links (the repo's folders stowed again, as
+`install.sh` does: files added since the install linked, removed ones unlinked; with a file in the
+way it lists it and changes nothing), then Hyprdori's new migrations (`hyprdori-migrate`); lists new
+`.pacnew` files and says when to reboot. With snapshots (snapper's `root` config, `install.sh` on a
+btrfs root) it first takes one of `/` ("Before update DATE", the newest 5 kept, cleaned up at once),
+which limine-snapper-sync puts in the boot menu. On battery it first asks whether to go on, keeps
+the machine awake while it runs (`hyprdori-awake`), and asks for the password once at the start
+(`hyprdori-sudo-hold`). Ctrl+C stops it; when a step that runs through sudo (the snapshot, the
+packages, the boot menu) didn't finish, it asks whether to go on, as Ctrl+C there reaches only
+pacman: Ctrl+C or n stops, no answer in 30 s (or `--yes`) goes on. In the window, Ctrl+C ends the
+update and leaves its output to read. Flathub's app catalogue is refreshed behind a spinner before
+the apps' update, as on a slow connection it takes a while and prints nothing.
+`hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade` runs it first.
+`hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`, Flatpak;
+nothing installed) and, with any, a notification whose Update opens the update window; run every
+Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
+(`local/.local/share/systemd/user/`, enabled by `install.sh`). `hyprdori-update --window`: a
+`hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update button, the app launcher's
+**Update**) to choose: Check for updates (lists what's waiting in the repos, the AUR and Flatpak,
+with no password, keeps the count for the update button, then asks whether to update; counted as
+`--notify` counts), this, the boot menu and splash (`hyprdori-theme-boot --force`), maintenance
+(`hyprdori-maintenance`) or Spotify's theme (`hyprdori-spicetify --force`, with Spotify closed),
+then its output.
+
+### `hyprdori-kernel-preset`
+
+A kernel installed later (`linux-lts`, `linux-zen`, `linux-g14`, ...) onto the boot menu. The kernel
+package's install writes the stock mkinitcpio preset, which puts the kernel and image in `/boot`,
+where Limine can't read them. This writes the preset `install.sh` writes (the ESP's `arch/`), copies
+the kernel there, builds the image (`mkinitcpio -p`), removes the copies in `/boot`, and writes the
+menu again (`limine/install.sh` with its `# Options:`). Later updates of that kernel go there by
+themselves; with the ESP at `/boot` the stock preset already puts them on it, and only the menu is
+written, unless the preset builds a unified kernel image (archinstall can set that up): then its
+preset is written with the kernel and image in `/boot`, and the old unified image removed. Limine's
+menu lists only kernels with an image; `limine/install.sh` names the ones it leaves out.
+`hyprdori-update` adds or drops menu entries when kernels change; its "Boot menu and splash"
+(`hyprdori-theme-boot`) runs this first. Install the kernel's `-headers` first where NVIDIA's DKMS
+modules must be built for it. Only with Hyprdori's boot menu: another boot loader reads its kernels
+where the package puts them.
+
+`hyprdori-kernel-preset` (every installed kernel whose preset isn't Hyprdori's, and the menu written
+again when a kernel on the ESP is missing from it: a reinstalled kernel gets its old preset back
+from pacman's `.pacsave`, so it's already there) or `hyprdori-kernel-preset KERNEL...`. Asks for the
+password; stops when the ESP lacks about 200 MB a kernel. Writes `/etc/mkinitcpio.d/KERNEL.preset`
+(the old one kept as `.preset.bak`), `ESP/arch/vmlinuz-KERNEL` and `initramfs-KERNEL.img` (in
+`/boot` with the ESP there), the ESP's `limine.conf`; removes the preset's unified kernel images.
+
+### `hyprdori-present`
+
+The look of the windows that explain, ask, then run something, in the theme's colors: `window CLASS TITLE COMMAND...` (a floating kitty window; class `hyprdori-window` has
+the rule in `rules.lua`, 900 × 600, and the bar shows TITLE with its icon from `WindowTitle.qml`'s
+`shellIcons`), `header` (the text logo, `dori-text`, in magenta), `box LINE...` (framed in muted, as
+Neovim's window borders), `confirm QUESTION` (Yes / No buttons, exit 0 for Yes),
+`choose HEADER OPTION...` (prints the one chosen), `input PROMPT`, `step TEXT` (a heading),
+`spin TITLE COMMAND...` (the command with the end's dot spinner and TITLE while it runs, its output
+shown after, its exit status kept; for silent commands that ask nothing), `spin TITLE` (the same
+until its input closes, for the caller's own work: the update window's check, the wallpaper
+generator's drawing, Manage WebApps' install), `done [STATUS]` (Done, or that it failed; any key
+closes). `header`, `box` and the questions make room for themselves first: a `hyprdori-window` too
+short for them grows (centered, up to its screen's height without the bar), so the logo, the
+explanation and the choices are seen at once; other terminals are left alone. Drawn with `gum`;
+plain text and Y/n questions without it. Reads `~/.config/theme/current/colors.sh`. Used by
+`hyprdori-theme-boot --window`, `hyprdori-update --window`, `hyprdori-logo-wallpaper --window`,
+`hyprdori-webapp --window` and `hyprdori-update`'s steps.
+
+### `hyprdori-sudo-hold`
+
+`hyprdori-sudo-hold PID`: asks for the password once (`sudo -v`; not at all while sudo still has
+it), then renews sudo's timestamp every 60 s (`sudo -n -v`, which never asks) until PID exits, so
+long downloads and builds don't make sudo ask again. The timestamp is this terminal's only and ends
+with the script (at most a minute later); sudo's own 5 minutes only stretch to the script's run.
+Used by `install.sh`, `hyprdori-update` and `hyprdori-maintenance` with their own `$$`.
+
+### `hyprdori-awake`
+
+`hyprdori-awake PID WHAT`: keeps the machine awake while a long script runs. It holds logind's idle
+lock (`systemd-inhibit --what=idle`) until PID exits, and the shell's idle timer waits for that lock
+before locking or sleeping (checking once a minute while it's held). On a laptop running on battery
+(its own battery discharging; a mouse's doesn't count) it first asks whether to go on, naming WHAT
+("the update"), and exits 1 on no; with `HYPRDORI_AWAKE_ASKED` set (a script running another that
+already asked) it doesn't ask again. Used by `install.sh`, `hyprdori-update`, `hyprdori-maintenance`
+and `hyprdori-theme-boot`, before their password. Any other long command can hold the same lock:
+`systemd-inhibit --what=idle --why="Copying" rsync ...`.
+
+### `hyprdori-migrate`
+
+Runs the files in `migrations/` that haven't run on this machine, oldest first: one-time changes an
+update needs (a renamed folder, a removed system file). Done ones are kept in
+`~/.local/state/hyprdori/migrations/`. A failed one stops the run and runs again next time; with
+none to run it says so. `migrations/` is empty (or missing) until an update needs one.
+`hyprdori-migrate`, or `--mark-done` (a fresh install: `install.sh`). Called by `hyprdori-update`.
+
+### `hyprdori-maintenance`
+
+Monthly clean-up, each step showing what it frees and asking first: the package cache (paccache,
+keeping the last versions), AUR build folders (`~/.cache/paru/clone`), orphaned packages, unused
+Flatpak runtimes, download and build caches (pip, go, npm, winetricks, thumbnails), crash dumps
+(`/var/lib/systemd/coredump`), the journal; then lists failed services and `.pacnew` files to merge.
+Leaves browser, shader and Spotify caches. On battery it first asks whether to go on, keeps the
+machine awake while it runs (`hyprdori-awake`), and asks for the password once
+(`hyprdori-sudo-hold`). Its output also goes to `~/.local/var/log/sysmaintenance-<date>.log`.
+`hyprdori-maintenance [--upgrade]` (`--upgrade` runs `hyprdori-update` first).
+
+### `hyprdori-zsh-plugins`
+
+Clones zsh's plugins (vi mode, syntax highlighting, completions, autosuggestions, history substring
+search) into `~/.local/share/zsh-plugins`, which `.zshrc` loads; one already there is left as it is.
+Called by `install.sh`.
+
+### `hyprdori-hw`
+
+What the machine is, answered in one place, by exit status: `hyprdori-hw laptop && ...`. With
+several checks all must hold. Nothing is cached; a check reads a few files under `/sys`.
+
+<!-- prettier-ignore -->
+| Arguments | What |
+|---|---|
+| (none) | everything found, a line each |
+| `laptop` `asus` `vm` | a laptop's case; a laptop made by ASUS; inside a virtual machine |
+| `nvidia` `intel` `amd` `hybrid` | a GPU of that maker; a laptop with NVIDIA next to another GPU |
+| `battery` `on-battery` | a battery of its own (a mouse's doesn't count); running on it |
+| `btrfs` `encrypted` | the root file system is btrfs; the initramfs unlocks encrypted drives |
+| `gpus` | every GPU's PCI vendor id |
+| `boot-gpu` | the vendor id and driver of the GPU the firmware's screen is on |
+| `firmware` | the `linux-firmware-*` packages the loaded drivers draw from, and the installed ones they don't, with sizes; changes nothing |
+
+Used by `install.sh` (the package lists, the questions' defaults), `hyprdori-awake` (on battery),
+`hyprdori-autostart` (in a virtual machine).
+
+### `hyprdori-installed`
+
+Which of Hyprdori's boot and login parts this machine has, by exit status:
+`hyprdori-installed menu && ...`; with several, all must hold. Each part is set up only when chosen
+at install, and each leaves a mark this reads (a file or two, nothing cached).
+
+<!-- prettier-ignore -->
+| Arguments | Set up when |
+|---|---|
+| (none) | each part, a line each: yes or no |
+| `menu` | the ESP's `limine.conf` was written by `limine/install.sh` (Hyprdori's Limine menu; a plain one, `--plain`, is no longer Hyprdori's); with an ESP only root reads, `/etc/hyprdori/menu`, which it leaves |
+| `--esp` | prints where the ESP is mounted: the first of `/efi`, `/boot` and `/boot/efi` whose partition is an EFI system partition by its type (a FAT `/boot` of the XBOOTLDR type isn't); exit 1 with none |
+| `--kernels` | prints where the boot menu's kernels are: `/boot` with the ESP there (the stock presets' place, on the ESP already), else `ESP/arch` |
+| `splash` | Plymouth's `hyprdori` theme is installed and the `plymouth` hook is in `/etc/mkinitcpio.conf` |
+| `login` | `/etc/sddm.conf.d/hyprdori.conf` is there (SDDM with Hyprdori's settings) |
+
+Used by `install.sh` (parts set up already aren't asked about again), `uninstall.sh`,
+`hyprdori-update` (Limine's menu), `hyprdori-theme-boot`, `hyprdori-kernel-preset`.
+
+### `hyprdori-check`
+
+Checks the repo before a commit, in about a second: every shell, Python, Lua, TOML, JSON and QML
+file parses; scripts start with `#!/usr/bin/env bash`, `#!/usr/bin/env python3` or `#!/bin/sh`;
+shellcheck finds nothing in the scripts (`.shellcheckrc` lists what it leaves alone; without
+shellcheck installed only their syntax is checked); every theme renders every template; the
+settings' starting values agree (`Config.qml`, `defaults.json`, `theme_colors.py`'s
+`SETTING_DEFAULTS`); the shell windows' titles agree (`rules.lua`, `Hypr.qml`, `WindowTitle.qml`);
+the shell uses the themes' color names; no old names or paths; every path to a Hyprdori command
+exists, and no shell variable runs into a command's name. Says all is well or lists what's wrong.
+Writes nothing.
+
+As git's pre-commit hook, once per clone (hooks aren't part of the repo); `git commit --no-verify`
+skips it:
+
+```bash
+ln -s ../../local/.local/bin/hyprdori-check .git/hooks/pre-commit
+```
+
+### `btop`
+
+A wrapper in front of `/usr/bin/btop` on hybrid laptops: btop's NVIDIA support would wake the card
+and keep it on. While the card sleeps, btop runs on a copy of its config without nvidia in
+`shown_gpus` (`$XDG_RUNTIME_DIR/btop-without-nvidia.conf`), and settings changed meanwhile are
+copied back into `~/.config/btop/btop.conf` afterwards. With the card awake, it's btop as usual.
+btop given a config file (`-c`) doesn't look in `~/.config/btop/themes` by itself, so the wrapper
+names it (`--themes-dir`), and the current theme shows. While it waits for btop it's a process named
+`btop` too, so it ignores the theme switch's reload signal (`pkill -USR2 -x btop`), which btop
+itself handles; the switch's corner style goes into the copy as well.
+
+## Files outside the repo
+
+Everything Hyprdori keeps or makes, by place. Your settings are in the first two groups; the rest is
+rebuilt as needed.
+
+<!-- prettier-ignore -->
+| Path | What | Written by |
+|---|---|---|
+| `~/.local/state/quickshell/by-shell/<id>/settings.json` | every setting from the Settings window | the shell |
+| `~/.config/hypr/monitors.json` | monitor profiles, the text size | `hyprdori-monitors`, Displays |
+| `~/.config/mimeapps.list` | what opens what, the default browser among it; copied from `packages/mimeapps.list` when there is none | `install.sh`, then apps, `xdg-settings`, `hyprdori-browser set` |
+| `~/.config/hyprdori/backgrounds.json` | extra wallpaper folders | you (made empty) |
+| `~/.config/hyprdori/hypr.lua` | this machine's own Hyprland settings (bindings, rules, input, monitors), loaded last by `hyprland.lua`; a mistake in it is said in a notification; `hyprctl reload` after changing it | by hand |
+| `~/.config/hyprdori/plugin-updates` | marks the machine whose updates update Neovim's plugins and `lazy-lock.json` | by hand |
+| `~/.local/state/wallpaper/` | the wallpaper choice (`state.json`, `current`), the lock screen's background (`lock.jpg`, `lock.json`) | `hyprdori-wallpaper` |
+| `~/.local/state/hyprdori/` | the weekly check's (or the update window's Check for updates') count of waiting updates (`updates-waiting`, gone once they're installed; the Control Center's update button shows it), done migrations (`migrations/`), Single window's flag, System information's size (`sysinfo.fit`), each theme's chosen background (`theme-backgrounds.json`) | `hyprdori-update`, `hyprdori-migrate`, `hyprdori-single-window`, `hyprdori-sysinfo`, `hyprdori-theme-set` |
+| `~/.config/theme/current/` | every app's rendered theme, the theme's name (`theme`), corners (`shape`) | `hyprdori-theme-set` |
+| `~/.local/share/hyprdori/backgrounds/` | Hyprdori's backgrounds, removed by `uninstall.sh`: `default/` (each theme's own in `default/<theme>/`, and copies of pictures made the default), `live/` (`hyprdori-convert-live-wallpapers`' copies, by default); pictures of your own go in the folders of `backgrounds.json` | you, `hyprdori-theme-set`, `hyprdori-logo-wallpaper`, `hyprdori-convert-live-wallpapers` |
+| `~/.local/share/applications/hyprdori-*.desktop`, `herdr.desktop`, `btop.desktop`, `yazi.desktop` | the shell's windows in the app launcher (Settings, Displays, Keybindings, System information, System monitor, Update, Manage WebApps, Wallpaper generator), herdr in kitty (tiled), btop's own entry hidden, folders in yazi; links into `local/.local/share/applications` | stow (`local`) |
+| `~/.config/hypr/configs/generated/` | `monitors.lua`, `theme.lua` (Hyprland reads both) | `hyprdori-monitors`, `hyprdori-theme-set` |
+| `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |
+| `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
+| `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
+| `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `btop-without-nvidia.conf`, `hyprdori-mode` (the mode: Work or Game; Default has none) | the commands above; gone at logout |
+| `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |
+| `/var/lib/hyprdori/` | for the login screen, which can't read your home: `theme.conf`, `cursor.conf`, `wallpaper`, `monitors.conf`, once `sddm/install.sh` has made it | `hyprdori-theme-set`, `hyprdori-wallpaper`, `hyprdori-monitors` |
+| `/etc/hyprdori/` | `boot-theme` (what the boot splash and menu were built from), `install.log` (what `install.sh` changed and added, for `uninstall.sh`), `limine-entries.conf` (other systems' boot menu entries) | `hyprdori-theme-boot`, `install.sh`, by hand |
+| `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
+
+The installers' own system files (login screen, splash, boot menu, initramfs, logind, pacman) are in
+[install.md](install.md#what-the-installers-change-outside-your-home-folder).

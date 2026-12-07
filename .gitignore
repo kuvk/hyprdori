@@ -10,6 +10,8 @@
 .DS_Store
 .directory
 __pycache__/
+# coding agents' local settings and state
+.claude/
 __init__.py
 *.zwc
 .mypy_cache/
@@ -54,6 +56,3 @@ fastfetch/.config/fastfetch/config.jsonc
 
 # systemd's state for the user timers (~/.local/share/systemd/timers), should the folder be linked
 local/.local/share/systemd/timers/
-
-# Local prettier settings for the Markdown files (each machine that edits them sets its own)
-.prettierrc
