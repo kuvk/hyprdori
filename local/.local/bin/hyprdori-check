@@ -37,15 +37,18 @@ log_lines() { grep -E '^\s*(local )?(logs|HYPRDORI_INSTALL_LOG)=' "$1" | sed -E 
 [[ -n $(log_lines install.sh) && $(log_lines install.sh) == "$(log_lines boot.sh)" ]] ||
     fail "the install log's path differs between install.sh and boot.sh"
 
-# The mkinitcpio preset that puts a kernel and its image on the ESP: the same in install.sh and
-# hyprdori-kernel-preset (their variables named alike: the kernel, the ESP's kernel folder)
+# The mkinitcpio preset that puts a kernel and its image on the ESP: the same in install.sh,
+# hyprdori-kernel-preset and hyprdori-archinstall (their variables named alike: the kernel, the
+# ESP's kernel folder)
 preset_lines() {
     grep -E '^(ALL_kver|PRESETS|default_image)=' "$1" |
-        sed -e 's/\$kernels/\/efi\/arch/g' -e 's/\$kernel\b/KERNEL/g' -e 's/\$name\b/KERNEL/g'
+        sed -e 's/\$kernels/\/efi\/arch/g' -e 's/\$kernel\b/KERNEL/g' -e 's/\$name\b/KERNEL/g' -e 's/\$k\b/KERNEL/g'
 }
 presets_install=$(preset_lines install.sh)
 [[ -n $presets_install && $presets_install == "$(preset_lines local/.local/bin/hyprdori-kernel-preset)" ]] ||
     fail "the kernel preset differs between install.sh and local/.local/bin/hyprdori-kernel-preset"
+[[ $presets_install == "$(preset_lines hyprdori-archinstall)" ]] ||
+    fail "the kernel preset differs between install.sh and hyprdori-archinstall"
 
 # Files by kind, from their first line or extension
 shell=() python=() lua=() data=() qml=()

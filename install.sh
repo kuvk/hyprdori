@@ -289,7 +289,7 @@ installed() { "$hyprdori/local/.local/bin/hyprdori-installed" "$1"; }
 esp_at=$(installed --esp) || esp_at=
 kernels=$(installed --kernels) || kernels=
 # other boot loaders, by what they leave on the ESP or in /boot. Two Limine menus are Hyprdori's
-# to replace: the first-boot one from the install guide (docs/arch-install.md) and uninstall.sh's
+# to replace: the first-boot one hyprdori-archinstall writes (docs/arch-install.md) and uninstall.sh's
 # plain one, each saying so in its first lines; any other is Limine's own (own_confs, on this
 # ESP: Hyprdori's menu may take its place)
 other_loaders=() own_limine=false own_confs=()

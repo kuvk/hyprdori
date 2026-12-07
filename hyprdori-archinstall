@@ -1,0 +1,843 @@
+#!/usr/bin/env bash
+# Installs Arch Linux from the Arch ISO, ready for Hyprdori's install.sh after the first boot
+# (docs/arch-install.md). Optional: install.sh works on any Arch install.
+#
+# Asks first, changes nothing until the last confirmation: the keyboard, locale, time zone,
+# hostname, the user (in wheel, with sudo) and root, then the drives, each listed with what's on
+# it (Windows, Linux, its free space). An empty one is used whole; one with partitions gives its
+# largest free space, what's on it staying as it is, or is erased whole when chosen (a system on
+# it erased only once its name is typed). The ESP goes on the smallest drive used whole, or in
+# the free space of the first one picked; more than one drive are joined into one volume group.
+# Then free space left at the end of the largest, encryption (LUKS2 on every part, one password),
+# btrfs or ext4, zram, disk or no swap, and linux-lts besides linux. Then it partitions (sgdisk),
+# encrypts, makes the volumes (LVM: vg0, or vg1 when a drive that stays has a vg0), installs the
+# base (pacstrap; the CPU's microcode on real hardware), and sets up the systemd initramfs, the
+# kernels on the ESP (/efi/arch), the kernel options, a first-boot Limine menu Hyprdori's
+# install.sh replaces (with the other systems' boot loaders in it: Windows, another distro), and
+# NetworkManager, and builds on every core (makepkg). GPU drivers come later, with Hyprdori's install.sh.
+#
+#   hyprdori-archinstall            from the ISO's console, as root
+#   hyprdori-archinstall --dry-run  the same questions, then every command printed, none run
+#
+# Needs UEFI with Secure Boot off (Limine isn't signed) and the network (iwctl for Wi-Fi first).
+# What it printed is kept in /var/log/hyprdori-archinstall.log on the new system.
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -Eeuo pipefail
+# A command that fails stops the install, saying which (otherwise set -e stops it without a word)
+trap 'printf "\e[31mStopped: line %s failed: %s\e[0m\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+# Ctrl+C stops it too, also where a failure is handled (pacman catches it and exits with an error)
+stopped() {
+    trap - ERR
+    printf '\n\e[33m%s\e[0m\n' "Stopped (Ctrl+C). Running it again starts the drives over."
+    exit 130
+}
+trap stopped INT
+
+main() {
+    dry=false
+    [[ ${1:-} == --dry-run ]] && dry=true
+    # One at a time: a second copy would ask again and install over the first
+    exec 9>/tmp/hyprdori-archinstall.lock
+    flock -n 9 || die "Already running (pid $(pgrep -o -f hyprdori-archinstall || echo '?')): one copy at a time."
+    # every run's output kept, each under its start
+    log=/tmp/hyprdori-archinstall.log
+    printf '\n===== %s, pid %s%s\n' "$(date '+%F %T')" "$$" "$($dry && echo ', a dry run')" >>"$log"
+
+    checks
+    questions
+    choose_vg
+    summary
+    $dry || confirm_erase
+    install_system
+}
+
+# --- Output and input -------------------------------------------------------------------------------
+step() { printf '\n\e[1;34m==> %s\e[0m\n' "$1" | tee -a "$log"; }
+say() { printf '%s\n' "$1" | tee -a "$log"; }
+note() { printf '\e[33m%s\e[0m\n' "$1" | tee -a "$log"; }
+die() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+# Answers come from the terminal, also when this runs through a pipe (curl ... | bash)
+tty_read() {
+    if { : </dev/tty; } 2>/dev/null; then read -r "$@" </dev/tty; else read -r "$@"; fi
+}
+# prompt VAR "question" [default]: the answer, or the default on Enter. With no input left (no
+# terminal, the answers run out) the default is taken, and without one it stops: asking again
+# would never end
+prompt() {
+    local answer= hint=
+    [[ -n ${3:-} ]] && hint=" [$3]"
+    if ! tty_read -p "$2$hint: " answer; then
+        [[ -n $answer || -n ${3:-} ]] || die "No answer to \"$2\" (no terminal to ask in)."
+    fi
+    printf -v "$1" '%s' "${answer:-${3:-}}"
+}
+# ask "question" y|n
+ask() {
+    local answer hint="[y/N]"
+    [[ $2 == y ]] && hint="[Y/n]"
+    tty_read -p "$1 $hint " answer || true
+    [[ ${answer:-$2} =~ ^[yY] ]]
+}
+# secret VAR "what": asked twice, not shown; empty allowed only where the caller says what it means
+secret() {
+    local one two
+    while true; do
+        tty_read -s -p "$2: " one || die "No answer to \"$2\" (no terminal to ask in)."
+        echo
+        tty_read -s -p "$2, again: " two || die "No answer to \"$2\" (no terminal to ask in)."
+        echo
+        [[ $one == "$two" ]] && break
+        note "They differ; once more."
+    done
+    printf -v "$1" '%s' "$one"
+}
+# A change: printed in a dry run, run (and logged) otherwise
+run() {
+    if $dry; then
+        printf '  would: %s\n' "$*"
+    else
+        printf '+ %s\n' "$*" >>"$log"
+        "$@"
+    fi
+}
+# A device a moment after partitioning: udev makes the node a little later
+wait_for() {
+    $dry && return 0
+    local _
+    for _ in {1..50}; do
+        [[ -b $1 ]] && return 0
+        sleep 0.1
+    done
+    die "$1 didn't appear after partitioning."
+}
+# Partition N of a disk: nvme0n1 -> nvme0n1p1, vda -> vda1
+part() { [[ $1 == *[0-9] ]] && echo "${1}p$2" || echo "$1$2"; }
+# The lowest partition number a drive doesn't use, other than the ones given
+free_number() {
+    local d=$1 n=1
+    shift
+    local used
+    used=" $(sgdisk -p "$d" 2>/dev/null | awk '$1 ~ /^[0-9]+$/ { print $1 }' | tr '\n' ' ') $* "
+    while [[ $used == *" $n "* ]]; do n=$((n + 1)); done
+    echo "$n"
+}
+gib() { echo $(($1 / 1024 / 1024 / 1024)); }
+# The first sector of the space left free at the end of drives[i]'s part, on a 1 MiB boundary, so
+# the partitions another system makes there start aligned (sgdisk's -15G would end the last part
+# 15 GiB before the last usable sector, which the backup partition table moves off the boundary).
+# The part ends at blk_last: the drive's last usable sector, or its free block's last
+free_start() {
+    local ss per_mib
+    ss=$(lsblk -dno LOG-SEC "${drives[$1]}" | tr -d ' ')
+    per_mib=$((1048576 / ss))
+    echo $(((blk_last[$1] + 1 - free_gib * 1073741824 / ss) / per_mib * per_mib))
+}
+
+# --- Checks -------------------------------------------------------------------------------------------
+checks() {
+    if ! $dry; then
+        ((EUID == 0)) || die "Run this as root, from the Arch ISO's console."
+        [[ -d /run/archiso ]] || die "This runs from the Arch ISO (it erases the drives it's given)."
+    fi
+    [[ -d /sys/firmware/efi ]] || die "The machine booted without UEFI: Limine's boot menu needs it (or the VM's firmware is BIOS)."
+    local sb
+    # firmware without Secure Boot (a VM's OVMF) has no such variable: off
+    sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{ print $NF }') || sb=0
+    [[ ${sb:-0} == 1 ]] && die "Secure Boot is on: turn it off in the firmware settings first (Limine isn't signed)."
+    curl -fsI --max-time 10 https://archlinux.org >/dev/null ||
+        die "No network. Wi-Fi: iwctl station wlan0 connect \"NAME\" (iwctl device list names the device), then run this again."
+    vm=false laptop=false
+    systemd-detect-virt -q --vm 2>/dev/null && vm=true
+    case $(cat /sys/class/dmi/id/chassis_type 2>/dev/null) in 8 | 9 | 10 | 14 | 31 | 32) laptop=true ;; esac
+    ucode=
+    if ! $vm; then
+        grep -q GenuineIntel /proc/cpuinfo && ucode=intel-ucode
+        grep -q AuthenticAMD /proc/cpuinfo && ucode=amd-ucode
+    fi
+    gpus=$(lspci -d ::03xx 2>/dev/null | sed -E 's/^[^ ]+ [^:]+: //' | paste -sd ';' -) || gpus=
+    ram_gib=$(awk '/^MemTotal:/ { print int(($2 + 1048575) / 1048576) }' /proc/meminfo)
+}
+
+# --- Questions ----------------------------------------------------------------------------------------
+questions() {
+    # the answers, set by prompt
+    keymap= locale_list= timezone= hostname= username= free_gib= fs= swap= swap_gib=0 root_gib=0 picked=
+    lts=false
+    step "This machine"
+    say "$($vm && echo "A virtual machine" || { $laptop && echo "A laptop" || echo "A desktop"; }), ${ram_gib} GiB of memory${ucode:+, $ucode}"
+    say "Graphics: ${gpus:-none found} (drivers come with Hyprdori's install.sh)"
+
+    step "Keyboard, language, time"
+    while true; do
+        prompt keymap "Console keyboard layout (us, de, fr, ...; localectl list-keymaps lists them)" us
+        localectl list-keymaps 2>/dev/null | grep -qx "$keymap" && break
+        note "No keyboard layout called '$keymap'."
+    done
+    $dry || loadkeys "$keymap" 2>/dev/null || true
+    while true; do
+        prompt locale_list "Locales, the first the system's (space-separated)" en_US.UTF-8
+        local ok=true l
+        for l in $locale_list; do
+            grep -qE "^#? *${l//./\\.} " /etc/locale.gen || { note "No locale called '$l' in /etc/locale.gen."; ok=false; }
+        done
+        $ok && break
+    done
+    while true; do
+        prompt timezone "Time zone (Region/City, as in timedatectl list-timezones)" UTC
+        [[ -f /usr/share/zoneinfo/$timezone ]] && break
+        note "No time zone called '$timezone'."
+    done
+
+    step "Names and passwords"
+    while true; do
+        prompt hostname "This machine's name (hostname)" "$($vm && echo archvm || echo arch)"
+        [[ $hostname =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] && break
+        note "Letters, digits and hyphens, not starting or ending with a hyphen."
+    done
+    while true; do
+        prompt username "User name (a member of wheel, with sudo)"
+        [[ $username =~ ^[a-z_][a-z0-9_-]{0,31}$ && $username != root ]] && break
+        note "Lowercase letters, digits, - and _, starting with a letter or _."
+    done
+    if $dry; then
+        user_pw=x root_pw= disk_pw=x
+    else
+        while true; do
+            secret user_pw "$username's password"
+            [[ -n $user_pw ]] && break
+            note "It can't be empty."
+        done
+        secret root_pw "root's password (empty: root can't log in; sudo is the way in)"
+    fi
+
+    pick_drives
+
+    step "Layout"
+    prompt free_gib "GiB left free at the end of $(basename "${drives[-1]}") (for other systems later)" 0
+    [[ $free_gib =~ ^[0-9]+$ ]] || die "A whole number of GiB."
+    esp_gib=$($vm && echo 1 || echo 2)
+    encrypt=true
+    ask "Encrypt the drives (LUKS2, one password for all; asked at every boot)?" y || encrypt=false
+    if $encrypt && ! $dry; then
+        if ask "The disk password the same as $username's?" n; then
+            disk_pw=$user_pw
+        else
+            while true; do
+                secret disk_pw "The disk password"
+                [[ -n $disk_pw ]] && break
+                note "It can't be empty."
+            done
+        fi
+    fi
+    while true; do
+        prompt fs "File system: btrfs (snapshots before every update) or ext4" btrfs
+        [[ $fs == btrfs || $fs == ext4 ]] && break
+    done
+    while true; do
+        prompt swap "Swap: zram (compressed in memory), disk (a volume, for hibernating) or none" zram
+        [[ $swap == zram || $swap == disk || $swap == none ]] && break
+    done
+    swap_gib=0
+    if [[ $swap == disk ]]; then
+        prompt swap_gib "The swap volume's size in GiB (about the memory's size, to hibernate)" "$($vm && echo 4 || echo $((ram_gib + 4)))"
+        [[ $swap_gib =~ ^[0-9]+$ ]] || die "A whole number of GiB."
+    fi
+    ask "Also linux-lts, a second kernel to boot when a new one misbehaves?" n && lts=true
+    # What the first drive's part has, after the ESP: the swap, and with ext4 the root
+    local first_gib=$(($(gib "${sizes[0]}") - esp_gib - 1))
+    ((${#drives[@]} == 1)) && first_gib=$((first_gib - free_gib))
+    root_gib=0
+    if [[ $fs == ext4 ]]; then
+        local fit=$((first_gib - swap_gib - 1)) want
+        want=$($vm && echo 20 || echo 300)
+        ((want > fit)) && want=$fit
+        prompt root_gib "The root volume's size in GiB (ext4: fixed; home gets the rest)" "$want"
+        [[ $root_gib =~ ^[0-9]+$ ]] || die "A whole number of GiB."
+    fi
+    ((swap_gib + root_gib + 1 <= first_gib)) ||
+        die "The swap and root ($((swap_gib + root_gib)) GiB) don't fit on $(basename "${drives[0]}")'s part ($first_gib GiB)."
+    local total=0 s
+    for s in "${sizes[@]}"; do total=$((total + $(gib "$s"))); done
+    usable=$((total - esp_gib - free_gib - ${#drives[@]}))
+    ((usable > swap_gib + root_gib + 10)) || die "Not enough room: $usable GiB for the volumes."
+}
+
+# The ISO's own drives (names, as sda): what archiso booted from, by the UUID or label on the
+# kernel command line, and what's mounted at bootmnt (unmounted once copied to RAM). On a stick
+# written with dd the ISO's file system is on the whole disk, which has no parent
+iso_disks() {
+    local uuid label dev parent
+    uuid=$(sed -n 's/.*archisosearchuuid=\([^ ]*\).*/\1/p' /proc/cmdline)
+    label=$(sed -n 's/.*archisolabel=\([^ ]*\).*/\1/p' /proc/cmdline)
+    {
+        findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true
+        lsblk -rpno PATH,UUID,LABEL | awk -v u="$uuid" -v l="$label" '(u != "" && $2 == u) || (l != "" && $3 == l) { print $1 }'
+    } | while read -r dev; do
+        [[ -b $dev ]] || continue
+        parent=$(lsblk -dno PKNAME "$dev" 2>/dev/null) || parent=
+        echo "${parent:-${dev#/dev/}}"
+    done | sort -u
+}
+
+# What's on a drive, for the list and the choices: info_desc (what to show), info_system
+# (Windows, Linux, or empty), info_parts (how many partitions), and with a GPT partition table its
+# largest free block: info_first and info_last (sectors; the first aligned to 1 MiB), info_free
+# (bytes). Windows by NTFS, BitLocker or EFI/Microsoft on an ESP, another Linux by its file
+# systems, encryption, LVM or a boot loader of its own on an ESP (looked at read-only, as root)
+drive_info() {
+    local d=$1 json ss per_mib fstypes esp mnt sub
+    json=$(lsblk -Jbpo PATH,TYPE,FSTYPE,SIZE,PARTTYPE,PTTYPE "$d")
+    info_parts=$(jq '[.blockdevices[0].children[]? | select(.type == "part")] | length' <<<"$json")
+    info_system= info_first=0 info_last=0 info_free=0
+    fstypes=$(jq -r '[.. | objects | .fstype? // empty] | unique | join(" ")' <<<"$json")
+    [[ " $fstypes " == *" ntfs "* || " $fstypes " == *" BitLocker "* ]] && info_system=Windows
+    if [[ -z $info_system && " $fstypes " =~ \ (ext4|btrfs|xfs|f2fs|crypto_LUKS|LVM2_member|swap)\  ]]; then
+        info_system=Linux
+    fi
+    if ((EUID == 0)); then
+        while read -r esp; do
+            mnt=$(mktemp -d /tmp/hyprdori-esp.XXXX)
+            if mount -o ro "$esp" "$mnt" 2>/dev/null; then
+                while read -r sub; do
+                    case ${sub,,} in
+                        microsoft) info_system=Windows ;;
+                        boot | tools) ;;
+                        *) [[ -z $info_system ]] && info_system=Linux ;;
+                    esac
+                done < <(find "$mnt/EFI" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null)
+                umount "$mnt"
+            fi
+            rmdir "$mnt"
+        done < <(jq -r '.blockdevices[0].children[]? | select(.parttype == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b") | .path' <<<"$json")
+    fi
+    if [[ $(jq -r '.blockdevices[0].pttype // empty' <<<"$json") == gpt ]] && ((EUID == 0)); then
+        ss=$(lsblk -dno LOG-SEC "$d" | tr -d ' ')
+        per_mib=$((1048576 / ss))
+        info_first=$(sgdisk -F "$d" 2>/dev/null | tail -1) || info_first=0
+        info_last=$(sgdisk -E "$d" 2>/dev/null | tail -1) || info_last=0
+        [[ $info_first =~ ^[0-9]+$ && $info_last =~ ^[0-9]+$ ]] || info_first=0 info_last=0
+        info_first=$(((info_first + per_mib - 1) / per_mib * per_mib))
+        ((info_last > info_first)) && info_free=$(((info_last + 1 - info_first) * ss))
+    fi
+    if ((info_parts == 0)) && [[ -z $fstypes ]]; then
+        info_desc=empty
+    elif ((info_parts == 0)); then
+        info_desc="no partitions, a file system on the whole drive ($fstypes)"
+    else
+        info_desc="${info_system:+$info_system; }$info_parts partition$( ((info_parts > 1)) && echo s)$( ((info_free > 0)) && echo ", $(gib "$info_free") GiB free")"
+    fi
+}
+
+# The drives: every disk but the ISO's own, chosen by number. An empty one is used whole; one with
+# partitions gives its largest free space (the default) or is erased whole. The ESP goes on the
+# first drive used whole (the smallest), or with none, in the free space of the first one picked;
+# the others follow, smallest first
+pick_drives() {
+    step "Drives"
+    local n=0 path size tran model
+    local -a iso=() all=() all_sizes=() all_desc=() all_system=() all_parts=() all_first=() all_last=() all_free=()
+    mapfile -t iso < <(iso_disks)
+    ((${#iso[@]})) && echo "  (not listed: the ISO's drive, ${iso[*]/#//dev/})" | tee -a "$log"
+    kept_windows=false
+    while IFS=$'\t' read -r path size tran model; do
+        [[ " ${iso[*]} " == *" ${path#/dev/} "* ]] && continue
+        n=$((n + 1))
+        drive_info "$path"
+        all+=("$path") all_sizes+=("$size") all_desc+=("$info_desc") all_system+=("$info_system") all_parts+=("$info_parts")
+        all_first+=("$info_first") all_last+=("$info_last") all_free+=("$info_free")
+        printf '  %d) %-14s %6s GiB  %-5s %-24s %s\n' "$n" "$path" "$(gib "$size")" "$tran" "${model:0:24}" "$info_desc" | tee -a "$log"
+    done < <(lsblk -dbJ -o PATH,SIZE,TYPE,RO,TRAN,MODEL |
+        jq -r '.blockdevices[] | select(.type == "disk" and .ro == false and (.path | test("^/dev/(zram|loop|sr)") | not))
+               | [.path, .size, (.tran // "-"), (.model // "-")] | @tsv')
+    ((n)) || die "No drives found."
+    local i j min_free=$((8 * 1073741824)) way
+    while true; do
+        prompt picked "Drives to install on (numbers, space-separated)" "$( ((n == 1)) && echo 1)"
+        drives=() sizes=() modes=() systems=() blk_first=() blk_last=()
+        local ok=true
+        for i in $picked; do
+            [[ $i =~ ^[0-9]+$ ]] && ((i >= 1 && i <= n)) || { ok=false; break; }
+            [[ " ${drives[*]} " == *" ${all[i - 1]} "* ]] && continue
+            local name=${all[i - 1]#/dev/}
+            way=whole
+            if [[ ${all_desc[i - 1]} != empty ]]; then
+                if ((all_free[i - 1] >= min_free)); then
+                    while true; do
+                        prompt way "$name (${all_desc[i - 1]}): (f)ree space only, $(gib "${all_free[i - 1]}") GiB, or (w)hole drive, everything on it erased" f
+                        case $way in f | free) way=free; break ;; w | whole) way=whole; break ;; esac
+                    done
+                else
+                    ask "$name has no free space to use (${all_desc[i - 1]}; 8 GiB at least on a GPT drive): erase it whole?" n || continue
+                fi
+            fi
+            drives+=("${all[i - 1]}") modes+=("$way") systems+=("${all_system[i - 1]}")
+            if [[ $way == free ]]; then
+                sizes+=("${all_free[i - 1]}") blk_first+=("${all_first[i - 1]}") blk_last+=("${all_last[i - 1]}")
+            else
+                local ss
+                ss=$(lsblk -dno LOG-SEC "${all[i - 1]}" | tr -d ' ')
+                # the last usable sector: before the backup partition table, its 16 KiB of entries
+                # and then its header in the drive's last sector
+                sizes+=("${all_sizes[i - 1]}") blk_first+=(0)
+                blk_last+=($((all_sizes[i - 1] / ss - 2 - (16384 + ss - 1) / ss)))
+            fi
+        done
+        $ok && ((${#drives[@]})) && break
+        note "Numbers from the list, at least one drive to install on."
+    done
+    # Windows on a drive that stays (not picked, or only its free space): the notes before the end
+    for i in "${!all[@]}"; do
+        [[ ${all_system[i]} == Windows ]] || continue
+        for j in "${!drives[@]}"; do
+            [[ ${drives[j]} == "${all[i]}" && ${modes[j]} == whole ]] && continue 2
+        done
+        kept_windows=true
+    done
+    # the ESP's drive first: the smallest used whole, or with none the first picked; then the
+    # others, smallest first
+    local esp_i=0
+    for i in "${!drives[@]}"; do
+        if [[ ${modes[i]} == whole ]] && { [[ ${modes[esp_i]} != whole ]] || ((sizes[i] < sizes[esp_i])); }; then
+            esp_i=$i
+        fi
+    done
+    local -a order=("$esp_i")
+    mapfile -t -O 1 order < <(for j in "${!drives[@]}"; do ((j == esp_i)) || echo "${sizes[j]} $j"; done | sort -n | awk '{ print $2 }')
+    local -a d=() s=() m=() y=() bf=() bl=()
+    for i in "${order[@]}"; do
+        d+=("${drives[i]}") s+=("${sizes[i]}") m+=("${modes[i]}") y+=("${systems[i]}") bf+=("${blk_first[i]}") bl+=("${blk_last[i]}")
+    done
+    drives=("${d[@]}") sizes=("${s[@]}") modes=("${m[@]}") systems=("${y[@]}") blk_first=("${bf[@]}") blk_last=("${bl[@]}")
+}
+
+# --- What it will do ------------------------------------------------------------------------------
+summary() {
+    step "The install"
+    local i ss what
+    for i in "${!drives[@]}"; do
+        what="part $((i + 1)) (the rest)"
+        ((i == 0)) && what="the ESP (${esp_gib} GiB, /efi), part 1 (the rest)"
+        if ((i == ${#drives[@]} - 1 && free_gib > 0)); then
+            ss=$(lsblk -dno LOG-SEC "${drives[i]}" | tr -d ' ')
+            what+=", ${free_gib} GiB left free at the end (from MiB $(($(free_start "$i") * ss / 1048576)))"
+        fi
+        if [[ ${modes[i]} == free ]]; then
+            ss=$(lsblk -dno LOG-SEC "${drives[i]}" | tr -d ' ')
+            say "  $(basename "${drives[i]}"): what's on it stays${systems[i]:+ (${systems[i]})}; in its $(gib "${sizes[i]}") GiB free (from MiB $((blk_first[i] * ss / 1048576))): $what"
+        else
+            say "  $(basename "${drives[i]}") ($(gib "${sizes[i]}") GiB): $what"
+        fi
+    done
+    say "  $($encrypt && echo "Each part encrypted (LUKS2, one password), then" || echo "Not encrypted;") LVM over them all: $vg"
+    case $fs in
+        btrfs) say "  btrfs on $vg-root: @, @home, @log, @pkg, @snapshots (zstd, noatime)" ;;
+        ext4) say "  ext4: $vg-root ${root_gib} GiB, $vg-home the rest" ;;
+    esac
+    case $swap in
+        zram) say "  Swap in memory (zram, up to half of it)" ;;
+        disk) say "  Swap: $vg-swap ${swap_gib} GiB (hibernation resumes from it)" ;;
+        none) say "  No swap" ;;
+    esac
+    say "  $hostname; $username in wheel; root $([[ -n $root_pw ]] && echo "with a password" || echo "locked"); $keymap; $locale_list; $timezone"
+    say "  The base: linux-firmware${ucode:+, $ucode}, sof-firmware, Limine, NetworkManager; then linux$($lts && echo " and linux-lts") with headers, straight to /efi/arch"
+    say "  The other systems' boot loaders on the internal drives go in Limine's menu, below Arch Linux"
+    if $kept_windows; then
+        note "Windows stays on this machine (dual-booting with Windows isn't tested yet). Before going on:
+  - BitLocker: have its recovery key (aka.ms/myrecoverykey) or suspend BitLocker in Windows: a new
+    boot entry or Secure Boot turned off can make Windows ask for it at its next start.
+  - Fast Startup off in Windows (Power Options): it leaves Windows' drive half-closed.
+  - The clock: Windows keeps local time, Arch UTC. In Windows, as administrator, once:
+    reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation\" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f
+  - A Windows update may put Windows Boot Manager first again: sudo efibootmgr -o with Limine's
+    entry first, or the firmware's boot menu."
+    fi
+}
+# The volume group's name: vg0, or the next free one when another system on a drive that stays
+# has a vg0 the ISO sees (two of one name, and LVM can't tell which root is meant)
+choose_vg() {
+    local taken=() pv name disk i keep
+    vg=vg0
+    ((EUID == 0)) || return 0
+    while read -r pv name; do
+        [[ -n $name ]] || continue
+        disk=/dev/$(lsblk -no PKNAME "$pv" 2>/dev/null | head -1)
+        keep=true
+        for i in "${!drives[@]}"; do
+            [[ ${drives[i]} == "$disk" && ${modes[i]} == whole ]] && keep=false
+        done
+        $keep && taken+=("$name")
+    done < <(pvs --noheadings -o pv_name,vg_name 2>/dev/null)
+    i=0
+    while [[ " ${taken[*]} " == *" $vg "* ]]; do i=$((i + 1)); vg=vg$i; done
+}
+confirm_erase() {
+    local i name typed whole=() erased=false
+    echo
+    for i in "${!drives[@]}"; do
+        [[ ${modes[i]} == whole ]] || continue
+        erased=true
+        name=$(basename "${drives[i]}")
+        if [[ -n ${systems[i]} ]]; then
+            note "${systems[i]} on $name is erased."
+            tty_read -p "Type $name to erase it: " typed || true
+            [[ $typed == "$name" ]] || { say "Nothing changed."; exit 0; }
+        else
+            whole+=("$name")
+        fi
+    done
+    if ((${#whole[@]})); then
+        note "Everything on ${whole[*]} is erased."
+        tty_read -p "Type ERASE to go on: " typed || true
+        [[ $typed == ERASE ]] || { say "Nothing changed."; exit 0; }
+    elif ! $erased; then
+        note "Nothing on the drives is erased: the new partitions go in their free space."
+        tty_read -p "Type INSTALL to go on: " typed || true
+        [[ $typed == INSTALL ]] || { say "Nothing changed."; exit 0; }
+    fi
+}
+
+# What the chosen drives hold, from an earlier install or run: nothing may stay mounted, opened or
+# active on them (the ISO switches LVM volume groups on by itself at boot), and nothing may be
+# left to come back when the new partitions start where the old ones did
+release_drives() {
+    if $dry; then
+        printf '  would: unmount, close and switch off everything on the drives, and erase their partitions\n'
+        return 0
+    fi
+    umount -R /mnt 2>/dev/null || true
+    swapoff -a 2>/dev/null || true
+    local i d name type
+    for i in "${!drives[@]}"; do
+        # a drive whose free space is used: what's on it stays as it is
+        [[ ${modes[i]} == whole ]] || continue
+        d=${drives[i]}
+        # LVM volumes and opened encryption on the drive, the topmost first (lsblk lists them under
+        # the partition they sit on)
+        while read -r name type; do
+            case $type in
+                lvm | crypt | dm) dmsetup remove --retry "$name" >/dev/null 2>&1 || true ;;
+            esac
+        done < <(lsblk -nrpo NAME,TYPE "$d" | tac)
+        # what each partition holds (LUKS, an LVM volume group, a file system), erased
+        while read -r name type; do
+            [[ $type == part ]] && { wipefs -af "$name" >/dev/null 2>&1 || true; }
+        done < <(lsblk -nrpo NAME,TYPE "$d")
+        if lsblk -nrpo TYPE "$d" | grep -qvxE 'disk|part'; then
+            lsblk "$d" >&2
+            die "Something on $d is still in use (above): reboot the ISO and run this again."
+        fi
+    done
+    udevadm settle
+}
+
+# --- The install ----------------------------------------------------------------------------------
+# The other systems' boot loaders, as Limine menu entries: every ESP on the internal drives but
+# the new one and the ISO's (a USB drive's would break once unplugged), looked at read-only, as
+# limine/install.sh --scan does. Windows Boot Manager, another distro's GRUB or systemd-boot, or
+# an ESP's fallback loader when it has nothing else
+other_systems() {
+    local path parttype partuuid pkname mnt sub file name found
+    local -a iso=()
+    mapfile -t iso < <(iso_disks)
+    while read -r path parttype partuuid pkname; do
+        [[ $parttype == c12a7328-f81f-11d2-ba4b-00a0c93ec93b && $path != "$esp" ]] || continue
+        [[ " ${iso[*]} " == *" $pkname "* ]] && continue
+        [[ $(lsblk -dno TRAN "/dev/$pkname" 2>/dev/null) == usb ]] && continue
+        mnt=$(mktemp -d /tmp/hyprdori-esp.XXXX)
+        mount -o ro "$path" "$mnt" 2>/dev/null || { rmdir "$mnt"; continue; }
+        found=false
+        while read -r sub; do
+            case ${sub,,} in
+                boot | linux | tools) continue ;;
+                microsoft) file=$(find "$mnt/EFI/$sub" -maxdepth 2 -ipath '*/boot/bootmgfw.efi' | head -1) name=Windows ;;
+                systemd) file=$(find "$mnt/EFI/$sub" -maxdepth 1 -iname 'systemd-boot*.efi' | head -1) name="systemd-boot ($pkname)" ;;
+                *) file=$(find "$mnt/EFI/$sub" -maxdepth 1 \( -iname 'shimx64.efi' -o -iname 'grubx64.efi' -o -iname '*.efi' \) | sort | head -1)
+                   name="${sub^} ($pkname)" ;;
+            esac
+            [[ -n $file ]] || continue
+            printf '/%s\n    protocol: efi\n    path: guid(%s):%s\n\n' "$name" "$partuuid" "${file#"$mnt"}"
+            found=true
+        done < <(find "$mnt/EFI" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort)
+        if ! $found; then
+            file=$(find "$mnt/EFI" -maxdepth 2 -ipath '*/boot/bootx64.efi' 2>/dev/null | head -1)
+            [[ -n $file ]] && printf '/Other system (%s)\n    protocol: efi\n    path: guid(%s):%s\n\n' "$pkname" "$partuuid" "${file#"$mnt"}"
+        fi
+        umount "$mnt"
+        rmdir "$mnt"
+    done < <(lsblk -rno PATH,PARTTYPE,PARTUUID,PKNAME)
+}
+
+# (not named install: that's the command that copies files, called below)
+install_system() {
+    local i d p
+    step "Before partitioning"
+    release_drives
+    run timedatectl set-ntp true
+    run sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 5/' /etc/pacman.conf
+    run pacman -Sy --noconfirm archlinux-keyring
+
+    step "Partitions"
+    local -a parts=() pvs=()
+    esp_num=1
+    for i in "${!drives[@]}"; do
+        d=${drives[i]}
+        local end=0
+        ((i == ${#drives[@]} - 1 && free_gib > 0)) && end=$(($(free_start "$i") - 1))
+        local type=8e00
+        $encrypt && type=8309
+        if [[ ${modes[i]} == free ]]; then
+            # In the free block only, at sectors of its own and the next free partition numbers:
+            # the partitions there stay, numbers and all
+            local ss first last n1 n2
+            ss=$(lsblk -dno LOG-SEC "$d" | tr -d ' ')
+            first=${blk_first[i]} last=${blk_last[i]}
+            ((end > 0)) && last=$end
+            n1=$(free_number "$d") n2=$(free_number "$d" "$n1")
+            if ((i == 0)); then
+                local esp_last=$((first + esp_gib * 1073741824 / ss - 1))
+                run sgdisk -n"$n1:$first:$esp_last" -t"$n1:ef00" -c"$n1:EFI" \
+                    -n"$n2:$((esp_last + 1)):$last" -t"$n2:$type" -c"$n2:cryptroot1" "$d"
+                esp=$(part "$d" "$n1") esp_num=$n1
+                parts+=("$(part "$d" "$n2")")
+            else
+                run sgdisk -n"$n1:$first:$last" -t"$n1:$type" -c"$n1:cryptroot$((i + 1))" "$d"
+                parts+=("$(part "$d" "$n1")")
+            fi
+        else
+            run wipefs -af "$d"
+            run sgdisk --zap-all "$d"
+            if ((i == 0)); then
+                run sgdisk -n1:0:+"${esp_gib}G" -t1:ef00 -c1:EFI -n2:0:"$end" -t2:$type -c2:cryptroot1 "$d"
+                esp=$(part "$d" 1)
+                parts+=("$(part "$d" 2)")
+            else
+                run sgdisk -n1:0:"$end" -t1:$type -c1:"cryptroot$((i + 1))" "$d"
+                parts+=("$(part "$d" 1)")
+            fi
+        fi
+        run partprobe "$d"
+    done
+    $dry || udevadm settle
+    wait_for "$esp"
+    for p in "${parts[@]}"; do wait_for "$p"; done
+    # nothing an old layout left at the new parts' start
+    for p in "$esp" "${parts[@]}"; do run wipefs -af "$p"; done
+
+    if $encrypt; then
+        step "Encryption"
+        for i in "${!parts[@]}"; do
+            if $dry; then
+                printf '  would: cryptsetup luksFormat --type luks2 %s, and open it as cryptroot%d (the disk password)\n' "${parts[i]}" $((i + 1))
+            else
+                printf '+ cryptsetup luksFormat %s; open cryptroot%d\n' "${parts[i]}" $((i + 1)) >>"$log"
+                printf '%s' "$disk_pw" | cryptsetup luksFormat --type luks2 --batch-mode --key-file=- "${parts[i]}"
+                printf '%s' "$disk_pw" | cryptsetup open --key-file=- "${parts[i]}" "cryptroot$((i + 1))"
+            fi
+            pvs+=("/dev/mapper/cryptroot$((i + 1))")
+        done
+    else
+        pvs=("${parts[@]}")
+    fi
+
+    step "Volumes"
+    run pvcreate -ff -y "${pvs[@]}"
+    run vgcreate "$vg" "${pvs[@]}"
+    [[ $swap == disk ]] && run lvcreate -y -W y -L "${swap_gib}G" -n swap "$vg" "${pvs[0]}"
+    if [[ $fs == ext4 ]]; then
+        run lvcreate -y -W y -L "${root_gib}G" -n root "$vg" "${pvs[0]}"
+        run lvcreate -y -W y -l 100%FREE -n home "$vg"
+    else
+        run lvcreate -y -W y -l 100%FREE -n root "$vg"
+    fi
+
+    step "File systems"
+    run mkfs.fat -F32 -n EFI "$esp"
+    [[ $swap == disk ]] && run mkswap -L swap /dev/$vg/swap
+    if [[ $fs == ext4 ]]; then
+        run mkfs.ext4 -F -L root /dev/$vg/root
+        run mkfs.ext4 -F -L home /dev/$vg/home
+        run mount /dev/$vg/root /mnt
+        run mount --mkdir /dev/$vg/home /mnt/home
+    else
+        run mkfs.btrfs -f -L arch /dev/$vg/root
+        run mount /dev/$vg/root /mnt
+        local sv
+        for sv in @ @home @log @pkg @snapshots; do run btrfs subvolume create "/mnt/$sv"; done
+        run umount /mnt
+        local o=noatime,compress=zstd:1
+        run mount -o "$o,subvol=@" /dev/$vg/root /mnt
+        run mount --mkdir -o "$o,subvol=@home" /dev/$vg/root /mnt/home
+        run mount --mkdir -o "$o,subvol=@log" /dev/$vg/root /mnt/var/log
+        run mount --mkdir -o "$o,subvol=@pkg" /dev/$vg/root /mnt/var/cache/pacman/pkg
+        run mount --mkdir -o "$o,subvol=@snapshots" /dev/$vg/root /mnt/.snapshots
+    fi
+    run mount --mkdir "$esp" /mnt/efi
+    [[ $swap == disk ]] && run swapon /dev/$vg/swap
+
+    step "The base system"
+    # The kernels come later, inside the new system, once their presets put them on the ESP and
+    # the initramfs has its hooks: installed and built once, where Limine reads them
+    local -a pkgs=(base base-devel mkinitcpio linux-firmware sof-firmware lvm2 networkmanager limine efibootmgr
+        sudo git neovim)
+    [[ -n $ucode ]] && pkgs+=("$ucode")
+    $encrypt && pkgs+=(cryptsetup)
+    [[ $fs == btrfs ]] && pkgs+=(btrfs-progs)
+    [[ $swap == zram ]] && pkgs+=(zram-generator)
+    run pacstrap -K /mnt "${pkgs[@]}"
+    if $dry; then
+        say "  would: genfstab -U /mnt >> /mnt/etc/fstab"
+    else
+        genfstab -U /mnt >>/mnt/etc/fstab
+    fi
+    # without subvolid, a snapshot can later be swapped in under the same name
+    [[ $fs == btrfs ]] && run sed -i 's/,subvolid=[0-9]*//' /mnt/etc/fstab
+    run cp /etc/pacman.d/mirrorlist /mnt/etc/pacman.d/
+
+    step "Configuring it"
+    # Kernel options: every encrypted part in order, root, and with disk swap where hibernation
+    # resumes from
+    local cmdline="root=/dev/mapper/$vg-root rw"
+    [[ $fs == btrfs ]] && cmdline+=" rootflags=subvol=@"
+    if $encrypt; then
+        for i in "${!parts[@]}"; do
+            local uuid=UUID
+            $dry || uuid=$(blkid -s UUID -o value "${parts[i]}")
+            cmdline+=" rd.luks.name=$uuid=cryptroot$((i + 1))"
+        done
+    fi
+    [[ $swap == disk ]] && cmdline+=" resume=/dev/mapper/$vg-swap"
+    cmdline+=" rd.udev.log_level=3"
+    local hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block"
+    $encrypt && hooks+=" sd-encrypt"
+    hooks+=" lvm2 filesystems fsck"
+    chroot_script "$cmdline" "$hooks" >/tmp/hyprdori-chroot.sh
+    if $dry; then
+        say "  would run in the new system (arch-chroot /mnt):"
+        sed 's/^/    /' /tmp/hyprdori-chroot.sh
+    else
+        command install -m 0700 /tmp/hyprdori-chroot.sh /mnt/root/hyprdori-chroot.sh
+        # through script, so pacman inside has a terminal (its progress shows) and the log gets it too
+        script -qefa -c "arch-chroot /mnt bash /root/hyprdori-chroot.sh" "$log"
+        rm -f /mnt/root/hyprdori-chroot.sh
+        printf '%s:%s\n' "$username" "$user_pw" | arch-chroot /mnt chpasswd
+        if [[ -n $root_pw ]]; then
+            printf 'root:%s\n' "$root_pw" | arch-chroot /mnt chpasswd
+        else
+            arch-chroot /mnt passwd -l root >/dev/null
+        fi
+    fi
+
+    step "Other systems"
+    local entries
+    entries=$(other_systems)
+    if [[ -z $entries ]]; then
+        say "  None found on the internal drives' other ESPs."
+    elif $dry; then
+        say "  would add to Limine's menu (/efi/limine.conf and /etc/hyprdori/limine-entries.conf):"
+        sed 's/^/    /' <<<"$entries" | tee -a "$log"
+    else
+        printf '%s\n' "$entries" >>/mnt/efi/limine.conf
+        mkdir -p /mnt/etc/hyprdori
+        {
+            printf '# Other systems'"'"' boot menu entries, below Arch Linux. Found by hyprdori-archinstall;\n'
+            printf '# sudo ~/.src/hyprdori/limine/install.sh --scan finds more once Hyprdori is installed.\n\n'
+            printf '%s\n' "$entries"
+        } >/mnt/etc/hyprdori/limine-entries.conf
+        say "  In Limine's menu: $(grep '^/' <<<"$entries" | sed 's|^/||' | paste -sd ',' - | sed 's/,/, /g')"
+    fi
+
+    step "Done"
+    if ! $dry; then
+        cp "$log" /mnt/var/log/hyprdori-archinstall.log
+        sync
+        umount -R /mnt
+        [[ $swap == disk ]] && swapoff /dev/$vg/swap
+    fi
+    cat <<MSG | tee -a "$log"
+$($dry && echo "Nothing was changed (a dry run)." || echo "Installed. Take the ISO out (in a VM: the CD-ROM, or set the disk to boot first), then: reboot")
+After the reboot: $($encrypt && echo "the disk password, then ")log in as $username on the console.$($vm && printf '\n%s' "In a VM for testing: shut it down and save the clean state first.")
+Wi-Fi: nmcli device wifi connect "NAME" --ask. Then Hyprdori:
+  curl -fsSL https://raw.githubusercontent.com/kuvk/hyprdori/main/boot.sh | bash
+MSG
+}
+
+# The new system's settings, run inside it (arch-chroot): everything but the passwords
+chroot_script() {
+    local cmdline=$1 hooks=$2
+    printf 'set -euo pipefail\n'
+    printf 'timezone=%q keymap=%q hostname=%q username=%q swap=%q esp_disk=%q esp_num=%q\n' \
+        "$timezone" "$keymap" "$hostname" "$username" "$swap" "${drives[0]}" "$esp_num"
+    printf 'kernels=(linux%s)\n' "$($lts && echo " linux-lts")"
+    printf 'locales=(%s)\n' "$locale_list"
+    printf 'cmdline=%q hooks=%q\n' "$cmdline" "$hooks"
+    cat <<'CHROOT'
+ln -sf "/usr/share/zoneinfo/$timezone" /etc/localtime
+hwclock --systohc
+for l in "${locales[@]}"; do sed -i "s/^# *\(${l//./\\.} \)/\1/" /etc/locale.gen; done
+locale-gen
+echo "LANG=${locales[0]}" >/etc/locale.conf
+echo "KEYMAP=$keymap" >/etc/vconsole.conf
+echo "$hostname" >/etc/hostname
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$hostname" >>/etc/hosts
+
+useradd -m -G wheel "$username"
+echo '%wheel ALL=(ALL:ALL) ALL' >/etc/sudoers.d/wheel
+chmod 0440 /etc/sudoers.d/wheel
+# Builds (the AUR's, through paru) on every core of the machine they run on
+mkdir -p /etc/makepkg.conf.d
+printf '# Written by hyprdori-archinstall: builds use every core\nMAKEFLAGS="-j$(nproc)"\n' >/etc/makepkg.conf.d/parallel.conf
+
+# The systemd initramfs (with the drives opened by sd-encrypt when encrypted, and LVM)
+sed -i "s/^HOOKS=.*/HOOKS=($hooks)/" /etc/mkinitcpio.conf
+grep ^HOOKS /etc/mkinitcpio.conf
+# Kernels and images on the ESP, where Limine reads them (it reads only FAT)
+mkdir -p /efi/arch
+for k in "${kernels[@]}"; do
+    cat >"/etc/mkinitcpio.d/$k.preset" <<EOF
+ALL_kver="/efi/arch/vmlinuz-$k"
+PRESETS=('default')
+default_image="/efi/arch/initramfs-$k.img"
+EOF
+done
+echo "$cmdline" >/etc/kernel/cmdline
+# The kernels, first installed now: their presets above put them and their images in /efi/arch
+for k in "${kernels[@]}"; do pacman -S --noconfirm "$k" "$k-headers"; done
+ls /efi/arch
+
+if [[ $swap == zram ]]; then
+    # half the memory at most, zstd; used only as pages are swapped
+    printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' >/etc/systemd/zram-generator.conf
+    # swap in memory is cheap: earlier, a page at a time (the Arch wiki's values for zram)
+    printf 'vm.swappiness = 180\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nvm.page-cluster = 0\n' \
+        >/etc/sysctl.d/99-vm-zram-parameters.conf
+fi
+
+# A plain Limine menu for the first boot; Hyprdori's install.sh replaces it. The menu is
+# /efi/limine.conf: Limine looks next to its EFI file first, then there
+mkdir -p /efi/EFI/limine
+cp /usr/share/limine/BOOTX64.EFI /efi/EFI/limine/
+cat >/efi/limine.conf <<EOF
+# Hyprdori's install.sh replaces this menu
+timeout: 3
+EOF
+for k in "${kernels[@]}"; do
+    name="Arch Linux"
+    [[ $k == linux-lts ]] && name+=" LTS"
+    cat >>/efi/limine.conf <<EOF
+
+/$name
+    protocol: linux
+    kernel_path: boot():/arch/vmlinuz-$k
+    kernel_cmdline: $cmdline
+    module_path: boot():/arch/initramfs-$k.img
+EOF
+done
+efibootmgr --create --disk "$esp_disk" --part "$esp_num" --label "HyprDori" --loader '\EFI\limine\BOOTX64.EFI' --unicode
+
+systemctl enable NetworkManager systemd-timesyncd
+CHROOT
+}
+
+main "$@"
