@@ -5,7 +5,8 @@ Everything goes through NetworkManager (nmcli); the speed test uses
 Cloudflare's speed endpoints, like speed.cloudflare.com, with the standard
 library only.
 
-  hyprdori-network status                     JSON: wired, VPNs, details, DNS
+  hyprdori-network status                     JSON: wired, VPNs, the default route's interface and
+                                        its connection's details, DNS
   hyprdori-network wired on|off IFACE         connect / disconnect a wired device
   hyprdori-network vpn up|down|delete NAME    WireGuard or other VPN connections
   hyprdori-network vpn import FILE.conf       import a WireGuard config
@@ -113,16 +114,22 @@ def dns_mode(connection: str) -> dict:
 
 def status() -> dict:
     devices = rows("-f", "DEVICE,TYPE,STATE,CONNECTION", "device")
+    route = default_route().get("dev", "")
     wired = []
-    active = None
+    connected = []
     for dev in devices:
         if len(dev) < 4:
             continue
         iface, kind, state, conn = dev[:4]
         if kind == "ethernet":
             wired.append({"iface": iface, "state": state.split(" ")[0], "connection": conn})
-        if state.startswith("connected") and kind in ("ethernet", "wifi") and (active is None or kind == "ethernet" and active["type"] != "ethernet"):
-            active = {"iface": iface, "type": kind, "connection": conn}
+        if state.startswith("connected") and kind in ("ethernet", "wifi"):
+            connected.append({"iface": iface, "type": kind, "connection": conn})
+    # the connection the traffic goes through; when that's neither (a VPN), wired first, as
+    # NetworkManager prefers it
+    active = next((c for c in connected if c["iface"] == route), None) \
+        or next((c for c in connected if c["type"] == "ethernet"), None) \
+        or next(iter(connected), None)
 
     vpns = []
     imported = set()
@@ -141,7 +148,8 @@ def status() -> dict:
                 except OSError:
                     pass
 
-    result = {"wired": wired, "vpns": vpns, "wireguardFiles": files, "active": None, "dns": {"mode": "auto", "servers": []}}
+    result = {"wired": wired, "vpns": vpns, "wireguardFiles": files, "route": route, "active": None,
+              "dns": {"mode": "auto", "servers": []}}
     if active:
         details = device_details(active["iface"])
         result["active"] = {**active, **details}

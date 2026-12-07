@@ -29,22 +29,39 @@ Singleton {
     }
 
     readonly property var devices: array(Networking.devices?.values)
-    // A connected device first: an idle port can sit next to the one in use
+    // The interface the traffic goes out through (the default route, from hyprdori-network
+    // status), so that with a cable and a phone both connected the one in use is shown
+    readonly property string routeIface: details.route ?? ""
+    // The device the traffic goes through, else a connected one (an idle port can sit next to
+    // the one in use), else any
     function findDevice(type: int): var {
+        let connected = null;
         let fallback = null;
         for (let i = 0; i < (devices?.length ?? 0); i++) {
             const d = devices[i];
             if (d?.type !== type)
                 continue;
-            if (d.connected)
+            if (d.connected && d.name === routeIface)
                 return d;
+            if (d.connected)
+                connected = connected ?? d;
             fallback = fallback ?? d;
         }
-        return fallback;
+        return connected ?? fallback;
     }
     readonly property var wifiDevice: findDevice(DeviceType.Wifi)
     readonly property var wiredDevice: findDevice(DeviceType.Wired)
     readonly property bool hasWifi: wifiDevice !== null
+    // A phone sharing its connection over USB: the driver of Android's tethering (rndis_host,
+    // cdc_ncm, cdc_ether) or the iPhone's (ipheth). USB network adapters use some of the same
+    // drivers but report a link speed, which the dropdown shows first. Read once per connection
+    property bool wiredTether: false
+    FileView {
+        path: root.wiredDevice?.connected ? `/sys/class/net/${root.wiredDevice.name}/device/uevent` : ""
+        printErrors: false
+        onPathChanged: root.wiredTether = false
+        onLoaded: root.wiredTether = /^DRIVER=(rndis_host|cdc_ncm|cdc_ether|ipheth)$/m.test(text())
+    }
     readonly property var wifiNetworkObjects: array(wifiDevice?.networks?.values)
     readonly property var connectedWifi: {
         for (let i = 0; i < (wifiNetworkObjects?.length ?? 0); i++) {
@@ -57,8 +74,16 @@ Singleton {
     // ---------------------------------------------------------------- summary (bar, Control Center)
 
     readonly property bool wifiEnabled: Networking.wifiEnabled
-    // "ethernet" | "wifi" | "none"; wired wins when both are up, like the default route
-    readonly property string type: wiredDevice?.connected ? "ethernet" : ((connectedWifi || wifiDevice?.connected) ? "wifi" : "none")
+    // "ethernet" | "wifi" | "none": the one the traffic goes through; when that's neither (a VPN)
+    // or not known yet, wired, as NetworkManager prefers it
+    readonly property string type: {
+        const wifi = connectedWifi !== null || (wifiDevice?.connected ?? false);
+        if (wifi && wifiDevice?.name === routeIface)
+            return "wifi";
+        if (wiredDevice?.connected)
+            return "ethernet";
+        return wifi ? "wifi" : "none";
+    }
     readonly property string connection: type === "ethernet" ? (wiredDevice?.network?.name || details.active?.connection || "Wired") : type === "wifi" ? (connectedWifi?.name || details.active?.connection || "Wi-Fi") : ""
     // The connected network's strength; between scans some networks report none, then
     // the access point in use is read from nmcli

@@ -42,9 +42,9 @@ Dropdown {
         font.pixelSize: Theme.smallSize
     }
 
-    // Lines under a working connection, one every few seconds
-    readonly property var phrases: ["Wiring bits", "Handling packets", "Sorting frames", "Hauling bytes", "Routing crumbs", "Counting collisions", "Bending light"]
-    property int phrase: 0
+    // what's wrong behind the connection, from NetworkManager's connectivity check; empty when
+    // it's fine, unknown or not checked
+    readonly property string problem: Network.type === "none" ? "" : ({ portal: "SIGN-IN REQUIRED", limited: "NO INTERNET", none: "LOCAL NETWORK ONLY" })[Network.connectivity] ?? ""
 
     readonly property bool canShareWifi: Network.type === "wifi" && Network.connectedWifi !== null && !Network.isEnterprise(Network.connectedWifi.security)
 
@@ -115,35 +115,6 @@ Dropdown {
         }
     }
 
-    Timer {
-        interval: 2800
-        repeat: true
-        running: root.shown && Network.type !== "none" && !Network.restricted
-        onTriggered: phraseFade.restart()
-    }
-
-    SequentialAnimation {
-        id: phraseFade
-
-        NumberAnimation {
-            target: hero.statusItem
-            property: "opacity"
-            to: 0
-            duration: Theme.animDuration
-        }
-
-        ScriptAction {
-            script: root.phrase = (root.phrase + 1) % root.phrases.length
-        }
-
-        NumberAnimation {
-            target: hero.statusItem
-            property: "opacity"
-            to: 1
-            duration: Theme.animDuration * 1.3
-        }
-    }
-
     // ---------------------------------------------------------------- the connection
 
     Hero {
@@ -151,25 +122,27 @@ Dropdown {
 
         icon: Network.icon
         iconColor: Hues.network
+        // what the traffic goes through: the Wi-Fi network, or for a wired connection its kind,
+        // with the link speed when there is one (the WIRED list below names the connection)
         title: {
-            if (Network.type === "wifi")
-                return Network.connection;
             if (Network.type === "ethernet") {
                 const speed = Network.wiredDevice?.linkSpeed ?? 0;
-                return speed > 0 ? `Ethernet (${speed >= 1000 ? `${speed / 1000} Gb/s` : `${speed} Mb/s`})` : "Ethernet";
+                if (speed > 0)
+                    return `Ethernet · ${speed >= 1000 ? `${speed / 1000} Gb/s` : `${speed} Mb/s`}`;
+                return Network.wiredTether ? "Tethering" : "Ethernet";
             }
-            return "Disconnected";
+            return Network.type === "wifi" ? Network.connection : "Network";
         }
+        // which kind, and what NetworkManager's check finds behind it: a login page, no internet
+        // (the check failed), or no route out at all. The switch is Wi-Fi's alone, so a wired
+        // connection stays with Wi-Fi off
         status: {
-            if (Network.connectivity === "portal")
-                return "SIGN-IN REQUIRED";
-            if (Network.restricted)
-                return "LIMITED INTERNET ACCESS";
-            if (Network.type !== "none")
-                return root.phrases[root.phrase].toUpperCase();
-            return Network.hasWifi && !Network.wifiEnabled ? "WI-FI IS OFF" : "NOT CONNECTED";
+            const kind = Network.type === "ethernet" ? "WIRED" : Network.type === "wifi" ? "WI-FI" : "";
+            if (kind !== "")
+                return root.problem !== "" ? `${kind}: ${root.problem}` : kind;
+            return Network.hasWifi && !Network.wifiEnabled ? "WI-FI: OFF" : "NOT CONNECTED";
         }
-        statusColor: Network.restricted ? Theme.red : Theme.subtext
+        statusColor: root.problem !== "" ? Theme.red : Theme.subtext
 
         IconButton {
             visible: root.canShareWifi

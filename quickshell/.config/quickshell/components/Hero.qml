@@ -13,8 +13,6 @@ RowLayout {
     property string title
     property string status
     property color statusColor: Theme.labelText
-    // for a dropdown that animates its status line (the network's phrases)
-    readonly property alias statusItem: statusLabel
     default property alias controls: controlsRow.data
 
     Layout.fillWidth: true
