@@ -15,7 +15,8 @@
 #   limine/install.sh --preview FILE   draw the wallpaper (the logos, no menu text) to FILE
 #   sudo limine/install.sh --scan      print entries for the other systems on this machine's
 #                                      internal drives, ready for the entries file below;
-#                                      nothing is written
+#                                      nothing is written (dual-booting with Windows isn't
+#                                      tested yet)
 #   --resolution WxH                   the menu's resolution; by default the native mode of the
 #                                      boot display's screen (the logo is placed for it)
 #
