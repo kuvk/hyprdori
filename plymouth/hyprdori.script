@@ -1,5 +1,4 @@
-# Hyprdori's Plymouth theme.
-# install.sh fills in the @COLORS@ and draws the images.
+# Hyprdori's Plymouth theme. install.sh fills in the @COLORS@ and draws the images.
 
 Window.SetBackgroundTopColor(@BG_RGB@);
 Window.SetBackgroundBottomColor(@BG_RGB@);

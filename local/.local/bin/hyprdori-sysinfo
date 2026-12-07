@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # System Information: fastfetch in a kitty window of its own. Sized to the output, with no
 # cursor or prompt; any key closes it, and running this again while it's open closes it too.
-# The text is kitty's, so it can be selected and copied.
-# Floated and centered by a
-# Hyprland rule (rules.lua, class hyprdori-sysinfo).
+# The text is kitty's, so it can be selected and copied. Floated and centered by a Hyprland
+# rule (rules.lua, class hyprdori-sysinfo).
 #
 # The window is fitted from inside, where fastfetch sees the terminal it draws in (run from
 # the shell it lays out differently): its output is measured in cells, and the window is

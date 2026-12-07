@@ -452,8 +452,8 @@ def load_theme(name: str) -> dict:
         # the login screen, as the lock screen: the theme's colors
         "login_avatar": colors["accent"],
         "login_inputOutline": colors["accent"],
-        # the password field's and buttons' fill: the background with 5% of the text color
-        # (lock, login and boot screens)
+        # the password field's and buttons' fill on the lock, login and boot screens: the
+        # background with 5% of the text color
         "login_input": mix(colors["background"], colors["foreground"], 0.05),
         "login_dots": colors["foreground"],
         "login_text": colors["foreground"],

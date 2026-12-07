@@ -7,14 +7,14 @@ import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.config
 
-// Idle: lock after Settings > Screen & Sleep > Idle's lock time, sleep after its sleep time (the battery times
-// while unplugged on a machine with a battery). The lock stays on screen until then: the screens
-// go off when the machine sleeps (services/Lock.qml says why).
-// Hyprland reports the idle time (ext-idle-notify,
-// apps' own idle inhibitors respected), one cycle per idle stretch with its deadlines set when
-// it starts, any input cancels it. Stay Awake and playing media hold it off, and a program
-// holding logind's idle lock (systemd-inhibit --what=idle: hyprdori-awake for Hyprdori's long
-// scripts) postpones the lock and the sleep while it holds it.
+// Idle: lock after Settings > Screen & Sleep > Idle's lock time, sleep after its sleep time
+// (the battery times while unplugged on a machine with a battery). The lock stays on screen
+// until then: the screens go off when the machine sleeps (services/Lock.qml says why).
+// Hyprland reports the idle time (ext-idle-notify, apps' own idle inhibitors respected), one
+// cycle per idle stretch with its deadlines set when it starts, any input cancels it. Stay
+// Awake and playing media hold it off, and a program holding logind's idle lock
+// (systemd-inhibit --what=idle: hyprdori-awake for Hyprdori's long scripts) postpones the lock
+// and the sleep while it holds it.
 Singleton {
     id: root
 

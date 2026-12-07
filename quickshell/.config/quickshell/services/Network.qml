@@ -11,8 +11,8 @@ import qs.config
 // go through it. ~/.local/bin/hyprdori-network has the rest: wired, VPN, DNS, live stats with
 // ping, the Wi-Fi band, the QR code and the speed test.
 //
-// Rows sorted connected, known, other, the scanner on only
-// while the dropdown is open, connection failures read from NetworkManager's reasons.
+// Rows are sorted connected, known, other; the scanner runs only while the dropdown is open;
+// connection failures are read from NetworkManager's reasons.
 Singleton {
     id: root
 
