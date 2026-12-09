@@ -159,7 +159,7 @@ MSG
         step "Boot splash"
         # Plymouth's hook only when install.sh added it (its record): one that was there before,
         # with another splash, stays
-        if ! $have_record || logged hook | grep -qx plymouth; then
+        if ! $have_record || grep -qx plymouth < <(logged hook); then
             run sudo sed -i -E '/^HOOKS=/s/ plymouth\b//' /etc/mkinitcpio.conf
         fi
         run sudo sed -i -E '/^HOOKS=/s/ luks-poweroff\b//' /etc/mkinitcpio.conf
@@ -227,7 +227,7 @@ MSG
             run sudo systemctl enable "$unit"
             echo "$unit is the login screen again"
         done < <(logged disable | head -1)
-        logged disable | grep -q . || note "SDDM stays the login screen, in its own look (removing the sddm package, offered below, leaves the console)."
+        grep -q . < <(logged disable) || note "SDDM stays the login screen, in its own look (removing the sddm package, offered below, leaves the console)."
     fi
 
     # --- Hyprdori's other system files ------------------------------------------------------------
@@ -309,7 +309,7 @@ MSG
     elif $menu; then
         run sudo "$hyprdori/limine/install.sh" --plain
     fi
-    if sudo -n snapper list-configs 2>/dev/null | grep -q '^root '; then
+    if grep -q '^root ' < <(sudo -n snapper list-configs 2>/dev/null); then
         ask "Keep the snapshots of / (snapper's root config and its snapshots)?" y ||
             run sudo snapper -c root delete-config
     fi
@@ -368,7 +368,7 @@ PY
         run find "$HOME/.hyprdori-backup" -depth -type d -empty -delete
     fi
     # What opens what, when install.sh made the file and it's still as it was
-    if logged file | grep -qx "$HOME/.config/mimeapps.list" && cmp -s "$HOME/.config/mimeapps.list" "$hyprdori/packages/mimeapps.list"; then
+    if grep -qx "$HOME/.config/mimeapps.list" < <(logged file) && cmp -s "$HOME/.config/mimeapps.list" "$hyprdori/packages/mimeapps.list"; then
         run rm -f "$HOME/.config/mimeapps.list"
     fi
     # The login shell from before

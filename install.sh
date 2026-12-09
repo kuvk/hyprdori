@@ -619,7 +619,7 @@ fi
 # version it names)
 command -v ya >/dev/null && { ya pkg install >/dev/null || note "Couldn't install yazi's plugins (ya pkg install)"; }
 # herdr's Ctrl+H/J/K/L across its panes and Neovim's splits (herdr/.config/herdr/config.toml)
-if command -v herdr >/dev/null && ! herdr plugin list 2>/dev/null | grep -q vim-herdr-navigation; then
+if command -v herdr >/dev/null && ! grep -q vim-herdr-navigation < <(herdr plugin list 2>/dev/null); then
     herdr plugin install --yes paulbkim-dev/vim-herdr-navigation >/dev/null || note "Couldn't install herdr's navigation plugin"
 fi
 # Neovim's plugins at lazy-lock.json's versions (the lock file stays as it is), so its first
@@ -681,7 +681,7 @@ if $snapshots && command -v snapper >/dev/null; then
     step "Snapshots"
     # snapper's config for /, its snapshots in @snapshots (mounted at /.snapshots by fstab) rather
     # than the subvolume snapper makes itself
-    if ! sudo snapper list-configs 2>/dev/null | grep -q '^root '; then
+    if ! grep -q '^root ' < <(sudo snapper list-configs 2>/dev/null); then
         mountpoint -q /.snapshots && sudo umount /.snapshots
         sudo rmdir /.snapshots 2>/dev/null || true
         sudo snapper -c root create-config /
@@ -880,7 +880,7 @@ efi_folder= efi_entry=
 if $menu && ! installed menu; then
     efi_folder=there efi_entry=there
     on_esp "$esp_at/EFI/limine/BOOTX64.EFI" || efi_folder=added
-    efibootmgr 2>/dev/null | grep -qi '\\EFI\\limine\\BOOTX64\.EFI' || efi_entry=added
+    grep -qi '\\EFI\\limine\\BOOTX64\.EFI' < <(efibootmgr 2>/dev/null) || efi_entry=added
 fi
 if $menu && sudo "$hyprdori/limine/install.sh" --theme; then
     [[ -n $efi_folder ]] && record limine-efi "$efi_folder" "$efi_entry"

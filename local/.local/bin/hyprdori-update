@@ -169,7 +169,7 @@ export HYPRDORI_AWAKE_ASKED=1
 # --- A snapshot of / first (snapper's root config, install.sh on a btrfs root): one per update,
 # the newest 5 kept (cleaned up at once); limine-snapper-sync puts it in the boot menu. /home
 # isn't in it: work in the home folders is never rolled back ------------------------------------
-if command -v snapper >/dev/null && sudo snapper list-configs 2>/dev/null | grep -q '^root '; then
+if command -v snapper >/dev/null && grep -q '^root ' < <(sudo snapper list-configs 2>/dev/null); then
     step "Snapshot"
     # with a spinner (sudo has the password: hyprdori-sudo-hold above)
     if "$bin/hyprdori-present" spin "Taking a snapshot of /" \

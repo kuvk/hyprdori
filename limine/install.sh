@@ -388,7 +388,7 @@ if $snapshots; then
 fi
 
 # A firmware boot entry, first in the boot order, made once
-if ! efibootmgr | grep -q '\\EFI\\limine\\BOOTX64.EFI'; then
+if ! grep -q '\\EFI\\limine\\BOOTX64.EFI' < <(efibootmgr); then
     part=$(findmnt -no SOURCE "$esp")
     efibootmgr --create --disk "/dev/$(lsblk -no PKNAME "$part")" \
         --part "$(<"/sys/class/block/${part#/dev/}/partition")" \

@@ -42,7 +42,7 @@ boot_gpu() {
     done
     return 1
 }
-has_gpu() { gpus | grep -qx "$1"; }
+has_gpu() { grep -qx "$1" < <(gpus); }
 # the machine's own batteries: a mouse's or keyboard's (scope Device) doesn't count
 batteries() {
     local supply

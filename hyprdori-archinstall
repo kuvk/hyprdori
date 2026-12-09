@@ -172,7 +172,7 @@ questions() {
     step "Keyboard, language, time"
     while true; do
         prompt keymap "Console keyboard layout (us, de, fr, ...; localectl list-keymaps lists them)" us
-        localectl list-keymaps 2>/dev/null | grep -qx "$keymap" && break
+        grep -qx "$keymap" < <(localectl list-keymaps 2>/dev/null) && break
         note "No keyboard layout called '$keymap'."
     done
     $dry || loadkeys "$keymap" 2>/dev/null || true
@@ -524,7 +524,7 @@ release_drives() {
         while read -r name type; do
             [[ $type == part ]] && { wipefs -af "$name" >/dev/null 2>&1 || true; }
         done < <(lsblk -nrpo NAME,TYPE "$d")
-        if lsblk -nrpo TYPE "$d" | grep -qvxE 'disk|part'; then
+        if grep -qvxE 'disk|part' < <(lsblk -nrpo TYPE "$d"); then
             lsblk "$d" >&2
             die "Something on $d is still in use (above): reboot the ISO and run this again."
         fi
