@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Installs or updates DaVinci Resolve from the zip downloaded from Blackmagic Design's site, whatever
+# its version. It's built as a pacman package (davinci-resolve) by Hyprdori's own PKGBUILD,
+# packages/davinci-resolve in the repo (made from the AUR package's), which says what goes where: the
+# program in /opt/resolve, its launchers, menu entries, icons and udev rules. That folder is copied to
+# ~/.cache/hyprdori/davinci-resolve with the zip's version written in and the zip linked in beside
+# it, then makepkg builds and installs the package. On battery it first asks whether to go on; it
+# keeps the machine awake while it runs (hyprdori-awake) and asks for the password once
+# (hyprdori-sudo-hold). A build takes several minutes and about six times the zip's size in free
+# space (some 26 GB); its work folders are removed after, whether it worked or not. The package
+# just built and the newest one before it stay in that folder, to install again or go back to
+# (sudo pacman -U FILE); other ones are removed. The zip stays where it is. hyprdori-update leaves
+# DaVinci Resolve to this. The free version only, not Studio.
+#
+#   hyprdori-davinci                  the newest DaVinci_Resolve_VERSION_Linux.zip in Downloads,
+#                                     when it's newer than the installed version
+#   hyprdori-davinci -a, --archive ZIP   that zip, whatever version is installed
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+bin=$(dirname "$(readlink -f "$0")")
+hyprdori=$(cd "$bin/../../.." && pwd)
+package=davinci-resolve
+recipe=$hyprdori/packages/$package
+dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprdori/$package
+
+step() { "$bin/hyprdori-present" step "$1"; }
+confirm() { "$bin/hyprdori-present" confirm "$1" </dev/tty; }
+fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+
+# The version in Blackmagic's zip, from the installer inside it (DaVinci_Resolve_21.2_Linux.run);
+# nothing for any other zip, Studio's and betas' included. bsdtar reads only the zip's index
+the_version() {
+    bsdtar -tf "$1" 2>/dev/null | sed -nE 's/^DaVinci_Resolve_([0-9]+(\.[0-9]+)*)_Linux\.run$/\1/p' | head -1
+}
+
+case ${1:-} in
+    -a | --archive)
+        (($# == 2)) || fail "Usage: hyprdori-davinci --archive ZIP"
+        [[ -f $2 ]] || fail "No such file: $2"
+        zip=$(readlink -f "$2")
+        version=$(the_version "$zip")
+        [[ -n $version ]] || fail "Not DaVinci Resolve's zip (no DaVinci_Resolve_VERSION_Linux.run in it): $2"
+        ;;
+    "")
+        downloads=$(xdg-user-dir DOWNLOAD 2>/dev/null)
+        [[ -d $downloads ]] || downloads=$HOME/Downloads
+        zip="" version=""
+        for file in "$downloads"/DaVinci_Resolve_*.zip; do
+            [[ -f $file ]] || continue
+            found=$(the_version "$file")
+            [[ -n $found ]] || continue
+            if [[ -z $version ]] || (($(vercmp "$found" "$version") > 0)); then
+                zip=$file version=$found
+            fi
+        done
+        [[ -n $zip ]] || fail "No DaVinci Resolve zip in $downloads (DaVinci_Resolve_VERSION_Linux.zip)."
+        ;;
+    *) echo "Unknown option: $1 (hyprdori-davinci -h)" >&2; exit 2 ;;
+esac
+
+# The installed version without its pkgrel (21.2-1 is 21.2)
+installed=$(pacman -Q "$package" 2>/dev/null | awk '{ print $2 }')
+installed=${installed%-*}
+if [[ -z ${1:-} && -n $installed ]] && (($(vercmp "$version" "$installed") <= 0)); then
+    echo "DaVinci Resolve $installed is installed; the newest zip in $downloads is $version. Nothing to do."
+    exit 0
+fi
+echo "DaVinci Resolve $version from $zip"
+
+# Room for the zip's contents twice over (extracted, then packaged into pkg/) and the package
+mkdir -p "$dir" || exit 1
+need=$(($(stat -c %s "$zip") * 6))
+free=$(df --output=avail -B1 "$dir" | tail -1)
+if ((free < need)); then
+    fail "The build needs about $(numfmt --to=iec "$need") free in $dir; there's $(numfmt --to=iec "$free")."
+fi
+
+confirm "Build and install DaVinci Resolve $version${installed:+ (installed: $installed)}?" ||
+    { echo "Nothing installed."; exit 0; }
+# Awake while it builds (on battery it asks first), then the password once: makepkg's pacman runs
+# (dependencies, the install) don't ask again however long the build takes
+"$bin/hyprdori-awake" $$ "the build" || { echo "Nothing installed."; exit 0; }
+"$bin/hyprdori-sudo-hold" $$ || fail "No password, nothing installed."
+
+# --- The build --------------------------------------------------------------------------------------
+# The PKGBUILD and its files fresh from the repo, with the zip's version; the zip linked in under the
+# name the PKGBUILD expects, in place of earlier links
+cp -f "$recipe"/* "$dir/" || exit 1
+sed -i "s/^pkgver=.*/pkgver=$version/" "$dir/PKGBUILD"
+for file in "$dir"/DaVinci_Resolve_*.zip; do
+    [[ -L $file ]] && rm "$file"
+done
+link=$dir/DaVinci_Resolve_${version}_Linux.zip
+[[ -e $link ]] && fail "$link is in the way: a link to the zip goes there."
+ln -s "$zip" "$link" || exit 1
+
+# The built packages, newest version first
+packages() {
+    local file
+    for file in "$dir/$package"-[0-9]*.pkg.tar*; do
+        [[ -f $file && $file != *.sig ]] && printf '%s\n' "$file"
+    done | sort -rV
+}
+
+# At the end, worked or not: the link and the work folders removed (makepkg keeps them after a
+# failure); after a failure also a package it began and didn't finish (newer than the start)
+started=$dir/.started
+touch "$started"
+worked=false
+clean_up() {
+    rm -f "$link"
+    rm -rf "$dir/build"
+    if ! $worked; then
+        local file
+        while read -r file; do
+            [[ $file -nt $started ]] && rm -f "$file"
+        done < <(packages)
+    fi
+    rm -f "$started"
+}
+trap clean_up EXIT
+# Ctrl+C stops it here (makepkg and pacman catch it and exit with an error)
+stopped() {
+    printf '\n\e[33m%s\e[0m\n' "Stopped (Ctrl+C): DaVinci Resolve wasn't installed."
+    exit 130
+}
+trap stopped INT
+
+step "Building DaVinci Resolve $version"
+cd "$dir" || exit 1
+# The work folders (BUILDDIR) and the package (PKGDEST) here, whatever makepkg.conf says; built
+# again even when a package of this version is here (--force), so it always follows the PKGBUILD
+if ! BUILDDIR=$dir/build PKGDEST=$dir makepkg --syncdeps --install --force --cleanbuild --clean; then
+    fail "DaVinci Resolve wasn't installed (makepkg's error is above)."
+fi
+worked=true
+
+# Kept: the package just built and the newest of the others (an older one after going back to it)
+kept=() others=()
+while read -r file; do
+    if [[ $file -nt $started ]]; then kept+=("$file"); else others+=("$file"); fi
+done < <(packages)
+kept+=("${others[@]:0:1}")
+for file in "${others[@]:1}"; do
+    rm -f "$file"
+done
+echo
+echo "DaVinci Resolve $version is installed. Kept to install again (sudo pacman -U FILE):"
+printf '  %s\n' "${kept[@]}"

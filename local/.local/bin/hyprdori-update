@@ -3,7 +3,8 @@
 # from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news first),
 # Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and Mason tools,
 # spicetify, and Hyprdori's new migrations (hyprdori-migrate). Then lists new .pacnew files and says
-# when a reboot is needed.
+# when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci installs it from the zip
+# downloaded by hand, whatever the AUR has.
 #
 #   hyprdori-update           all of it, asking before each package transaction
 #   hyprdori-update --yes     no questions from paru, pacman or flatpak
@@ -35,13 +36,18 @@ yes=false
 bin="$hyprdori/local/.local/bin"
 # How many updates the last check found, for the shell's update button (its dot); gone when none
 waiting=${XDG_STATE_HOME:-$HOME/.local/state}/hyprdori/updates-waiting
+# Installed by hyprdori-davinci from the zip downloaded by hand, never by paru: the AUR's version
+# says nothing about it
+davinci_package=davinci-resolve
 
 # The updates waiting, nothing installed and no password: their lists (repo_list, aur_list,
 # flat_list) and counts (repo, aur, flat, total); the count kept for the shell's update button
-# (gone when none). The weekly check and the window's "Check for updates" use it.
+# (gone when none); DaVinci Resolve left out. The weekly check and the window's "Check for updates"
+# use it.
 count_updates() {
     repo_list=$(checkupdates 2>/dev/null)
     aur_list=$(paru -Qua 2>/dev/null)
+    aur_list=$(grep -v "^$davinci_package " <<<"$aur_list")
     flat_list=""
     command -v flatpak >/dev/null && flat_list=$(flatpak remote-ls --updates 2>/dev/null)
     repo=$(grep -c . <<<"$repo_list")
@@ -178,9 +184,9 @@ fi
 # --- System packages (repos, the g14 repo, AUR) ---------------------------------------------
 step "Packages"
 if $yes; then
-    paru -Syu --noconfirm
+    paru -Syu --noconfirm --ignore "$davinci_package"
 else
-    paru -Syu
+    paru -Syu --ignore "$davinci_package"
 fi && rm -f "$waiting" || go_on "The package upgrade didn't finish."
 
 # --- Flatpak --------------------------------------------------------------------------------

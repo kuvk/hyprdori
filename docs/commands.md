@@ -511,7 +511,9 @@ the machine awake while it runs (`hyprdori-awake`), and asks for the password on
 packages, the boot menu) didn't finish, it asks whether to go on, as Ctrl+C there reaches only
 pacman: Ctrl+C or n stops, no answer in 30 s (or `--yes`) goes on. In the window, Ctrl+C ends the
 update and leaves its output to read. Flathub's app catalogue is refreshed behind a spinner before
-the apps' update, as on a slow connection it takes a while and prints nothing.
+the apps' update, as on a slow connection it takes a while and prints nothing. DaVinci Resolve is
+left out of the packages (`paru --ignore davinci-resolve`) and of the counts below:
+`hyprdori-davinci` installs it from the zip downloaded by hand, whatever the AUR has.
 `hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade` runs it first.
 `hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`, Flatpak;
 nothing installed) and, with any, a notification whose Update opens the update window; run every
@@ -602,6 +604,28 @@ Leaves browser, shader and Spotify caches. On battery it first asks whether to g
 machine awake while it runs (`hyprdori-awake`), and asks for the password once
 (`hyprdori-sudo-hold`). Its output also goes to `~/.local/var/log/sysmaintenance-<date>.log`.
 `hyprdori-maintenance [--upgrade]` (`--upgrade` runs `hyprdori-update` first).
+
+### `hyprdori-davinci`
+
+Installs or updates DaVinci Resolve from the zip downloaded from Blackmagic Design's site, whatever
+its version: the AUR's version plays no part. It's built as a pacman package (`davinci-resolve`) by
+Hyprdori's own PKGBUILD, `packages/davinci-resolve/` (made from the AUR package's), which says what
+goes where: the program in `/opt/resolve`, its launchers, menu entries, icons and udev rules. That
+folder is copied to `~/.cache/hyprdori/davinci-resolve` with the zip's version written into
+`pkgver` and the zip linked in beside it, then
+`makepkg --syncdeps --install --force --cleanbuild --clean` runs there (its work folders in
+`build/`, the package beside the PKGBUILD). The zip isn't checked against a checksum, as it's
+downloaded by hand. On battery it first asks whether to go on, keeps the machine awake while it runs
+(`hyprdori-awake`), and asks for the password once (`hyprdori-sudo-hold`). A build takes several
+minutes and about six times the zip's size in free space (some 26 GB, checked first). Its work
+folders are removed after, whether it worked, failed or was stopped with Ctrl+C, and so is a package
+it began and didn't finish. The package just built and the newest one before it stay in that
+folder, to install again or go back to (`sudo pacman -U FILE`); other ones are removed. The zip
+stays where it is. `hyprdori-update` leaves DaVinci Resolve to this. It covers the free version
+only, not Studio. `hyprdori-davinci` takes the newest `DaVinci_Resolve_VERSION_Linux.zip` in the
+Downloads folder (`xdg-user-dir DOWNLOAD`), when it's newer than the installed version;
+`hyprdori-davinci --archive ZIP` (`-a`) takes that zip, whatever version is installed (an older one
+too). Run by hand.
 
 ### `hyprdori-zsh-plugins`
 
@@ -701,6 +725,7 @@ rebuilt as needed.
 | `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |
 | `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
 | `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
+| `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |
 | `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `btop-without-nvidia.conf`, `hyprdori-mode` (the mode: Work or Game; Default has none) | the commands above; gone at logout |
 | `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |
 | `/var/lib/hyprdori/` | for the login screen, which can't read your home: `theme.conf`, `cursor.conf`, `wallpaper`, `monitors.conf`, once `sddm/install.sh` has made it | `hyprdori-theme-set`, `hyprdori-wallpaper`, `hyprdori-monitors` |

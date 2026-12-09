@@ -18,7 +18,6 @@ trap stopped INT
 PACCACHE_KEEP=2         # package versions kept in pacman's cache
 JOURNAL_KEEP="2weeks"   # journald: time (2weeks) or size (500M)
 LOGS_KEEP=10            # this script's own logs
-AUR_KEEP=(davinci-resolve)  # AUR folders never cleaned: hand-downloaded sources live there
 
 log_dir="$HOME/.local/var/log"
 mkdir -p "$log_dir"
@@ -77,18 +76,15 @@ if [[ -d $clones ]]; then
         for name in ${names:-${dir##*/}} ${base:-}; do
             [[ " ${installed[*]} " == *" $name "* ]] && keep=true
         done
-        [[ " ${AUR_KEEP[*]} " == *" ${dir##*/} "* ]] && keep=true
         $keep || stale+=("$dir")
     done
     if ((${#stale[@]})); then
         echo "For packages no longer installed ($(size "${stale[@]}" -c)):"
         printf '  %s\n' "${stale[@]##*/}"
     fi
-    echo "Kept as they are: ${AUR_KEEP[*]}"
     if confirm "Remove those, and old downloads and builds in the others?"; then
         rm -rf "${stale[@]}"
         for dir in "$clones"/*/; do
-            [[ " ${AUR_KEEP[*]} " == *" $(basename "$dir") "* ]] && continue
             git -C "$dir" clean -fdxq 2>/dev/null
         done
         echo "Now $(size "$clones")"
