@@ -59,6 +59,11 @@ see-through steps, the hues) for the theme's colors; `theme_mozilla.py` links it
 - Never the layout of the apps' windows: a renamed token falls back to Mozilla's look, a changed
   layout breaks. A rule with a selector only where the app writes a color into the rule itself
   (Thunderbird's hovered tab and top bar), and only its color.
+- Both apps read the same file, and many tokens have the same name in both with different uses. A
+  change for one app only: inside `@-moz-document url-prefix("chrome://browser/")` (Firefox's
+  window), or `@media -moz-pref("PREF")` on a pref only that app has (`browser.nova.enabled`,
+  Firefox's design; it works in these user sheets). Thunderbird's own pages and Firefox's are both
+  `about:`, so the URL alone can't tell them apart.
 - A Firefox window without focus takes GTK's backdrop colors (`headerbar_backdrop_color`, the
   window's background in `gtk.css`) for its tab strip: check a change unfocused too.
 - Testing the profile code with a fake `HOME`: set `XDG_CONFIG_HOME` to `$HOME/.config` as well.
