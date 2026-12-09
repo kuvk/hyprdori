@@ -35,6 +35,38 @@ background (`reload_apps()` in `theme_apply.py`).
 `hyprdori-check` renders every theme with every template in memory and fails a placeholder left
 unfilled.
 
+## Firefox and Thunderbird
+
+`templates/mozilla.css.tpl` swaps Mozilla's palette (the grey scale, white, black and their
+see-through steps, the hues) for the theme's colors; `theme_mozilla.py` links it into the profiles
+(`docs/commands.md`, `hyprdori-mozilla-theme`).
+
+- Swap palette colors, not the tokens built on them: what shares a color by default then still does,
+  and the apps keep their own structure (sidebars lighter than the panes, the message list darkest).
+  A token set on its own broke that each time. A token whose default is a fixed color rather than a
+  palette one (Thunderbird's named colors) points at the palette step its default is (`#27272a` is
+  `--color-gray-80`).
+- To find what a default color is used for, unzip the archives below, resolve the dark side of each
+  `light-dark()`, and follow the variables down to the palette.
+- After an app update, compare the palettes the apps define (every `--color-NAME-STEP:` in their
+  CSS) with the ones the template swaps: a new one (Firefox's `violet-desaturated` was missed once)
+  shows as Mozilla's own color in the places that use it. Thunderbird's `ink` is left alone: only
+  its Settings' accent choice of that name uses it.
+- The tokens are in the apps' CSS, inside their archives: `/usr/lib/firefox/omni.ja`,
+  `/usr/lib/firefox/browser/omni.ja` and `/usr/lib/thunderbird/omni.ja`. Unzip into the scratch
+  directory and grep for a token's name (`--layout-background-0:`). After an app update, a part that
+  shows Mozilla's own colors again usually means a renamed token: find the new name there.
+- Never the layout of the apps' windows: a renamed token falls back to Mozilla's look, a changed
+  layout breaks. A rule with a selector only where the app writes a color into the rule itself
+  (Thunderbird's hovered tab and top bar), and only its color.
+- A Firefox window without focus takes GTK's backdrop colors (`headerbar_backdrop_color`, the
+  window's background in `gtk.css`) for its tab strip: check a change unfocused too.
+- Testing the profile code with a fake `HOME`: set `XDG_CONFIG_HOME` to `$HOME/.config` as well.
+  Firefox's newer profiles are found through it, and the session sets it, so a test with only `HOME`
+  changed writes into the real Firefox profile.
+- Not testable here: how the apps look. They read the files when they start, and are the user's open
+  windows; ask for a restart and a screenshot of each.
+
 ## A theme
 
 `docs/theming.md`, "Adding a theme": `colors.toml` with the color names, a `neovim.lua` (its plugin

@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Sets up Firefox's and Thunderbird's profiles for the theme's colors, now. Each profile in
+use gets ~/.config/theme/current/mozilla.css as chrome/userChrome.css and userContent.css, and
+a block in user.js turning on those files and GTK's colors for the window frame. Shown after
+the app's next start. hyprdori-theme-set does the same on every run (also at login), so this
+is only needed right after a profile is made. A userChrome.css or userContent.css of the
+profile's own is left alone. Both apps need Add-ons and Themes set to "System theme — auto".
+
+  hyprdori-mozilla-theme            set up the profiles in use, and say what changed
+  hyprdori-mozilla-theme --remove   take the links and the block out again (until
+                                    hyprdori-theme-set runs next: at the next theme
+                                    switch or login); the prefs stay in prefs.js
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib/hyprdori"))
+
+from theme_mozilla import link_profiles, profiles_in_use, unlink_profiles
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] in ("-h", "--help"):
+        print((__doc__ or "").strip())
+        return 0
+    if argv and argv[0] != "--remove":
+        print(f"Unknown argument: {argv[0]} (hyprdori-mozilla-theme -h)", file=sys.stderr)
+        return 1
+    if not profiles_in_use():
+        print("No Firefox or Thunderbird profile yet: each app makes one when it first starts.")
+        return 0
+    said = unlink_profiles() if argv else link_profiles()
+    print("\n".join(said) if said else "Nothing to change.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

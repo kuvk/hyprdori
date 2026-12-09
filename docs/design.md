@@ -311,7 +311,7 @@ running as you.
 <!-- prettier-ignore -->
 | Change | Updates live | Updates later | Needs a rerun |
 |---|---|---|---|
-| Theme (SUPER+CTRL+T) | shell, Hyprland borders, kitty, Neovim, btop, cava, tmux, yazi, browsers, GTK mode, fastfetch output, the wallpaper (when it follows the theme) | GTK/Qt/KDE app colors when reopened; login screen at logout; starship next prompt; lazygit next start | Plymouth, Limine (the Update notification, or `hyprdori-theme-boot`) |
+| Theme (SUPER+CTRL+T) | shell, Hyprland borders, kitty, Neovim, btop, cava, tmux, yazi, browsers, GTK mode, fastfetch output, the wallpaper (when it follows the theme) | GTK/Qt/KDE app colors, Firefox and Thunderbird when reopened; login screen at logout; starship next prompt; lazygit next start | Plymouth, Limine (the Update notification, or `hyprdori-theme-boot`) |
 | Accent or second accent | same as a theme change | same | same |
 | Fonts | shell, kitty, GTK (gsettings) | Qt apps when reopened; login screen at logout | |
 | Text size | shell, kitty, GTK font size | Qt apps and apps that cache fonts, when reopened | |

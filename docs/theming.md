@@ -142,8 +142,9 @@ hyprdori-theme-set              # re-apply the current one (after editing a temp
    `fastfetch/base.jsonc`.
 5. **Tells running apps:** Quickshell (IPC), Hyprland borders (`hyprctl eval`), kitty, btop, cava,
    swayimg (signals), tmux (`source-file`), yazi, cliamp, herdr, the GTK file dialog portal, the
-   Chromium-based browsers (managed policy: Chromium, Brave, Chrome), GTK's light or dark mode, and
-   the theme's wallpaper if it names one.
+   Chromium-based browsers (managed policy: Chromium, Brave, Chrome), Firefox's and Thunderbird's
+   profiles (linked to `current/mozilla.css`, shown at their next start), GTK's light or dark mode,
+   and the theme's wallpaper if it names one.
 
 ### Template placeholders
 
@@ -209,6 +210,7 @@ Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn
 | yazi | `~/.config/yazi/theme.toml` | live for yazi started with `hyprdori-yazi-live` (`SUPER+E`, `y`): it reopens in the same folder |
 | cava | `~/.config/cava/themes/current` | live (SIGUSR2) |
 | Chromium, Brave, Chrome | managed policy `BrowserThemeColor` (one-time `hyprdori-browser-theme-setup`) | live |
+| Firefox, Thunderbird | `current/mozilla.css` as each profile's `userChrome.css` and `userContent.css`: Mozilla's palette (its grey scale, white, black, the hues; Firefox's violet is the accent) swapped for the theme's colors, so the apps keep their own layout of light and dark parts; on their own pages only (`chrome:`, `about:`), not websites or mail; the window frame from `gtk.css`, the title bar keeping its focused color without focus. `hyprdori-theme-set` links the profiles in use on every run (`hyprdori-mozilla-theme`); the theme must be "System theme — auto" | when the app next starts |
 | cliamp | `~/.config/cliamp/themes/system.toml` | live (`cliamp theme system`) |
 | Spotify | `~/.config/spicetify/Themes/hyprdori/color.ini` and `user.css` (Spicetify's "hyprdori" theme), once Spicetify's folder exists; `hyprdori-spicetify` sets it up after Spotify has run with you logged in | `spicetify refresh` on the switch; an open Spotify when restarted |
 | ls, eza, zsh completion | `current/ls_colors.zsh` (`dircolors` output of `current/dir_colors`): names in text, folders accent, links cyan, executables green | live in open shells (SIGUSR1) |

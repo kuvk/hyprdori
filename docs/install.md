@@ -101,7 +101,8 @@ Hyprdori's own files where they're known by name, on a machine installed before 
 4. **System files:** logind's lock delay, the browsers' color policy, `/var/lib/hyprdori`,
    `/etc/hyprdori`; it asks whether to keep the snapshots.
 5. **Home folder:** the update check's timer, the theme files rendered outside the repo (while
-   they're still what the theme made), the links; the files moved out of their way go back, the
+   they're still what the theme made), Firefox's and Thunderbird's theme links and `user.js` block
+   (`hyprdori-mozilla-theme --remove`), the links; the files moved out of their way go back, the
    login shell goes back; `~/.local/share/hyprdori` goes (each theme's background and live
    wallpapers' converted copies: a new install makes them again; the folders in `backgrounds.json`
    are yours and never touched); it asks whether to delete Hyprdori's settings and state (the

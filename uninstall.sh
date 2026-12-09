@@ -345,6 +345,9 @@ if starship.is_file() and (Path.home() / ".config/starship/base.toml").resolve()
     print(starship)
 PY
 )
+    # Firefox's and Thunderbird's profiles: the links to the theme's stylesheet and Hyprdori's
+    # block in user.js (hyprdori-mozilla-theme); a profile's own files stay
+    run "$bin/hyprdori-mozilla-theme" --remove
     # The links
     local not_stowed=(docs limine migrations packages plymouth sddm) packages=() dir name
     for dir in "$hyprdori"/*/; do
