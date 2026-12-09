@@ -272,7 +272,7 @@ fi
 if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB ([desktop] in packages/system.conf)?" "$($laptop || $guest && echo n || echo y)"; then
     groups+=(desktop)
 fi
-ask "Additional apps: GIMP, Thunderbird, LibreOffice, Brave, LocalSend and more ([apps] in packages/apps.conf)?" y && groups+=(apps)
+ask "Additional apps: GIMP, Thunderbird, Firefox, LibreOffice, Brave, LocalSend and more ([apps] in packages/apps.conf)?" y && groups+=(apps)
 if ask "Gaming: Steam, Lutris, Gamescope, ProtonUp-Qt, and Heroic from Flathub ([gaming] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(gaming)
 fi
