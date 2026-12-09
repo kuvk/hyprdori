@@ -170,6 +170,12 @@ paused) shows on the on-screen display instead and leaves no notification.
 
 Screenshots (`hyprshot`) send their own notification. Neovim and yazi show theirs inside the app.
 
+A popup goes after the timeout set in Settings, and none show during do not disturb; a critical one
+(`-u critical`) stays until closed, outlined in red, and shows through do not disturb. A website can
+ask that its notification stay until clicked, which Chromium sends as critical: right for a call
+(WhatsApp), but not for Netflix's suggestions. Sites in `notUrgentSites` (`services/Notifs.qml`, now
+`netflix.com`) get treated as normal ones.
+
 ## Keyboard
 
 Every window and panel of the shell works without the mouse (`services/Nav.qml`, the same keys

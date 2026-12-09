@@ -28,7 +28,7 @@ Item {
     Component.onDestruction: if (popup && replying)
         Notifs.replying = false
 
-    readonly property bool critical: notification.urgency === NotificationUrgency.Critical
+    readonly property bool critical: Notifs.isCritical(notification)
     readonly property int timeout: popup ? Notifs.timeoutFor(notification) : 0
     readonly property string imageSource: {
         const img = notification.image;

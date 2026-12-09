@@ -44,13 +44,18 @@ Singleton {
     // and the line is dropped. Sites without a web app stay as they are.
     readonly property var siteLine: /^\s*(<a\b[^>]*>)?(https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})(:\d+)?(\/\S*)?(<\/a>)?((\s*(\n|<br\s*\/?>))+|\s*$)/i
 
-    function webAppOf(n: Notification): var {
+    // The site a browser's notification comes from ("netflix.com"), else ""
+    function siteOf(n: Notification): string {
         if (!/chrom|brave|vivaldi|edge|opera/i.test(n.appName + " " + n.desktopEntry))
-            return null;
+            return "";
         const m = n.body.match(siteLine);
-        if (!m)
+        return m ? m[3].toLowerCase().replace(/^www\./, "") : "";
+    }
+
+    function webAppOf(n: Notification): var {
+        const host = siteOf(n);
+        if (!host)
             return null;
-        const host = m[3].toLowerCase().replace(/^www\./, "");
         return DesktopEntries.applications.values.find(e => e.execString.includes(" launch ") && e.execString.toLowerCase().includes(host)) ?? null;
     }
 
@@ -83,9 +88,18 @@ Singleton {
         popups = [];
     }
 
+    // A website can ask that its notification stay until clicked, which Chromium sends as
+    // critical. Right for a call (WhatsApp), not for these sites' suggestions (Netflix's): theirs
+    // are treated as normal, so they time out, aren't outlined in red and wait out Do Not Disturb
+    readonly property var notUrgentSites: ["netflix.com"]
+
+    function isCritical(n: Notification): bool {
+        return n.urgency === NotificationUrgency.Critical && !notUrgentSites.includes(siteOf(n));
+    }
+
     // Seconds a popup stays up; critical ones stay until closed
     function timeoutFor(n: Notification): int {
-        return n.urgency === NotificationUrgency.Critical ? 0 : Config.notificationTimeout;
+        return isCritical(n) ? 0 : Config.notificationTimeout;
     }
 
     function relativeTime(n: Notification, now: date): string {
@@ -128,7 +142,7 @@ Singleton {
             // shown again
             if (n.lastGeneration)
                 return;
-            if (!root.dnd || n.urgency === NotificationUrgency.Critical)
+            if (!root.dnd || root.isCritical(n))
                 root.popups = [...root.popups.filter(p => p.id !== n.id), n];
         }
     }
