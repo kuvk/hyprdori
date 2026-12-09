@@ -41,9 +41,11 @@ hl.gesture({
   action = "workspace",
 })
 
--- Per-device configuration
-hl.device({
-  name = "asustek-rog-keris-wireless-aimpoint",
-  sensitivity = -0.8,
-  accel_profile = "adaptive",
-})
+-- Asus ROG Keris config
+for _, name in ipairs({ "asustek-rog-keris-wireless-aimpoint", "rog-keris-w-mouse" }) do
+  hl.device({
+    name = name,
+    sensitivity = -0.8,
+    accel_profile = "adaptive",
+  })
+end
