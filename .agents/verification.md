@@ -34,8 +34,8 @@ grim -o eDP-1 "$scratch/after.png"
 Opening a shell window to capture it (`qs ipc call settings toggle`, the IPC table in
 `docs/shell.md`) puts it in front of the user: say so, and close it again with the same call. Look
 at both images for clipping, overlap, spacing, colors and a stale state, not just that the window
-shows. Take one in the default mode and, when corners or opacity are involved, one in Game mode
-(the user switches; the mode isn't changed as a test).
+shows. Take one in the default mode and, when corners or opacity are involved, one in Game mode (the
+user switches; the mode isn't changed as a test).
 
 ## hyprdori-theme-set in a sandbox
 

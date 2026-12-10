@@ -269,8 +269,8 @@ The text size goes to the shell (it reads `monitors.json`), to kitty
 (`~/.config/kitty/text-size.conf`, 0.75 pt a px) and to GTK and Qt
 (`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also:
 `~/.cache/hypr-monitors.log`, `$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
-the same monitors again within 10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login screen's
-layout).
+the same monitors again within 10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login
+screen's layout).
 
 Its parts (`local/.local/lib/hyprdori`): `monitors_base.py` (files, limits, asking Hyprland, the
 log), `monitors_screens.py` (EDID, names, modes, scales), `monitors_profiles.py` (`monitors.json`, a
@@ -321,10 +321,10 @@ layouts, a mouse's acceleration, tearing: anything Hyprland can set).
 `game` (on, or off when on: `SUPER+G`, the bar and Control Center), `default`. Game is the flag
 `$XDG_RUNTIME_DIR/hyprdori-mode` (gone at logout): while it exists `hyprland.lua` loads
 `configs/game.lua` (the look) and `hyprdori-game.lua`, so switching reloads Hyprland's config, which
-undoes on the way back whatever Game set, and a reload in Game (a saved config file, Displays)
-keeps it. The script then tells the shell (`qs ipc call theme mode MODE`), which sets the gaps, the
-bar and Stay Awake, and pauses or resumes live wallpapers (`hyprdori-wallpaper pause`). The new
-mode shows on the on-screen display (`hyprdori-osd`).
+undoes on the way back whatever Game set, and a reload in Game (a saved config file, Displays) keeps
+it. The script then tells the shell (`qs ipc call theme mode MODE`), which sets the gaps, the bar
+and Stay Awake, and pauses or resumes live wallpapers (`hyprdori-wallpaper pause`). The new mode
+shows on the on-screen display (`hyprdori-osd`).
 
 ### `hyprdori-session`
 
@@ -380,9 +380,9 @@ from `services/System.qml`), `apply` (again at a new temperature, from Settings)
 
 ### `hyprdori-switch-layout`
 
-The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`), of the machine's own
-(`~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`; plain US has one). Called by `ALT+Space` (`bindings.lua`) and the
-shell (the bar's layout button, `services/Hypr.qml`).
+The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`), of the machine's
+own (`~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`; plain US has one). Called
+by `ALT+Space` (`bindings.lua`) and the shell (the bar's layout button, `services/Hypr.qml`).
 
 ### `hyprdori-single-window`
 
@@ -573,8 +573,9 @@ password; stops when the ESP lacks about 200 MB a kernel. Writes `/etc/mkinitcpi
 
 ### `hyprdori-present`
 
-The look of the windows that explain, ask, then run something, in the theme's colors: `window CLASS TITLE COMMAND...` (a floating kitty window; class `hyprdori-window` has
-the rule in `rules.lua`, 900 × 600, and the bar shows TITLE with its icon from `WindowTitle.qml`'s
+The look of the windows that explain, ask, then run something, in the theme's colors:
+`window CLASS TITLE COMMAND...` (a floating kitty window; class `hyprdori-window` has the rule in
+`rules.lua`, 900 × 600, and the bar shows TITLE with its icon from `WindowTitle.qml`'s
 `shellIcons`), `header` (the text logo, `dori-text`, in magenta), `box LINE...` (framed in muted, as
 Neovim's window borders), `confirm QUESTION` (Yes / No buttons, exit 0 for Yes),
 `choose HEADER OPTION...` (prints the one chosen), `input PROMPT`, `step TEXT` (a heading),
@@ -633,21 +634,20 @@ Installs or updates DaVinci Resolve from the zip downloaded from Blackmagic Desi
 its version: the AUR's version plays no part. It's built as a pacman package (`davinci-resolve`) by
 Hyprdori's own PKGBUILD, `packages/davinci-resolve/` (made from the AUR package's), which says what
 goes where: the program in `/opt/resolve`, its launchers, menu entries, icons and udev rules. That
-folder is copied to `~/.cache/hyprdori/davinci-resolve` with the zip's version written into
-`pkgver` and the zip linked in beside it, then
-`makepkg --syncdeps --install --force --cleanbuild --clean` runs there (its work folders in
-`build/`, the package beside the PKGBUILD). The zip isn't checked against a checksum, as it's
-downloaded by hand. On battery it first asks whether to go on, keeps the machine awake while it runs
-(`hyprdori-awake`), and asks for the password once (`hyprdori-sudo-hold`). A build takes several
-minutes and about six times the zip's size in free space (some 26 GB, checked first). Its work
-folders are removed after, whether it worked, failed or was stopped with Ctrl+C, and so is a package
-it began and didn't finish. The package just built and the newest one before it stay in that
-folder, to install again or go back to (`sudo pacman -U FILE`); other ones are removed. The zip
-stays where it is. `hyprdori-update` leaves DaVinci Resolve to this. It covers the free version
-only, not Studio. `hyprdori-davinci` takes the newest `DaVinci_Resolve_VERSION_Linux.zip` in the
-Downloads folder (`xdg-user-dir DOWNLOAD`), when it's newer than the installed version;
-`hyprdori-davinci --archive ZIP` (`-a`) takes that zip, whatever version is installed (an older one
-too). Run by hand.
+folder is copied to `~/.cache/hyprdori/davinci-resolve` with the zip's version written into `pkgver`
+and the zip linked in beside it, then `makepkg --syncdeps --install --force --cleanbuild --clean`
+runs there (its work folders in `build/`, the package beside the PKGBUILD). The zip isn't checked
+against a checksum, as it's downloaded by hand. On battery it first asks whether to go on, keeps the
+machine awake while it runs (`hyprdori-awake`), and asks for the password once
+(`hyprdori-sudo-hold`). A build takes several minutes and about six times the zip's size in free
+space (some 26 GB, checked first). Its work folders are removed after, whether it worked, failed or
+was stopped with Ctrl+C, and so is a package it began and didn't finish. The package just built and
+the newest one before it stay in that folder, to install again or go back to
+(`sudo pacman -U FILE`); other ones are removed. The zip stays where it is. `hyprdori-update` leaves
+DaVinci Resolve to this. It covers the free version only, not Studio. `hyprdori-davinci` takes the
+newest `DaVinci_Resolve_VERSION_Linux.zip` in the Downloads folder (`xdg-user-dir DOWNLOAD`), when
+it's newer than the installed version; `hyprdori-davinci --archive ZIP` (`-a`) takes that zip,
+whatever version is installed (an older one too). Run by hand.
 
 ### `hyprdori-zsh-plugins`
 

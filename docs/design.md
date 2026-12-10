@@ -58,9 +58,9 @@ opacity; `rules.lua` overrides Hyprland's window opacity for them (`org.quickshe
 browsers to full (`opacity = "1.0 override 1.0 override"`). Hyprland's opacity applies to every
 other window.
 
-**Hyprland's look from Settings** (Default only; those rows are dimmed in Game mode): gaps,
-corner radius, active and inactive window opacity (fullscreen stays 1), blur and animations; the
-border width in every mode. Each option under Style > System reaches both the shell and Hyprland.
+**Hyprland's look from Settings** (Default only; those rows are dimmed in Game mode): gaps, corner
+radius, active and inactive window opacity (fullscreen stays 1), blur and animations; the border
+width in every mode. Each option under Style > System reaches both the shell and Hyprland.
 `services/Hypr.qml` applies them at once, and `hyprdori-theme-set --hypr` writes them to
 `configs/generated/theme.lua`, which `general.lua`, `decoration.lua` and `animations.lua` read.
 Shell opacity is every shell surface but the bar (dropdowns, launchers, Control Center, Settings,
@@ -333,17 +333,17 @@ A theme, an app that follows the theme, or a Settings choice other apps follow:
 ## Script windows
 
 Windows that explain something, ask, then run it (the boot screens' and the system's updates) look
-the same: `hyprdori-present` draws them. A floating kitty window (class
-`hyprdori-window`, 900 × 600, centered, growing taller when its content doesn't fit, so all of it is
-seen at once); the screen cleared, then `dori-text` in magenta two columns in; the explanation in a
-rounded box outlined in muted (as Neovim's window borders); Yes / No buttons (`gum confirm`: the
-chosen one filled in the accent) or a list (`gum choose`: the cursor and chosen line in the accent,
-the rest in the secondary text color); headings between steps in the accent, bold; while something
-runs that prints nothing meanwhile (counting updates, a snapshot, Flathub's catalogue, Lazy's sync,
-drawing a wallpaper, adding a web app), the end's dot spinner in the accent with a line in the
-secondary text color beside it (`hyprdori-present spin`), its output shown after; at the end "Done"
-in green, or a failure in red, and any key closes. Opening one from the shell closes its panels
-first, so the window gets the keyboard.
+the same: `hyprdori-present` draws them. A floating kitty window (class `hyprdori-window`, 900 ×
+600, centered, growing taller when its content doesn't fit, so all of it is seen at once); the
+screen cleared, then `dori-text` in magenta two columns in; the explanation in a rounded box
+outlined in muted (as Neovim's window borders); Yes / No buttons (`gum confirm`: the chosen one
+filled in the accent) or a list (`gum choose`: the cursor and chosen line in the accent, the rest in
+the secondary text color); headings between steps in the accent, bold; while something runs that
+prints nothing meanwhile (counting updates, a snapshot, Flathub's catalogue, Lazy's sync, drawing a
+wallpaper, adding a web app), the end's dot spinner in the accent with a line in the secondary text
+color beside it (`hyprdori-present spin`), its output shown after; at the end "Done" in green, or a
+failure in red, and any key closes. Opening one from the shell closes its panels first, so the
+window gets the keyboard.
 
 ## Keyboard navigation
 
@@ -351,12 +351,12 @@ Every shell window answers the same keys (`services/Nav.qml`): Up / Down / Left 
 J / H / L to the previous or next control, Tab and Shift+Tab, Enter or Space to use it, Esc to
 close. Steppers and sliders take Left / Right (Ctrl+H / L) to change their value. The focused
 control has a 2 px accent outline on its own edge, with the shell's corners (square with sharp
-corners and in Game mode; a switch's pill shape for switches) (`components/FocusRing.qml`);
-around it (`outset`) where an icon or text reaches the edge (icon buttons, section titles); a
-focused slider shows an accent fill instead of an outline, so its rounded ends stay visible. Every
-shared control is focusable (`activeFocusOnTab`) and handles Enter / Space itself; close buttons
-aren't (Esc closes). A new window gets all of this by calling `Nav.handle(event, root)` in its
-root's `Keys.onPressed`.
+corners and in Game mode; a switch's pill shape for switches) (`components/FocusRing.qml`); around
+it (`outset`) where an icon or text reaches the edge (icon buttons, section titles); a focused
+slider shows an accent fill instead of an outline, so its rounded ends stay visible. Every shared
+control is focusable (`activeFocusOnTab`) and handles Enter / Space itself; close buttons aren't
+(Esc closes). A new window gets all of this by calling `Nav.handle(event, root)` in its root's
+`Keys.onPressed`.
 
 ## Sliders
 

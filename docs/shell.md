@@ -109,11 +109,10 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
 - **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
   second pair for battery); Night light (temperature and schedule).
 
-The ones for Default are dimmed in Game mode. A section starts with its heading in capitals;
-while a page doesn't fit the window its sections become dropdowns with dividers between them (the
-first open, the rest folded; a click on the heading slides one open or shut, its arrow up or down).
-Every option has its label in small capitals and its control on the right (`SettingRow`,
-`SettingSlider`).
+The ones for Default are dimmed in Game mode. A section starts with its heading in capitals; while a
+page doesn't fit the window its sections become dropdowns with dividers between them (the first
+open, the rest folded; a click on the heading slides one open or shut, its arrow up or down). Every
+option has its label in small capitals and its control on the right (`SettingRow`, `SettingSlider`).
 
 They are saved to Quickshell's state folder
 (`~/.local/state/quickshell/by-shell/<id>/settings.json`). The bars are made once it has loaded

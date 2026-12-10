@@ -5,9 +5,10 @@ The keys that hold across the desktop and the terminal. `SUPER+/` lists every Hy
 ## Window manager
 
 The main modifier is `SUPER`, set by `mainMod` in `hypr/.config/hypr/configs/bindings.lua`. The
-keyboard is plain US with no options (`input.lua`); a users's own layouts and options (e.g. Caps Lock as
-Ctrl, Alt and Super swapped) go in `~/.config/hypr/user/hyprdori-default.lua`, and in Game mode
-(`SUPER+G`) in `hyprdori-game.lua`, which is loaded in its place. `ALT+Space` switches layout. `SUPER+/` lists every binding.
+keyboard is plain US with no options (`input.lua`); a users's own layouts and options (e.g. Caps
+Lock as Ctrl, Alt and Super swapped) go in `~/.config/hypr/user/hyprdori-default.lua`, and in Game
+mode (`SUPER+G`) in `hyprdori-game.lua`, which is loaded in its place. `ALT+Space` switches layout.
+`SUPER+/` lists every binding.
 
 ## Terminal
 

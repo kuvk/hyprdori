@@ -107,8 +107,9 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    wallpapers' converted copies: a new install makes them again; the folders in `backgrounds.json`
    are yours and never touched); it asks whether to delete Hyprdori's settings and state (the
    Settings choices, the wallpaper choice, the machine's own Hyprland settings in
-   `~/.config/hypr/user` (in the clone when `~/.config/hypr` was a link to it), `~/.config/hyprdori`,
-   `~/.local/state/hyprdori` with the install logs), kept by default for a new install.
+   `~/.config/hypr/user` (in the clone when `~/.config/hypr` was a link to it),
+   `~/.config/hyprdori`, `~/.local/state/hyprdori` with the install logs), kept by default for a new
+   install.
 6. **Packages:** the ones `install.sh` added, still installed, go to `pacman -Rnsu`, which lists
    them and asks (no keeps them all); `limine` only when Limine itself was removed, as it boots the
    machine otherwise. Then the Flathub apps it added, asked. SDDM removed with them while it was the
@@ -159,7 +160,8 @@ It runs these steps, in order:
    `~/.local/lib`) are made first, so stow links the files in them and the apps' own files stay out
    of the repo. `~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`, the machine's
    own Hyprland settings in Default and in Game mode, are made from `~/.config/hypr/user-templates/`
-   with every setting commented out, unless they exist. Every migration so far counts as done (`hyprdori-migrate --mark-done`).
+   with every setting commented out, unless they exist. Every migration so far counts as done
+   (`hyprdori-migrate --mark-done`).
 6. **Packages:** paru (built from the AUR if missing), then `[core]`, the chosen boot parts'
    sections and the chosen and detected ones (`[nvidia]`, `[intel]`, `[amd]`, `[hybrid]`, `[guest]`
    in a VM, `[vm+nvidia]` with NVIDIA and Docker), repo and AUR packages in one go; then the Flathub
