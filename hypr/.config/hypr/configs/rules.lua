@@ -1,15 +1,15 @@
--- Layer Rules
+-- Layer Rules: matched by namespace (a layer rule ignores class, so one matching only on class
+-- applies to every layer)
 hl.layer_rule({
-  match = { class = "^(quickshell-.*)$" },
+  match = { namespace = "^(quickshell-.*)$" },
   blur = true,
   ignore_alpha = 0.2,
 })
 
--- Quickshell animates its dropdowns and tooltips itself
+-- No layer is animated by Hyprland: the shell animates its own (dropdowns, tooltips, the Control
+-- Center, the app menu, theme transitions), and the rest appear at once
 hl.layer_rule({
-  match = {
-    class = "^(quickshell-dropdown|quickshell-tooltip|quickshell-transition|quickshell-controlcenter|quickshell-appmenu)$",
-  },
+  match = { namespace = ".*" },
   no_anim = true,
 })
 
@@ -55,8 +55,8 @@ hl.window_rule({
 -- of the area below the bar within the outer gaps (1 is the height a lone tiled window has),
 -- min_height in px for short screens. The rule floats and centers the window and opens it at
 -- about that size (fractions of the whole screen); fit_window() below makes it exact when it
--- opens, from the bar's space, the outer gaps and the border at that moment (Settings, Work and
--- Game, Displays > Text size). The rule tags the window with its fit, so the matching is the
+-- opens, from the bar's space, the outer gaps and the border at that moment (Settings, Game mode,
+-- Displays > Text size). The rule tags the window with its fit, so the matching is the
 -- rule's alone. Dialogs a window opens itself already float, centered over it (Hyprland).
 local function fit_rule(spec)
   local w, h = spec.fit[1], spec.fit[2]
