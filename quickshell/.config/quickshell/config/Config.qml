@@ -204,8 +204,8 @@ Singleton {
 
             // Style > System
             property var accentOverrides: ({})
-            property bool wallpaperFollowsTheme: false
-            property int radius: 8
+            property bool wallpaperFollowsTheme: true
+            property int radius: 6
             property int borderWidth: 2
             property string cursorTheme: "Adwaita"
             property int cursorSize: 24
@@ -220,12 +220,12 @@ Singleton {
             property int notificationTimeout: 5
 
             // Style > Hyprland
-            property real activeOpacity: 0.986
+            property real activeOpacity: 0.983
             property real inactiveOpacity: 0.968
             property int gapsIn: 5
             property int gapsOut: 10
-            property int gameGapsIn: 2
-            property int gameGapsOut: 4
+            property int gameGapsIn: 0
+            property int gameGapsOut: 0
 
             // Style > Lock screen
             property bool lockFollowsTheme: true
@@ -243,7 +243,7 @@ Singleton {
 
             // Bar > General
             property bool barFloating: true
-            property int barMargin: 6
+            property int barMargin: 4
             property string clockFormat: "dddd HH:mm"
             property string weatherLocation: ""
             property bool weatherFahrenheit: false
@@ -260,7 +260,7 @@ Singleton {
             property int idleLock: 5
             property int idleSuspend: 20
             property int idleLockBattery: 3
-            property int idleSuspendBattery: 10
+            property int idleSuspendBattery: 5
 
             // Screen & Sleep > Night light
             property bool nightlightSchedule: false

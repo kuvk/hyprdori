@@ -10,9 +10,9 @@ end
 
 hl.config({
   decoration = {
-    rounding = theme.rounding or 8,
+    rounding = theme.rounding or 6,
     rounding_power = 2,
-    active_opacity = theme.active_opacity or 0.986,
+    active_opacity = theme.active_opacity or 0.983,
     inactive_opacity = theme.inactive_opacity or 0.968,
     fullscreen_opacity = 1.0,
 

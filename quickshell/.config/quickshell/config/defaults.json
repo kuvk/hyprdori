@@ -4,20 +4,22 @@
     "hackerman": "sapphire",
     "nord": "sapphire"
   },
-  "activeOpacity": 0.986,
+  "activeOpacity": 0.983,
   "animations": true,
   "barFloating": true,
   "barHidden": {
     "HDMI-A-1": [
       "displays",
-      "power"
+      "power",
+      "launcher"
     ],
     "eDP-1": [
       "displays",
-      "power"
+      "power",
+      "launcher"
     ]
   },
-  "barMargin": 6,
+  "barMargin": 4,
   "barOpacity": 0.986,
   "blur": true,
   "borderWidth": 2,
@@ -30,15 +32,15 @@
   "font": "JetBrainsMono Nerd Font",
   "fontAntialiasing": "rgba",
   "fontHinting": "slight",
-  "gameGapsIn": 2,
-  "gameGapsOut": 4,
+  "gameGapsIn": 0,
+  "gameGapsOut": 0,
   "gapsIn": 5,
   "gapsOut": 10,
   "iconTheme": "Papirus",
   "idleLock": 5,
   "idleLockBattery": 3,
   "idleSuspend": 20,
-  "idleSuspendBattery": 10,
+  "idleSuspendBattery": 5,
   "inactiveOpacity": 0.968,
   "lockAvatar": false,
   "lockFollowsTheme": true,
@@ -51,12 +53,12 @@
   "nightlightStart": "20:00",
   "nightlightTemperature": 4500,
   "notificationTimeout": 5,
-  "radius": 8,
+  "radius": 6,
   "shellOpacity": 0.986,
   "trayKeepColors": "",
   "trayMonochrome": false,
   "trayTint": false,
-  "wallpaperFollowsTheme": false,
+  "wallpaperFollowsTheme": true,
   "weatherFahrenheit": false,
   "weatherLocation": "",
   "windowButtons": false

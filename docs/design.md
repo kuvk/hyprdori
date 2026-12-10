@@ -43,7 +43,7 @@ install starts with; **Reset to defaults** goes back to it.
 <!-- prettier-ignore -->
 | Page > section | Choices | Applied by |
 |---|---|---|
-| Style > System (the shell and Hyprland) | accent per theme; Background (the theme's, or your choice from the wallpaper picker); corner radius (8); border width; cursor and size; icon theme; blur; animations; window buttons; Monospace only ("Applied to shell and Hyprland": the monospace font in the shell, Hyprland and the login screen) | `hyprdori-theme-set` (accent, cursor, icons, window buttons; `--fonts` for Monospace only); the shell and `services/Hypr.qml` (radius, border, blur, animations) |
+| Style > System (the shell and Hyprland) | accent per theme; Background (the theme's, or your choice from the wallpaper picker); corner radius (6); border width; cursor and size; icon theme; blur; animations; window buttons; Monospace only ("Applied to shell and Hyprland": the monospace font in the shell, Hyprland and the login screen) | `hyprdori-theme-set` (accent, cursor, icons, window buttons; `--fonts` for Monospace only); the shell and `services/Hypr.qml` (radius, border, blur, animations) |
 | Style > Shell | bar opacity; shell opacity (dropdowns, launchers, Settings, Displays, Keybindings); notification timeout | the shell |
 | Style > Hyprland | active and inactive window opacity; gaps, in Default and in Game mode | `services/Hypr.qml` live, `hyprdori-theme-set --hypr` for the next start |
 | Style > Lock screen ("Applies to login screen") | background (the theme's or your image); avatar; password field and power button opacity; preview (the field's corners are the corner radius) | the lock screen live; `--login` for SDDM; the boot splash at the next `hyprdori-theme-boot` |
@@ -170,7 +170,7 @@ Game mode also switches to a plain US keyboard and keeps the screen awake. Neith
   `dark_background` (`dori-theme-<magenta>-on-<dark background>-<logo>.png`, drawn again when the
   colors or logos change). `hyprdori-theme-set` passes its path to Quickshell (`quickshell.json`,
   `Theme.backgroundImage`).
-- **Desktop follows the theme** while it shows the theme's background (off in the saved defaults):
+- **Desktop follows the theme** while it shows the theme's background (on in the saved defaults):
   picking another wallpaper stops that, picking the theme's own, or Settings > Style > Background >
   **Theme's**, starts it again (`wallpaperFollowsTheme`, set by the picker).
 - **Lock screen:** Settings > Style > Lock screen > Background, the theme's background until you
