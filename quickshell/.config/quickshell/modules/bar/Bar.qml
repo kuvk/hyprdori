@@ -203,17 +203,17 @@ PanelWindow {
             }
         }
 
-        // Mode, the current mode's icon. Click: Default, Work, Game, Default
+        // Mode: the rocket, magenta in Game. Click: Game on or off
         BarButton {
             sidePadding: barWindow.iconPadding
             visible: barWindow.shows("workGame")
             tooltip: System.modeLabel
-            onClicked: System.cycleMode()
+            onClicked: System.toggleMode()
 
             Icon {
                 font.pixelSize: Theme.barIconSize
                 width: barWindow.iconSlot
-                text: System.modeIcon
+                text: Icons.rocket
                 color: Hues.mode
             }
         }

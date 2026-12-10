@@ -19,7 +19,7 @@ ColumnLayout {
     property real step: 0.001
     // fixed values (StyledSlider's ticks)
     property int ticks: 0
-    // Only used in Default: dimmed and locked in Work and Game
+    // Only used in Default: dimmed and locked in Game mode
     property bool normalOnly: false
     signal changed(real value)
 
@@ -46,7 +46,7 @@ ColumnLayout {
     Caption {
         Layout.fillWidth: true
         visible: text !== ""
-        text: root.enabled ? root.hint : "Not used in Work and Game modes"
+        text: root.enabled ? root.hint : "Not used in Game mode"
         color: Theme.dimText
         font.weight: Font.Normal
         font.capitalization: Font.MixedCase

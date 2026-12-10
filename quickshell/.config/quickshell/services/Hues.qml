@@ -13,8 +13,8 @@ Singleton {
     readonly property color weather: Weather.ready ? Theme.yellow : off
     readonly property color calendar: Theme.accent
     readonly property color stayAwake: System.stayAwake ? Theme.orange : off
-    // Mode: Game orange, Work magenta
-    readonly property color mode: System.mode === "game" ? Theme.orange : System.mode === "work" ? Theme.magenta : off
+    // Game mode magenta
+    readonly property color mode: System.gamemode ? Theme.magenta : off
     // muted dimmed, quiet magenta, medium blue, loud green
     readonly property color audio: {
         if (Audio.muted)

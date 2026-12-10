@@ -24,9 +24,8 @@ Singleton {
 
     // Window gaps, border width, corners, opacity, blur and animations from Settings, at once;
     // hyprdori-theme-set --hypr writes them to Hyprland's generated theme.lua as well, so it
-    // starts with them. Work and Game have their own gaps; their square corners, opaque windows,
-    // no blur and no animations come from hyprdori-mode, which a config reload undoes, so it runs
-    // again then (restyle).
+    // starts with them. Game mode has its own gaps; its square corners, opaque windows, no blur
+    // and no animations come from Hyprland's config (configs/game.lua, loaded in Game).
     function applyLook(): void {
         const inner = Theme.gamemode ? Config.gameGapsIn : Config.gapsIn;
         const outer = Theme.gamemode ? Config.gameGapsOut : Config.gapsOut;
@@ -91,11 +90,8 @@ Singleton {
             if (event.name === "activelayout")
                 devices.running = true;
             // a reload resets the gaps, corners, blur and animations to hyprland's config
-            else if (event.name === "configreloaded") {
+            else if (event.name === "configreloaded")
                 gapsDelay.restart();
-                if (Theme.gamemode)
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-mode", "restyle"]);
-            }
             else if (event.name === "changefloatingmode")
                 root.keepFloating(event.data);
         }

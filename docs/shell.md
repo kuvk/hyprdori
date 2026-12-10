@@ -38,7 +38,7 @@ name.
 | On-screen display (bars one width; states as wide as the widest state name, at the current text size), centered 10% above the bottom of the focused monitor, gone after 1.5 s (grey while off: muted, a light at 0): a bar for volume, screen brightness and the keyboard light (with a mark at each of its levels); the state for mute, microphone mute and the power mode; a line from a script (`hyprdori-osd`: the mode, Single window, live wallpapers paused, logging out). Each stays quiet while a panel with its own control for it is open | `modules/osd/OsdPopup.qml` + `services/Osd.qml` (`kinds`: what each one shows; PipeWire for sound, sysfs for brightness, the keyboard light and the power mode (platform_profile, so plugging in or out shows too), else power-profiles-daemon) | the keys, or anything else that changes them |
 | Night light | `hyprdori-nightlight` + `services/System.qml` | the Control Center tile, or `SUPER+CTRL+N`; temperature and schedule in Settings |
 | Stay awake | `services/System.qml` | the coffee icon: no idle lock or sleep; the same while media plays |
-| Mode: **Default**, **Work** (no blur, animations or rounding, own gaps, live wallpapers paused) and **Game** (the same, plus a plain US keyboard and Stay Awake) | `hyprdori-mode` + `services/System.qml` | `SUPER+G` Work, `SUPER+CTRL+G` Game (each again for off); the bar icon or Control Center's Mode tile goes Default, Work, Game. Each mode has its icon (`Icons.modeDefault`, `modeWork`, `modeGame`: the rocket), shown in the bar, the tile and the on-screen display; magenta in Work, orange in Game |
+| Mode: **Default** and **Game** (no blur, animations or rounding, own gaps, live wallpapers paused, the bar full width, Stay Awake, then the machine's own `hyprdori-game.lua` in place of `hyprdori-default.lua`) | `hyprdori-mode` + `services/System.qml` | `SUPER+G`, the bar icon or Control Center's Mode tile: Game on or off. The rocket (`Icons.rocket`) in the bar (dimmed in Default, magenta in Game), the tile (accent in Game) and the on-screen display |
 | Displays | `modules/displays/DisplaysDropdown.qml` (a dropdown) and Settings > Displays, both `DisplaysEditor.qml` | the monitor icon, or `SUPER+CTRL+M` |
 | Notification popups, with actions and inline replies; web apps show their own name and icon | `modules/notifications/NotificationPopups.qml` | |
 | Clipboard history in RAM (a reboot wipes it): text and images, type to filter | `modules/launcher/Clipboard.qml` | `SUPER+SHIFT+V` |
@@ -76,7 +76,7 @@ close them with Esc or your close-window binding.
 
 Switching the theme or the wallpaper is animated: a capture of every monitor covers it while the
 switch happens underneath, then opens from the middle out along a diagonal (`services/SwitchFx.qml`,
-`modules/transition/`). Off with animations or in Work and Game.
+`modules/transition/`). Off with animations or in Game mode.
 
 Dropdowns slide out of the bar; one click anywhere outside closes them. Hovering a bar item shows a
 dot under it, an open dropdown an accent line.
@@ -94,8 +94,8 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
   theme's or your choice from the wallpaper picker, corner radius, border width, cursor and size,
   icon theme, blur, animations, window buttons, Monospace only: the monospace font in the shell,
   Hyprland and the login screen, apps keeping the display font); Shell (bar and shell opacity,
-  notification timeout); Hyprland (active and inactive window opacity, gaps for Default and for Work
-  and Game); Lock screen, which the login screen shares (background, avatar, opacity of the password
+  notification timeout); Hyprland (active and inactive window opacity, gaps for Default and for Game
+  mode); Lock screen, which the login screen shares (background, avatar, opacity of the password
   field and the login screen's power buttons; the field's corners on the lock, login and boot
   screens are the corner radius).
 - **Fonts:** the monospace font, the terminals' (any monospaced family, Mono variants included), a
@@ -109,7 +109,7 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
 - **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
   second pair for battery); Night light (temperature and schedule).
 
-The ones for Default are dimmed in Work and Game. A section starts with its heading in capitals;
+The ones for Default are dimmed in Game mode. A section starts with its heading in capitals;
 while a page doesn't fit the window its sections become dropdowns with dividers between them (the
 first open, the rest folded; a click on the heading slides one open or shut, its arrow up or down).
 Every option has its label in small capitals and its control on the right (`SettingRow`,
@@ -165,7 +165,7 @@ paused) shows on the on-screen display instead and leaves no notification.
 | Lock screen | `hyprdori-sleep-lock` | the machine slept before the lock was up |
 | System Information | `hyprdori-sysinfo` | fastfetch isn't installed |
 | Session | `hyprdori-session` | logging out, a reboot or a shutdown was cancelled: apps still open, named |
-| Hyprland | `hyprland.lua` | `~/.config/hyprdori/hypr.lua` has a mistake and wasn't loaded |
+| Hyprland | `hyprland.lua` | `~/.config/hypr/user/hyprdori-default.lua` or `hyprdori-game.lua` has a mistake and wasn't loaded |
 | Hyprdori | `hyprdori-osd` | an on-screen message, when the shell isn't running |
 
 Screenshots (`hyprshot`) send their own notification. Neovim and yazi show theirs inside the app.
@@ -404,7 +404,7 @@ in `hypr/configs/bindings.lua`.
 | `panels close` | every open panel | keys |
 | `osd message ICON TEXT MS` | a line on the on-screen display: an icon by its name in `config/Icons.qml`, for MS ms (0: 1.5 s) | `hyprdori-osd` |
 | `theme reload` | read `~/.config/theme/current/quickshell.json` again | `hyprdori-theme-set` |
-| `theme mode default\|work\|game` | the mode's look in the shell | `hyprdori-mode` |
+| `theme mode default\|game` | the mode's look in the shell | `hyprdori-mode` |
 | `lock lock` / `isLocked` / `status` / `focus` | lock; whether locked; `{requested, secure}` as JSON; every screen takes the keys again (only while locked) | `` SUPER+` ``, `hyprdori-lid-close`, `hyprdori-sleep-lock`; `focus` from `hyprdori-sleep-monitor` after a wake |
 | `idle status` | what the idle timer is doing and what holds it off | by hand |
 

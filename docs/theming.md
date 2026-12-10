@@ -110,7 +110,7 @@ plus this file, made by `theme/.config/theme/eza-icons.py` (run it after changin
 updating yazi).
 
 **Highlight:** yazi's hovered file has a bar in neo-tree's cursor line color (`cursorline`), the
-text keeping its color; rounded ends, square in Work and Game. Files from exFAT or NTFS drives and
+text keeping its color; rounded ends, square in Game mode. Files from exFAT or NTFS drives and
 from Windows are often executable, so their names show green until their executable bit is removed.
 
 **zsh while typing:** commands green, `sudo` and the like magenta, paths accent, options cyan,
@@ -199,7 +199,7 @@ Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn
 | App | Reads | Reload |
 |---|---|---|
 | Quickshell | `current/quickshell.json` | live (file watch + IPC) |
-| Hyprland borders | `~/.config/hypr/configs/generated/theme.lua`: the theme's border gradient or the accent, inactive in grey; the same in Default, Work and Game | live (`hyprctl eval`) |
+| Hyprland borders | `~/.config/hypr/configs/generated/theme.lua`: the theme's border gradient or the accent, inactive in grey; the same in Default and Game mode | live (`hyprctl eval`) |
 | kitty | `current/kitty.conf` | live (SIGUSR1) |
 | Neovim | `current/nvim.lua` | live (`lua/theme.lua` watches it) |
 | btop | `~/.config/btop/themes/current.theme` | live (SIGUSR2) |
@@ -229,7 +229,7 @@ Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn
 | Login screen (SDDM) | `/var/lib/hyprdori/theme.conf`, once `sddm/install.sh` has run: the theme's colors, as the lock screen, and what Settings > Style > Lock screen shows | next logout; skipped with autologin (`sddm/install.sh --autologin`) |
 | swayimg | `current/swayimg.lua` (loaded by `~/.config/swayimg/init.lua`) | live (SIGUSR1) |
 | zathura | `current/zathurarc` (included by `~/.config/zathura/zathurarc`): colors, the recolor colors (Ctrl+R) and the terminals' font at the GTK apps' size | live (D-Bus `source` to each open window), also on a font or text size change |
-| scripts | `current/colors.sh` | sourced by `hyprdori-mode`, `hyprdori-theme-boot`, `hyprdori-present` (the update and other script windows) and the boot screens' installers |
+| scripts | `current/colors.sh` | sourced by `hyprdori-theme-boot`, `hyprdori-present` (the update and other script windows) and the boot screens' installers |
 | Boot splash (Plymouth), boot menu (Limine) | `current/colors.sh` and the logos (`logo/dori-logo`, `logo/dori-text`), read when their installers run | after a theme change: **Update** in the theme notification, or `hyprdori-theme-boot` |
 | Hyprland look | gaps, border width, corners, window opacity, blur and animations from Settings, in `generated/theme.lua` (`--hypr`) | on change in Settings |
 | Wallpaper | the theme's background (from its folder, `backgrounds/default/<theme>/`: the standard one, the logos in magenta on the dark background, or one made with the Wallpaper generator or picked there) while the desktop shows it; another wallpaper stays. Settings > Style > Background > Theme's goes back to it | on switch; the lock and login screens follow on their own |
@@ -238,7 +238,7 @@ Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn
 fastfetch uses `~/.config/fastfetch/config.jsonc`, generated from `base.jsonc` on each theme switch.
 
 `hyprdori-theme-set --shape rounded|square` sets the status line corners in tmux, nvim and yazi,
-LazyGit's, btop's and the starship prompt's at once. Quickshell calls it: square in Work or Game or
+LazyGit's, btop's and the starship prompt's at once. Quickshell calls it: square in Game mode or
 with the corner radius at 0. Neovim's windows take the new corners when they're next opened (an open
 one keeps its own until closed), except the command line, search and confirm popups and the
 completion menu, which change only after Neovim restarts.

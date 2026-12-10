@@ -15,18 +15,17 @@ Singleton {
     property bool nightlight: false
     // Holds idle off: no idle lock or sleep (services/Idle.qml)
     property bool stayAwake: false
-    // Mode: "default", "work" or "game" (hyprdori-mode reports it over IPC)
+    // Mode: "default" or "game" (hyprdori-mode reports it over IPC)
     property string mode: "default"
     readonly property bool gamemode: mode !== "default"
     // For the bar's tooltip and the Control Center tile
-    readonly property string modeLabel: ({ "default": "Default", work: "Work", game: "Game" })[mode] ?? "Default"
-    readonly property string modeIcon: ({ "default": Icons.modeDefault, work: Icons.modeWork, game: Icons.modeGame })[mode] ?? Icons.modeDefault
+    readonly property string modeLabel: gamemode ? "Game" : "Default"
     // Stay Awake was switched on by Game mode, so leaving it switches it off
     property bool awakeForGamemode: false
     // Something is playing: idle is held off too
     readonly property bool mediaPlaying: Media.players.some(p => p.isPlaying)
 
-    // Switching Mode to Work or Game makes the bar full width; SUPER+SHIFT+B can
+    // Game mode makes the bar full width; SUPER+SHIFT+B can
     // still float it, returning to Default restores it to how it was set last
     property var floatingBeforeGame: null
 
@@ -159,9 +158,9 @@ Singleton {
         delayedRefresh.restart();
     }
 
-    // Default, Work, Game, Default; the script reports back through `qs ipc call theme mode`
-    function cycleMode(): void {
-        Quickshell.execDetached([scripts + "hyprdori-mode", "cycle"]);
+    // Game mode on or off; the script reports back through `qs ipc call theme mode`
+    function toggleMode(): void {
+        Quickshell.execDetached([scripts + "hyprdori-mode", "game"]);
     }
 
     function setBrightness(value: real): void {
@@ -220,7 +219,7 @@ Singleton {
             onStreamFinished: {
                 root.nightlight = text.includes("nightlight");
                 const found = text.match(/mode:(\w*)/);
-                root.mode = found ? (found[1] || "work") : "default";
+                root.mode = found ? "game" : "default";
             }
         }
     }

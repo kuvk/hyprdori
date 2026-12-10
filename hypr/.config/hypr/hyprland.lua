@@ -26,19 +26,32 @@ if single then
 end
 require("configs.bindings")
 
--- This machine's own settings, last so they win over everything above: bindings, rules, input,
--- monitors. The file is outside the repo (~/.config/hyprdori/hypr.lua) and missing unless made
--- by hand. A mistake in it leaves everything above as it is and is said in a notification.
--- After changing it: hyprctl reload. Bindings in it aren't listed in the Keybindings window
--- (it reads bindings.lua).
-local own = os.getenv("HOME") .. "/.config/hyprdori/hypr.lua"
-local own_file = io.open(own)
-if own_file then
-  own_file:close()
-  local ok, problem = pcall(dofile, own)
+-- This machine's own settings for the current mode, last so they win over everything above:
+-- ~/.config/hypr/user/hyprdori-default.lua in Default, hyprdori-game.lua in Game mode (after
+-- Game's look). Not part of the repo; install.sh starts them from user-templates/, every setting
+-- commented out. Loaded with require, so saving the current mode's file reloads Hyprland. A
+-- mistake in one is said in a notification, and the rest of that file isn't loaded. Bindings in
+-- them aren't listed in the Keybindings window (it reads bindings.lua).
+local function own(name)
+  local file = io.open(os.getenv("HOME") .. "/.config/hypr/user/" .. name .. ".lua")
+  if not file then
+    return
+  end
+  file:close()
+  local ok, problem = pcall(require, "user." .. name)
   if not ok then
     -- in single quotes for the shell
     local text = tostring(problem):gsub("'", "'\\''")
-    hl.exec_cmd("~/.local/bin/hyprdori-notify hyprland 'hypr.lua was not loaded' '" .. text .. "'")
+    hl.exec_cmd("~/.local/bin/hyprdori-notify hyprland '" .. name .. ".lua was not loaded' '" .. text .. "'")
   end
+end
+
+-- Game mode (SUPER+G, ~/.local/bin/hyprdori-mode): on while the flag exists, so a reload keeps it
+local game = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/hyprdori-mode")
+if game then
+  game:close()
+  require("configs.game")
+  own("hyprdori-game")
+else
+  own("hyprdori-default")
 end

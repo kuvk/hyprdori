@@ -49,11 +49,11 @@ ColumnLayout {
         }
 
         QuickToggle {
-            icon: System.modeIcon
+            icon: Icons.rocket
             label: "Mode"
             sublabel: System.modeLabel
             checked: System.gamemode
-            onClicked: System.cycleMode()
+            onClicked: System.toggleMode()
         }
 
         QuickToggle {

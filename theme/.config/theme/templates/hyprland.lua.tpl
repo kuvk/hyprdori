@@ -7,8 +7,8 @@ return {
   -- the theme's own
   active_border = {{ hypr_gradient hyprland_active_border accent }},
   inactive_border = {{ hypr_gradient hyprland_inactive_border rgba(595959aa) }},
-  -- Quickshell's Settings for Default (Appearance, Windows); Work and Game have their own look
-  -- (hyprdori-mode). The shell also applies changes at once (services/Hypr.qml).
+  -- Quickshell's Settings for Default (Appearance, Windows); Game mode has its own look
+  -- (configs/game.lua). The shell also applies changes at once (services/Hypr.qml).
   gaps_in = {{ hypr_gaps_in }},
   gaps_out = {{ hypr_gaps_out }},
   rounding = {{ hypr_rounding }},

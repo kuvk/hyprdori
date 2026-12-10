@@ -9,7 +9,7 @@ components. Quickshell is 0.3.2.
 - A look comes from one component in `components/` (`docs/design.md`, "Building blocks"): change
   that component, and grep for one-off copies of it. A new standard gets a row in that table.
 - Sizes, colors, radii and durations are `Theme` tokens: `config/Theme.qml` defines them (`radius`,
-  `animDuration`, `panelBg`, `border` and the rest). They follow Work and Game (square, opaque, no
+  `animDuration`, `panelBg`, `border` and the rest). They follow Game mode (square, opaque, no
   animations) and the Settings; a raw value doesn't. Gate a new animation on `Theme.animDuration`.
 - Colors use the themes' names (`Theme.accent`, `Theme.foreground`, ...). `hyprdori-check` fails the
   old palette names (`Theme.text`, `Theme.mauve`, ...).
@@ -78,7 +78,7 @@ of these that fits:
 | a shell window's title | its window (`title:`), `hypr/.config/hypr/configs/rules.lua`, `services/Hypr.qml` `shellWindows`, `modules/bar/WindowTitle.qml` `shellIcons` | `hyprdori-check` |
 | layer namespaces (`quickshell-bar`, `quickshell-dropdown`, ...) | the window, `hypr/.config/hypr/configs/rules.lua` (`quickshell-.*`) | by hand: grep |
 | IPC targets and functions | `Ipc.qml`, `hypr/.config/hypr/configs/bindings.lua`, the commands (`hyprdori-mode`, `hyprdori-osd`, `theme_apply.py`, ...), `docs/shell.md` | by hand: grep |
-| Hyprland's borders | the generated `theme.lua` (`hyprland.lua.tpl`), read again by `theme_apply.py` and `hyprdori-mode` | by hand |
+| Hyprland's borders | the generated `theme.lua` (`hyprland.lua.tpl`), read again by `theme_apply.py` and on every config reload | by hand |
 | notification senders | `hyprdori-notify`, `services/Notifs.qml` | by hand |
 
 ## Traps

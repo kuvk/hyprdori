@@ -1,6 +1,6 @@
 -- Animations. On or off is Quickshell's Settings (Style), written to generated/theme.lua by
--- ~/.local/bin/hyprdori-theme-set (read by decoration.lua first); missing there, on. Work and
--- Game turn them off (hyprdori-mode), and going back to Default runs this file again.
+-- ~/.local/bin/hyprdori-theme-set (read by decoration.lua first); missing there, on. Game mode
+-- turns them off (configs/game.lua).
 local ok, theme = pcall(require, "configs.generated.theme")
 if not ok then
   theme = {}

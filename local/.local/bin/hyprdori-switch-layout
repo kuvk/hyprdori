@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The next keyboard layout on every keyboard. From Hyprland's xkb layouts (input.lua). Called by the
-# bar's layout button (services/Hypr.qml); Alt+Space does the same in Hyprland itself.
+# The next keyboard layout on every keyboard, of the ones Hyprland has (the machine's own, in
+# ~/.config/hypr/user/hyprdori-default.lua and hyprdori-game.lua; plain US has one). Called by ALT + Space (bindings.lua) and the
+# bar's layout button (services/Hypr.qml).
 #
 #   hyprdori-switch-layout
 

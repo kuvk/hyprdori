@@ -105,13 +105,15 @@ leave a machine that doesn't boot or log in. They are tested in VMs first, then 
 - Colors and style reach apps only through `hyprdori-theme-set`, so a theme switch reaches every app
   at once (every theme renders every template: **checked**).
 - In the shell, `Theme` tokens, never raw values, and one shared component per look
-  (`docs/design.md`, "Building blocks"), so Work and Game, the Settings and a change of look apply
+  (`docs/design.md`, "Building blocks"), so Game mode, the Settings and a change of look apply
   everywhere. Glyphs go in `config/Icons.qml` by code point. IPC commands go in `Ipc.qml`.
 - Short feedback for a key press: `hyprdori-osd`. Something to keep or act on: `hyprdori-notify`
   with a sender name.
 - A value kept in two places gets a comparison in `hyprdori-check`: two copies drift.
-- One machine's own settings stay out of the repo, in `~/.config/hyprdori/` (`hypr.lua`,
-  `backgrounds.json`). Packages to install go in `packages/*.conf`, mostly `[apps]` in `apps.conf`.
+- One machine's own settings stay out of git: Hyprland's in `~/.config/hypr/user/`
+  (`hyprdori-default.lua`, its keyboard among them, and `hyprdori-game.lua` for Game mode), the
+  rest in `~/.config/hyprdori/` (`backgrounds.json`). Packages to install go in `packages/*.conf`,
+  mostly `[apps]` in `apps.conf`.
 - A one-time fix for machines installed earlier: `migrations/<epoch>.sh`.
 - A change `install.sh` makes outside the home folder: a `record` line, and its undoing in
   `uninstall.sh` (`.agents/boot-install.md`). Code for the boot menu, splash or login screen asks

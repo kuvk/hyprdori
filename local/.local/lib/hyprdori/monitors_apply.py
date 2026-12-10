@@ -11,8 +11,6 @@ from pathlib import Path
 from monitors_base import (
     COLOR_MODES,
     FALLBACK_RULE,
-    GAMEMODE,
-    GAMEMODE_SCRIPT,
     GENERATED_FILE,
     GREETER_LAYOUT,
     KITTY_FONT_DEFAULT,
@@ -199,9 +197,7 @@ def apply(data: dict, live: list[dict], *, force_reload: bool = False) -> None:
         GENERATED_FILE.write_text(content)
 
     if changed or force_reload:
-        # A reload resets Work's or Game's look, so go back to Default first
-        if GAMEMODE.exists() and GAMEMODE_SCRIPT.exists():
-            run(["bash", str(GAMEMODE_SCRIPT), "default"])
+        # Game mode stays: hyprland.lua loads its look while the mode's flag exists
         run(["hyprctl", "reload"])
 
     # Workspace rules only apply to new workspaces; move the existing ones
@@ -328,8 +324,6 @@ def reset(data: dict, live: list[dict]) -> None:
         + FALLBACK_RULE
         + "\n"
     )
-    if GAMEMODE.exists() and GAMEMODE_SCRIPT.exists():
-        run(["bash", str(GAMEMODE_SCRIPT), "default"])
     run(["hyprctl", "reload"])
     time.sleep(1.0)  # the monitors take their new modes
     apply(data, live_monitors(), force_reload=True)

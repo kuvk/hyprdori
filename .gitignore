@@ -49,6 +49,8 @@ lazygit/.config/lazygit/state.yml
 kitty/.config/kitty/current-theme.conf
 # Hyprland monitor profiles (hyprdori-monitors), per machine
 hypr/.config/hypr/monitors.json
+# This machine's own Hyprland settings for each mode (install.sh starts them from user-templates/)
+hypr/.config/hypr/user/
 # cliamp keeps playlists, history and its socket next to the config
 cliamp/.config/cliamp/*
 !cliamp/.config/cliamp/config.toml

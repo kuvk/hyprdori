@@ -56,7 +56,7 @@ browsers, corners, the notification).
 | `--theme-default PATH` | make PATH (a `dori*` image in the current theme's folder) the theme's background: the lock screen at once, the desktop with `--follow-wallpaper` | the wallpaper picker (picking one), the wallpaper generator |
 | `--window-buttons on\|off` | GTK's close button | Settings > Style > Window buttons |
 | `--hypr` | Hyprland's gaps, border width, corners, window opacity, blur and animations into `hypr/configs/generated/theme.lua` | the shell, on a change in Settings (`services/Hypr.qml`) |
-| `--shape rounded\|square` | corners of tmux, Neovim (its status line at once, windows when next opened, its command line and completion menu after a restart), yazi, LazyGit, btop and starship | the shell (`shell.qml`): square in Work or Game or at radius 0 |
+| `--shape rounded\|square` | corners of tmux, Neovim (its status line at once, windows when next opened, its command line and completion menu after a restart), yazi, LazyGit, btop and starship | the shell (`shell.qml`): square in Game mode or at radius 0 |
 
 A theme switch does what's visible first (the shell, Hyprland's borders, kitty, the wallpaper) and
 returns, so the switch animation can reveal it; the rest goes on in a background process (btop,
@@ -218,7 +218,7 @@ background and the login screen's copy.
 | `thumbs static\|live` | make missing thumbnails | the wallpaper picker |
 | `set static\|live PATH [MONITOR]` | apply, on every monitor or one | the picker (with the switch animation); `hyprdori-theme-set` (the theme's background) |
 | `stop [MONITOR]` | stop live wallpapers | `SUPER+CTRL+W` |
-| `pause [on\|off]` | pause or resume live wallpapers | `SUPER+SHIFT+W`; `hyprdori-mode` (on in Work and Game) |
+| `pause [on\|off]` | pause or resume live wallpapers | `SUPER+SHIFT+W`; `hyprdori-mode` (on in Game) |
 | `lock PATH` | the lock screen's background, small enough to load at once; prints it and a stamp | the shell (`services/Lock.qml`) |
 | `export-greeter` | copy the lock screen's background for the login screen (`lock` does it each time it makes one) | by hand |
 | `default [PATH]` | first run: PATH or the theme's background, unless one is chosen | `install.sh` |
@@ -269,8 +269,7 @@ The text size goes to the shell (it reads `monitors.json`), to kitty
 (`~/.config/kitty/text-size.conf`, 0.75 pt a px) and to GTK and Qt
 (`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also:
 `~/.cache/hypr-monitors.log`, `$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
-the same monitors again within 10 s are skipped), `$XDG_RUNTIME_DIR/hyprdori-mode` (goes back to
-Default before a reload, which would undo it), `/var/lib/hyprdori/monitors.conf` (the login screen's
+the same monitors again within 10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login screen's
 layout).
 
 Its parts (`local/.local/lib/hyprdori`): `monitors_base.py` (files, limits, asking Hyprland, the
@@ -314,16 +313,18 @@ laptop's screen goes off instead (`hyprdori-monitors lid`). Called by the lid sw
 
 ### `hyprdori-mode`
 
-Mode: Default, Work or Game. Work: no animations, blur or rounding, opaque windows and shell, Work
-and Game gaps, live wallpapers paused. Game: the same, plus a plain US keyboard (no Alt/Super swap,
-no layout switching) and Stay Awake.
+Mode: Default or Game. Game: no animations, blur or rounding, opaque windows and shell, Game's gaps
+(Settings), live wallpapers paused, the bar full width and Stay Awake on; and the machine's own
+`~/.config/hypr/user/hyprdori-game.lua` in place of Default's `hyprdori-default.lua` (keyboard
+layouts, a mouse's acceleration, tearing: anything Hyprland can set).
 
-`work` (`SUPER+G`), `game` (`SUPER+CTRL+G`), `cycle` (the bar and Control Center), `default`,
-`restyle` (the mode's look again after Hyprland reloads its config: `services/Hypr.qml`). The mode
-is `$XDG_RUNTIME_DIR/hyprdori-mode` (Default: no file; gone at logout, as the look is); it tells the
-shell over `qs ipc call theme mode MODE`, pauses live wallpapers (`hyprdori-wallpaper pause`), reads
-`~/.config/theme/current/colors.sh` for the borders and `~/.config/hypr/configs/input.lua` to put
-the keyboard back. The new mode shows on the on-screen display (`hyprdori-osd`).
+`game` (on, or off when on: `SUPER+G`, the bar and Control Center), `default`. Game is the flag
+`$XDG_RUNTIME_DIR/hyprdori-mode` (gone at logout): while it exists `hyprland.lua` loads
+`configs/game.lua` (the look) and `hyprdori-game.lua`, so switching reloads Hyprland's config, which
+undoes on the way back whatever Game set, and a reload in Game (a saved config file, Displays)
+keeps it. The script then tells the shell (`qs ipc call theme mode MODE`), which sets the gaps, the
+bar and Stay Awake, and pauses or resumes live wallpapers (`hyprdori-wallpaper pause`). The new
+mode shows on the on-screen display (`hyprdori-osd`).
 
 ### `hyprdori-session`
 
@@ -367,7 +368,7 @@ smaller key hint as the body), and the button clicked is printed.
 | `spotify` | Spotify | `hyprdori-spicetify` |
 | `sysinfo` | System Information | `hyprdori-sysinfo` |
 | `osd` | Hyprdori | `hyprdori-osd`, without the shell running |
-| `hyprland` | Hyprland | `hyprland.lua`, when `~/.config/hyprdori/hypr.lua` has a mistake |
+| `hyprland` | Hyprland | `hyprland.lua`, when `~/.config/hypr/user/hyprdori-default.lua` or `hyprdori-game.lua` has a mistake |
 
 ### `hyprdori-nightlight`
 
@@ -379,8 +380,9 @@ from `services/System.qml`), `apply` (again at a new temperature, from Settings)
 
 ### `hyprdori-switch-layout`
 
-The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`). Called by the shell
-(the bar's layout button, `services/Hypr.qml`).
+The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`), of the machine's own
+(`~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`; plain US has one). Called by `ALT+Space` (`bindings.lua`) and the
+shell (the bar's layout button, `services/Hypr.qml`).
 
 ### `hyprdori-single-window`
 
@@ -734,7 +736,8 @@ rebuilt as needed.
 | `~/.config/hypr/monitors.json` | monitor profiles, the text size | `hyprdori-monitors`, Displays |
 | `~/.config/mimeapps.list` | what opens what, the default browser among it; copied from `packages/mimeapps.list` when there is none | `install.sh`, then apps, `xdg-settings`, `hyprdori-browser set` |
 | `~/.config/hyprdori/backgrounds.json` | extra wallpaper folders | you (made empty) |
-| `~/.config/hyprdori/hypr.lua` | this machine's own Hyprland settings (bindings, rules, input, monitors), loaded last by `hyprland.lua`; a mistake in it is said in a notification; `hyprctl reload` after changing it | by hand |
+| `~/.config/hypr/user/hyprdori-default.lua` | this machine's own Hyprland settings in Default (keyboard layouts and options, devices, bindings, rules), loaded last by `hyprland.lua`; saving it reloads Hyprland; a mistake in it is said in a notification. In the repo's folder when `~/.config/hypr` is a link to it (git ignores `user/`) | `install.sh` from `~/.config/hypr/user-templates/` (every setting commented out), then you |
+| `~/.config/hypr/user/hyprdori-game.lua` | the same for Game mode, in place of `hyprdori-default.lua`, after Game's look; undone when Game goes off | `install.sh` from `~/.config/hypr/user-templates/`, then you |
 | `~/.config/hyprdori/plugin-updates` | marks the machine whose updates update Neovim's plugins and `lazy-lock.json` | by hand |
 | `~/.local/state/wallpaper/` | the wallpaper choice (`state.json`, `current`), the lock screen's background (`lock.jpg`, `lock.json`) | `hyprdori-wallpaper` |
 | `~/.local/state/hyprdori/` | the weekly check's (or the update window's Check for updates') count of waiting updates (`updates-waiting`, gone once they're installed; the Control Center's update button shows it), done migrations (`migrations/`), Single window's flag, System information's size (`sysinfo.fit`), each theme's chosen background (`theme-backgrounds.json`) | `hyprdori-update`, `hyprdori-migrate`, `hyprdori-single-window`, `hyprdori-sysinfo`, `hyprdori-theme-set` |
@@ -746,7 +749,7 @@ rebuilt as needed.
 | `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
 | `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
 | `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |
-| `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `btop-without-nvidia.conf`, `hyprdori-mode` (the mode: Work or Game; Default has none) | the commands above; gone at logout |
+| `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `btop-without-nvidia.conf`, `hyprdori-mode` (Game mode's flag; Default has none) | the commands above; gone at logout |
 | `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |
 | `/var/lib/hyprdori/` | for the login screen, which can't read your home: `theme.conf`, `cursor.conf`, `wallpaper`, `monitors.conf`, once `sddm/install.sh` has made it | `hyprdori-theme-set`, `hyprdori-wallpaper`, `hyprdori-monitors` |
 | `/etc/hyprdori/` | `boot-theme` (what the boot splash and menu were built from), `install.log` (what `install.sh` changed and added, for `uninstall.sh`), `limine-entries.conf` (other systems' boot menu entries) | `hyprdori-theme-boot`, `install.sh`, by hand |

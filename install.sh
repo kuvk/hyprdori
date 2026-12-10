@@ -155,6 +155,9 @@ dry_report() {
     [[ -f /etc/pacman.d/mirrorlist.bak ]] && echo "Ranked before; left as they are" || echo "Would be ranked with reflector"
     step "Links"
     echo "Would link: ${packages[*]}"
+    for own in hyprdori-default.lua hyprdori-game.lua; do
+        [[ -e $HOME/.config/hypr/user/$own ]] || echo "Would make ~/.config/hypr/user/$own (from user-templates/, all commented out)"
+    done
     while IFS= read -r -d '' rel; do names+=("$rel"); done < <(in_the_way)
     if ((${#names[@]})); then
         echo "${#names[@]} file(s) in the way would move to ~/.hyprdori-backup:"
@@ -462,6 +465,12 @@ done < <(in_the_way)
 mkdir -p "$HOME/.local/share/systemd/user" "$HOME/.local/share/applications" "$HOME/.config/herdr" "$HOME/.local/lib"
 stow -d "$hyprdori" -t "$HOME" --restow "${packages[@]}"
 echo "Linked: ${packages[*]}"
+# This machine's own Hyprland settings for each mode, every one commented out (hyprland.lua
+# loads the current mode's). Existing ones are left as they are
+for own in hyprdori-default.lua hyprdori-game.lua; do
+    [[ -e $HOME/.config/hypr/user/$own ]] ||
+        install -Dm644 "$hyprdori/hypr/.config/hypr/user-templates/$own" "$HOME/.config/hypr/user/$own"
+done
 # A fresh install has nothing to migrate: hyprdori-update runs only migrations added later
 "$hyprdori/local/.local/bin/hyprdori-migrate" --mark-done
 

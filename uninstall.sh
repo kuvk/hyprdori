@@ -383,8 +383,11 @@ PY
     # Hyprdori's backgrounds: each theme's own and live wallpapers' converted copies, made again by
     # a new install (the folders in backgrounds.json are the user's, never touched)
     run rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/hyprdori"
-    if ask "Delete Hyprdori's settings and state too: the Settings choices, the wallpaper choice, ~/.config/hyprdori and ~/.local/state/hyprdori (with the install logs)? Kept, a new install starts with them" n; then
-        run rm -rf "$HOME/.config/hyprdori" "$HOME/.local/state/hyprdori" "$HOME/.local/state/quickshell" "$HOME/.local/state/wallpaper"
+    # The machine's own Hyprland settings (~/.config/hypr/user) are in the clone when
+    # ~/.config/hypr was a link to it, which went with the links above
+    if ask "Delete Hyprdori's settings and state too: the Settings choices, the wallpaper choice, the machine's own Hyprland settings (~/.config/hypr/user), ~/.config/hyprdori and ~/.local/state/hyprdori (with the install logs)? Kept, a new install starts with them" n; then
+        run rm -rf "$HOME/.config/hyprdori" "$HOME/.local/state/hyprdori" "$HOME/.local/state/quickshell" "$HOME/.local/state/wallpaper" \
+            "$HOME/.config/hypr/user" "$hyprdori/hypr/.config/hypr/user"
     fi
 
     # --- Packages ---------------------------------------------------------------------------------

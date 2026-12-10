@@ -9,7 +9,7 @@ RowLayout {
 
     property string label
     property string hint: ""
-    // Only used in Default: dimmed and locked in Work and Game
+    // Only used in Default: dimmed and locked in Game mode
     property bool normalOnly: false
     default property alias control: holder.data
 
@@ -30,7 +30,7 @@ RowLayout {
         StyledText {
             Layout.fillWidth: true
             visible: text !== ""
-            text: root.enabled ? root.hint : "Not used in Work and Game modes"
+            text: root.enabled ? root.hint : "Not used in Game mode"
             color: Theme.dimText
             font.pixelSize: Theme.captionSize
         }

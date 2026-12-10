@@ -12,7 +12,6 @@ from pathlib import Path
 HOME = Path.home()
 PROFILES_FILE = HOME / ".config/hypr/monitors.json"
 GENERATED_FILE = HOME / ".config/hypr/configs/generated/monitors.lua"
-GAMEMODE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hyprdori-mode"
 GREETER_LAYOUT = Path("/var/lib/hyprdori/monitors.conf")  # only after sddm/install.sh
 LOG_FILE = HOME / ".cache/hypr-monitors.log"
 LOCK_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hypr-monitors.lock"
@@ -20,7 +19,6 @@ LAST_RUN_FILE = LOCK_FILE.with_name("hypr-monitors.last")
 LAST_RUN_WINDOW = 10.0  # s; the same monitors again this soon need nothing done
 # Hyprland's rule for monitors no profile names: preferred mode, automatic position and scale
 FALLBACK_RULE = 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto", supports_hdr = -1 })'
-GAMEMODE_SCRIPT = HOME / ".local/bin/hyprdori-mode"
 THEME_SET = HOME / ".local/bin/hyprdori-theme-set"
 
 INTERNAL_PREFIXES = ("eDP", "LVDS", "DSI")

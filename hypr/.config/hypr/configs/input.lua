@@ -1,12 +1,13 @@
 -- Input and Cursor configuration
 hl.config({
   input = {
-    kb_layout = "us,hr",
+    -- Plain US. A user's own layouts and options (Caps Lock as Ctrl, Alt and Super swapped,
+    -- ...) go in user/hyprdori-default.lua and hyprdori-game.lua; ALT + Space switches layout
+    -- (bindings.lua)
+    kb_layout = "us",
     kb_variant = "",
     kb_model = "",
-    kb_options = "ctrl:nocaps,altwin:swap_alt_win,grp:alt_space_toggle",
-    -- kb_options = "ctrl:nocaps,grp:win_space_toggle",
-		-- swap alt and super - altwin:swap_lalt_lwin
+    kb_options = "",
     kb_rules = "",
     numlock_by_default = true,
     follow_mouse = 1,
@@ -41,11 +42,3 @@ hl.gesture({
   action = "workspace",
 })
 
--- Asus ROG Keris config
-for _, name in ipairs({ "asustek-rog-keris-wireless-aimpoint", "rog-keris-w-mouse" }) do
-  hl.device({
-    name = name,
-    sensitivity = -0.8,
-    accel_profile = "adaptive",
-  })
-end

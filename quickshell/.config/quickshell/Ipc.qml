@@ -84,7 +84,7 @@ Scope {
             Theme.reload();
         }
 
-        // "default", "work" or "game", from hyprdori-mode
+        // "default" or "game", from hyprdori-mode
         function mode(name: string): void {
             Theme.gamemode = name !== "default";
             System.setMode(name);

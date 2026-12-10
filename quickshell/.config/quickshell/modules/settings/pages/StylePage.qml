@@ -300,7 +300,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Inner gaps in Work and Game"
+            label: "Inner gaps in Game mode"
 
             Stepper {
                 text: `${Config.gameGapsIn} px`
@@ -308,7 +308,7 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Outer gaps in Work and Game"
+            label: "Outer gaps in Game mode"
 
             Stepper {
                 text: `${Config.gameGapsOut} px`

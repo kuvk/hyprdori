@@ -20,7 +20,7 @@ There are five sources of style and one program that turns most of them into eve
  Displays (text size) ───┘
  (hyprdori-monitors)
 
- Mode (Work, Game) / corner radius ──► square or rounded corners (hyprdori-theme-set --shape, Quickshell, Hyprland)
+ Game mode / corner radius ──► square or rounded corners (hyprdori-theme-set --shape, Quickshell, Hyprland)
 
  Logos (theme/logo/dori-logo, dori-text) ──► hyprdori-logo-render ──► wallpaper, boot splash, boot menu
                               └─► fastfetch (kitty, System Information window)
@@ -45,7 +45,7 @@ install starts with; **Reset to defaults** goes back to it.
 |---|---|---|
 | Style > System (the shell and Hyprland) | accent per theme; Background (the theme's, or your choice from the wallpaper picker); corner radius (8); border width; cursor and size; icon theme; blur; animations; window buttons; Monospace only ("Applied to shell and Hyprland": the monospace font in the shell, Hyprland and the login screen) | `hyprdori-theme-set` (accent, cursor, icons, window buttons; `--fonts` for Monospace only); the shell and `services/Hypr.qml` (radius, border, blur, animations) |
 | Style > Shell | bar opacity; shell opacity (dropdowns, launchers, Settings, Displays, Keybindings); notification timeout | the shell |
-| Style > Hyprland | active and inactive window opacity; gaps, in Default and in Work and Game | `services/Hypr.qml` live, `hyprdori-theme-set --hypr` for the next start |
+| Style > Hyprland | active and inactive window opacity; gaps, in Default and in Game mode | `services/Hypr.qml` live, `hyprdori-theme-set --hypr` for the next start |
 | Style > Lock screen ("Applies to login screen") | background (the theme's or your image); avatar; password field and power button opacity; preview (the field's corners are the corner radius) | the lock screen live; `--login` for SDDM; the boot splash at the next `hyprdori-theme-boot` |
 | Fonts | the monospace font (the terminals', Mono variants included); the display font; hinting; antialiasing | `hyprdori-theme-set --fonts` |
 | Bar > General | floating or full width, margin, clock, weather location and unit, tray icon style and apps in their own colors, the player's visualizer and its bars | the shell |
@@ -58,7 +58,7 @@ opacity; `rules.lua` overrides Hyprland's window opacity for them (`org.quickshe
 browsers to full (`opacity = "1.0 override 1.0 override"`). Hyprland's opacity applies to every
 other window.
 
-**Hyprland's look from Settings** (Default only; those rows are dimmed in Work and Game): gaps,
+**Hyprland's look from Settings** (Default only; those rows are dimmed in Game mode): gaps,
 corner radius, active and inactive window opacity (fullscreen stays 1), blur and animations; the
 border width in every mode. Each option under Style > System reaches both the shell and Hyprland.
 `services/Hypr.qml` applies them at once, and `hyprdori-theme-set --hypr` writes them to
@@ -123,16 +123,15 @@ its own in `~/.config/hypr/monitors.json`. It drives:
 
 **Two triggers:**
 
-- **Mode:** SUPER+G for Work, SUPER+CTRL+G for Game, or the bar.
+- **Game mode:** SUPER+G, or the bar.
 - **Corner radius 0** in Settings.
 
 **What changes:**
 
-- **Hyprland** (`hyprdori-mode`): rounding, blur, shadows and animations go off, every window goes
-  opaque (active and inactive opacity 1), borders become opaque in the accents, live wallpapers
-  pause. Leaving re-runs `decoration.lua`, then the shell sets the corners and blur from Settings. A
-  config reload in Work or Game runs `hyprdori-mode restyle`, as the reload brings Default's look
-  back.
+- **Hyprland** (`hyprdori-mode`): rounding, blur and animations go off and every window goes opaque
+  (active and inactive opacity 1): `configs/game.lua`, which `hyprland.lua` loads while the mode is
+  on, so a config reload keeps it. Live wallpapers pause. Leaving reloads the config, then the shell
+  sets the corners and blur from Settings.
 - **Quickshell:** `Theme.gamemode` makes surfaces opaque, corners square and animations instant.
   Notification countdown bars span the full width when corners are square, and sit between the
   rounded corners otherwise.
@@ -316,7 +315,7 @@ running as you.
 | Fonts | shell, kitty, GTK (gsettings) | Qt apps when reopened; login screen at logout | |
 | Text size | shell, kitty, GTK font size | Qt apps and apps that cache fonts, when reopened | |
 | Cursor, icons | Hyprland, GTK | Qt apps, XWayland apps when reopened; login screen at logout | |
-| Corner radius / Work and Game | shell, Hyprland, tmux, yazi, starship, btop, LazyGit, Neovim's status line | Neovim's windows when next opened; its command line, search and completion menu after a restart | |
+| Corner radius / Game mode | shell, Hyprland, tmux, yazi, starship, btop, LazyGit, Neovim's status line | Neovim's windows when next opened; its command line, search and completion menu after a restart | |
 | Lock screen settings (Style) | lock screen (also one that's up) | login screen at logout | |
 | Wallpaper | desktop (the lock and login screens show the theme's background or their own image, not the wallpaper) | | |
 | Logo file | | fastfetch next run | wallpaper, Plymouth, Limine |
@@ -352,7 +351,7 @@ Every shell window answers the same keys (`services/Nav.qml`): Up / Down / Left 
 J / H / L to the previous or next control, Tab and Shift+Tab, Enter or Space to use it, Esc to
 close. Steppers and sliders take Left / Right (Ctrl+H / L) to change their value. The focused
 control has a 2 px accent outline on its own edge, with the shell's corners (square with sharp
-corners and in Work and Game; a switch's pill shape for switches) (`components/FocusRing.qml`);
+corners and in Game mode; a switch's pill shape for switches) (`components/FocusRing.qml`);
 around it (`outset`) where an icon or text reaches the edge (icon buttons, section titles); a
 focused slider shows an accent fill instead of an outline, so its rounded ends stay visible. Every
 shared control is focusable (`activeFocusOnTab`) and handles Enter / Space itself; close buttons
