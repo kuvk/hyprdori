@@ -40,7 +40,7 @@ while (($#)); do
         --preview-progress) mode=preview-progress; preview=${2:?--preview-progress needs a file}; shift ;;
         --preview-farewell) mode=preview-farewell; preview=${2:?--preview-farewell needs a file}; shift ;;
         --radius)
-            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "--radius takes pixels, e.g. 0 or 8" >&2; exit 1; }
+            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "--radius takes pixels, e.g. 0 or 6" >&2; exit 1; }
             radius=$2
             shift
             ;;
@@ -61,7 +61,7 @@ fi
 
 # The current theme's colors, or Catppuccin's before hyprdori-theme-set has run
 background="#1e1e2e" foreground="#cdd6f4" subtext="#a2a8c2" accent="#89b4fa" magenta="#cba6f7"
-red="#f38ba8" yellow="#fab387" field="#272738" field_radius=8
+red="#f38ba8" yellow="#fab387" field="#272738" field_radius=6
 colors="$home/.config/theme/current/colors.sh"
 if [[ -r $colors ]]; then
     # shellcheck source=/dev/null

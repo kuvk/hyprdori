@@ -91,7 +91,7 @@ while (($#)); do
         --window) action=window ;;
         --in-window) action=in-window ;;
         --radius)
-            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "hyprdori-theme-boot: --radius takes pixels, e.g. 0 or 8" >&2; exit 2; }
+            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "hyprdori-theme-boot: --radius takes pixels, e.g. 0 or 6" >&2; exit 2; }
             splash=(--radius "$2")
             shift
             ;;
