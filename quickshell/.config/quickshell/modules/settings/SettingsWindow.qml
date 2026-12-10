@@ -19,7 +19,8 @@ FloatingWindow {
         { id: "fonts", label: "Fonts", icon: Icons.font },
         { id: "bar", label: "Bar", icon: Icons.sliders },
         { id: "displays", label: "Displays", icon: Icons.display },
-        { id: "sleep", label: "Screen & Sleep", icon: Icons.bed }
+        { id: "sleep", label: "Screen & Sleep", icon: Icons.bed },
+        { id: "recording", label: "Recording", icon: Icons.video }
     ]
     // the page shown, chosen in the sidebar or by Panels.openSettings
     readonly property string section: Panels.settingsPage
@@ -295,6 +296,11 @@ FloatingWindow {
                             SleepPage {
                                 settings: root
                                 visible: root.section === "sleep"
+                            }
+
+                            RecordingPage {
+                                settings: root
+                                visible: root.section === "recording"
                             }
                         }
                     }

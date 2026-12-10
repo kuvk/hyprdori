@@ -189,6 +189,21 @@ PanelWindow {
             shown: barWindow.shows("tray")
         }
 
+        // A screen recording runs: a red dot. Click: stop it
+        BarButton {
+            sidePadding: barWindow.iconPadding
+            visible: System.recording && barWindow.shows("recording")
+            tooltip: "Stop Recording"
+            onClicked: System.stopRecording()
+
+            Icon {
+                font.pixelSize: Theme.barIconSize
+                width: barWindow.iconSlot
+                text: Icons.recording
+                color: Theme.red
+            }
+        }
+
         BarButton {
             sidePadding: barWindow.iconPadding
             visible: barWindow.shows("stayAwake")

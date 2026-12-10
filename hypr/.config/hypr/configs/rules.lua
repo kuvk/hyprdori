@@ -6,6 +6,13 @@ hl.layer_rule({
   ignore_alpha = 0.2,
 })
 
+-- The picker (slurp, hyprdori-pick) and the frozen frame under it (hyprpicker): never blurred, so
+-- what's under the picker's dimming stays clear
+hl.layer_rule({
+  match = { namespace = "^(selection|hyprpicker)$" },
+  blur = false,
+})
+
 -- No layer is animated by Hyprland: the shell animates its own (dropdowns, tooltips, the Control
 -- Center, the app menu, theme transitions), and the rest appear at once
 hl.layer_rule({
@@ -124,6 +131,9 @@ hl.window_rule({
 
 -- System monitor (hyprdori-sysmon): btop in kitty, one at a time
 fit_rule({ name = "sysmon", match = { class = "^hyprdori-sysmon$" }, fit = { 0.6, 0.65 } })
+
+-- satty, drawing on a screenshot (the screenshot notification's Edit)
+fit_rule({ name = "satty", match = { class = "^com\\.gabm\\.satty$" }, fit = { 0.8, 0.8 } })
 
 -- File chooser and other portal windows (they open without a parent window)
 hl.window_rule({

@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Records the screen: a monitor, a window or a region, picked as for a screenshot
+# (hyprdori-pick), to ~/Videos/Recordings. gpu-screen-recorder encodes on the GPU the monitor is
+# connected to, so the CPU is left alone; where it can't start (it isn't installed, or doesn't
+# know the GPU), wf-recorder records instead, encoding on the CPU. The frame rate and sound are
+# Settings > Recording's: the desktop's, the microphone's, both mixed into one track, or none. While
+# it records, the bar shows a red dot (a click stops it), and idle doesn't lock or sleep; when it
+# stops, a notification shows a frame of it, its length and size, and offers Open.
+#
+#   hyprdori-record output      the monitor clicked (SUPER+PRINT)
+#   hyprdori-record window      the window clicked, as the rectangle it has now: what moves into
+#                               it is recorded, the window moved away isn't (SUPER+CTRL+PRINT)
+#   hyprdori-record region      a dragged region, or the window or monitor clicked
+#                               (SUPER+SHIFT+PRINT)
+#   hyprdori-record stop        stop; any of the three above does too while recording
+#   hyprdori-record status      prints "recording" or "idle" (exit 0 or 1), for the shell
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help | "") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+run=${XDG_RUNTIME_DIR:-/tmp}
+pidfile=$run/hyprdori-record.pid
+stopped=$run/hyprdori-record.stopped
+log=$run/hyprdori-record.log
+previews=$run/hyprdori-record
+
+# The recorder's pid while it runs (its name checked, as the pid may have been reused)
+recorder() {
+    local pid comm
+    pid=$(cat "$pidfile" 2>/dev/null) || return 1
+    [[ $pid =~ ^[0-9]+$ ]] || return 1
+    comm=$(cat "/proc/$pid/comm" 2>/dev/null)
+    [[ $comm == gpu-screen-reco* || $comm == wf-recorder ]] || return 1
+    echo "$pid"
+}
+
+# SIGINT: the recorder finishes the file and exits. The mark keeps a recording stopped before
+# its file began from being taken for a recorder that couldn't start.
+stop() {
+    local pid
+    pid=$(recorder) && touch "$stopped" && kill -INT "$pid"
+}
+
+case $1 in
+    status) recorder >/dev/null && { echo recording; exit 0; } || { echo idle; exit 1; } ;;
+    stop) stop; exit 0 ;;
+    output | window | region) ;;
+    *)
+        echo "usage: hyprdori-record output|window|region|stop|status" >&2
+        exit 1
+        ;;
+esac
+
+# One at a time: the key again stops the recording, and a press while picking does nothing
+recorder >/dev/null && { stop; exit 0; }
+exec 9>"$run/hyprdori-record.lock"
+flock -n 9 || exit 0
+
+# What to record: a monitor by its name; a region as X Y W H, by name too when it is a whole
+# monitor (a region picked by clicking the bar), so it's recorded at the monitor's full resolution
+monitor="" x="" y="" w="" h=""
+if [[ $1 == output ]]; then
+    monitor=$("$HOME/.local/bin/hyprdori-pick" output "%o") || exit 0
+else
+    geometry=$("$HOME/.local/bin/hyprdori-pick" "$1" "%x %y %w %h") || exit 0
+    read -r x y w h <<<"$geometry"
+    monitor=$(hyprctl -j monitors | jq -r --argjson g "[$x,$y,$w,$h]" '.[]
+        | select((.mirrorOf // "none") == "none")
+        | (if ((.transform // 0) % 2) == 1 then [.height, .width] else [.width, .height] end) as $size
+        | select([.x, .y, ($size[0] / .scale | floor), ($size[1] / .scale | floor)] == $g) | .name' | head -1)
+fi
+[[ -n $monitor$w ]] || exit 0
+
+# Settings > Recording: the shell's defaults, then what it saved (the newest file last, should
+# there be more than one)
+mapfile -t saved < <(ls -1tr "$HOME"/.local/state/quickshell/by-shell/*/settings.json 2>/dev/null)
+read -r fps desktop microphone < <(jq -r -s 'add
+    | "\(.recordFps // 30) \(.recordDesktopAudio // false) \(.recordMicrophone // false)"' \
+    "$HOME/.config/quickshell/config/defaults.json" "${saved[@]}" 2>/dev/null)
+[[ ${fps:-} =~ ^[0-9]+$ ]] || fps=30
+
+dir=$HOME/Videos/Recordings
+file=$dir/$(date +%Y-%m-%d-%H%M%S)_hyprdori.mp4
+mkdir -p "$dir" "$previews"
+
+# gpu-screen-recorder: a constant frame rate and AAC sound, which video editors and players expect
+sound=()
+[[ $desktop == true ]] && sound+=(default_output)
+[[ $microphone == true ]] && sound+=(default_input)
+gsr=(-w "${monitor:-${w}x${h}+${x}+${y}}" -f "$fps" -fm cfr -c mp4 -o "$file")
+((${#sound[@]})) && gsr+=(-a "$(IFS='|'; echo "${sound[*]}")" -ac aac)
+
+# wf-recorder: every frame captured (-D), as it reads the stop signal only when one arrives
+wf=(-D -r "$fps" -c libx264 -f "$file")
+if [[ -n $monitor ]]; then wf+=(-o "$monitor"); else wf+=(-g "$x,$y ${w}x$h"); fi
+
+# wf-recorder records one sound device: both go through a sink made for the recording, whose
+# modules are unloaded after (their ids in hyprdori-record.mixer)
+wf_sound() {
+    local sink="" source="" module
+    [[ $desktop == true ]] && sink=$(pactl get-default-sink 2>/dev/null)
+    [[ $microphone == true ]] && source=$(pactl get-default-source 2>/dev/null)
+    if [[ -n $sink && -n $source ]] &&
+        module=$(pactl load-module module-null-sink sink_name=hyprdori_record sink_properties=device.description=hyprdori-record); then
+        echo "$module" >"$run/hyprdori-record.mixer"
+        pactl load-module module-loopback source="$sink.monitor" sink=hyprdori_record latency_msec=20 >>"$run/hyprdori-record.mixer"
+        pactl load-module module-loopback source="$source" sink=hyprdori_record latency_msec=20 >>"$run/hyprdori-record.mixer"
+        echo hyprdori_record.monitor
+    elif [[ -n $sink ]]; then
+        echo "$sink.monitor"
+    elif [[ -n $source ]]; then
+        echo "$source"
+    fi
+}
+
+# Runs PROGRAM ARGS under logind's idle lock until it exits; sh writes its own pid, then
+# becomes the recorder
+launch() {
+    systemd-inhibit --what=idle --who=Hyprdori --why="Recording the screen" \
+        sh -c 'echo $$ >"$0"; exec "$@"' "$pidfile" "$@" >>"$log" 2>&1
+}
+
+# Runs on past this command: the shell's dot goes away and the notification comes once the
+# recorder exits, however it was stopped. The lock is let go (9>&-), so a second key press
+# reaches the recorder's check above.
+(
+    rm -f "$stopped"
+    echo "recording ${monitor:-${w}x${h}+${x}+${y}} at $fps fps" >"$log"
+    command -v gpu-screen-recorder >/dev/null && launch gpu-screen-recorder "${gsr[@]}"
+    if [[ ! -s $file && ! -e $stopped ]] && command -v wf-recorder >/dev/null; then
+        echo "-- wf-recorder" >>"$log"
+        device=$(wf_sound)
+        [[ -n $device ]] && wf+=(--audio="$device" -C aac -R 48000)
+        launch wf-recorder "${wf[@]}"
+        # the sink last, after the loopbacks into it
+        tac "$run/hyprdori-record.mixer" 2>/dev/null | xargs -r -n1 pactl unload-module
+        rm -f "$run/hyprdori-record.mixer"
+    fi
+    rm -f "$pidfile" "$stopped"
+    qs ipc call record state off >/dev/null 2>&1
+    if [[ -s $file ]]; then
+        "$HOME/.local/bin/hyprdori-osd" video "Recording stopped"
+        # a frame from the start, its length and size
+        preview=$previews/$(basename "${file%.*}").png
+        ffmpeg -y -v error -ss 0.2 -i "$file" -frames:v 1 -vf "scale='min(320,iw)':-2" "$preview"
+        seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$file" | cut -d. -f1)
+        seconds=${seconds:-0}
+        length=$(printf '%d:%02d' $((seconds / 60)) $((seconds % 60)))
+        size=$(numfmt --to=si --suffix=B "$(stat -c %s "$file")")
+        image=()
+        [[ -s $preview ]] && image=(-h "string:image-path:$preview")
+        action=$("$HOME/.local/bin/hyprdori-notify" record "Recording saved" \
+            "Duration: $length"$'\n'"Size: $size" "${image[@]}" -A open=Open)
+        [[ $action == open ]] && xdg-open "$file"
+    else
+        rm -f "$file"
+        "$HOME/.local/bin/hyprdori-notify" record "Recording failed" \
+            "$(grep -i -E 'error' "$log" | tail -1)" -u critical
+    fi
+    # previews of earlier days' recordings: notifications that old are gone
+    find "$previews" -name '*.png' -mtime +0 -delete
+) >/dev/null 2>&1 9>&- &
+disown
+
+qs ipc call record state on >/dev/null 2>&1
+"$HOME/.local/bin/hyprdori-osd" video "Recording"

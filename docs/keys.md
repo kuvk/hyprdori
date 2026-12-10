@@ -10,6 +10,10 @@ Lock as Ctrl, Alt and Super swapped) go in `~/.config/hypr/user/hyprdori-default
 mode (`SUPER+G`) in `hyprdori-game.lua`, which is loaded in its place. `ALT+Space` switches layout.
 `SUPER+/` lists every binding.
 
+`PRINT` takes a screenshot of a monitor, `CTRL+PRINT` of a window and `SHIFT+PRINT` of a region
+(dragged, or a click on a window, or on the bar for its monitor); `SUPER` with the same keys records
+the screen instead, and pressing it again stops the recording.
+
 ## Terminal
 
 - **Panes:** `Ctrl+H/J/K/L` moves across tmux panes and Neovim splits. The tmux prefix is `Ctrl+S`.

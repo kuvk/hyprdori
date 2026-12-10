@@ -370,9 +370,12 @@ level reaches it; keys step from one point to the next.
 
 ## Screenshots
 
-`PRINT`, `CTRL+PRINT` and `SHIFT+PRINT` run hyprshot with `-z`: the screen freezes first, so
+`PRINT`, `CTRL+PRINT` and `SHIFT+PRINT` run `hyprdori-screenshot`: the screen freezes first, so
 whatever the shell has open (dropdowns, launchers, the Control Center) is in the picture even though
-the picker takes the keyboard and closes it.
+the picker takes the keyboard and closes it. The picker (`hyprdori-pick`, also for screen
+recordings) dims the screen in the color of the power menu's and wallpaper picker's backdrop
+(`darker_background`), lighter (60%) and never blurred, so what's under it can be told apart; its
+outline is the accent and the selection stays clear.
 
 ## Bar icons
 

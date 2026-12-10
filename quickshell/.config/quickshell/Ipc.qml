@@ -77,6 +77,15 @@ Scope {
         }
     }
 
+    // hyprdori-record, when a recording starts ("on") and when it ends ("off")
+    IpcHandler {
+        target: "record"
+
+        function state(on: string): void {
+            System.recording = on === "on";
+        }
+    }
+
     IpcHandler {
         target: "theme"
 
@@ -163,7 +172,7 @@ Scope {
             Panels.toggleSettings();
         }
 
-        // a page by its sidebar id: style, fonts, bar, displays, sleep
+        // a page by its sidebar id: style, fonts, bar, displays, sleep, recording
         function open(page: string): void {
             Panels.openSettings(page);
         }

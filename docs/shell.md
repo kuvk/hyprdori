@@ -38,9 +38,10 @@ name.
 | On-screen display (bars one width; states as wide as the widest state name, at the current text size), centered 10% above the bottom of the focused monitor, gone after 1.5 s (grey while off: muted, a light at 0): a bar for volume, screen brightness and the keyboard light (with a mark at each of its levels); the state for mute, microphone mute and the power mode; a line from a script (`hyprdori-osd`: the mode, Single window, live wallpapers paused, logging out). Each stays quiet while a panel with its own control for it is open | `modules/osd/OsdPopup.qml` + `services/Osd.qml` (`kinds`: what each one shows; PipeWire for sound, sysfs for brightness, the keyboard light and the power mode (platform_profile, so plugging in or out shows too), else power-profiles-daemon) | the keys, or anything else that changes them |
 | Night light | `hyprdori-nightlight` + `services/System.qml` | the Control Center tile, or `SUPER+CTRL+N`; temperature and schedule in Settings |
 | Stay awake | `services/System.qml` | the coffee icon: no idle lock or sleep; the same while media plays |
+| Screen recording: a red dot in the bar while one runs (`hyprdori-record`) | `services/System.qml` (`recording`, set over IPC) | click the dot to stop |
 | Mode: **Default** and **Game** (no blur, animations or rounding, own gaps, live wallpapers paused, the bar full width, Stay Awake, then the machine's own `hyprdori-game.lua` in place of `hyprdori-default.lua`) | `hyprdori-mode` + `services/System.qml` | `SUPER+G`, the bar icon or Control Center's Mode tile: Game on or off. The rocket (`Icons.rocket`) in the bar (dimmed in Default, magenta in Game), the tile (accent in Game) and the on-screen display |
 | Displays | `modules/displays/DisplaysDropdown.qml` (a dropdown) and Settings > Displays, both `DisplaysEditor.qml` | the monitor icon, or `SUPER+CTRL+M` |
-| Notification popups, with actions and inline replies; web apps show their own name and icon | `modules/notifications/NotificationPopups.qml` | |
+| Notification popups, with actions and inline replies; web apps show their own name and icon; a notification's own image (the `image-path` hint) in place of the app's icon; a line break in the text is one | `modules/notifications/NotificationPopups.qml` | |
 | Clipboard history in RAM (a reboot wipes it): text and images, type to filter | `modules/launcher/Clipboard.qml` | `SUPER+SHIFT+V` |
 | Control Center: a header like the dropdowns' (its name and the notification count on the left, time and date on the right), toggles, sliders, media (with visualizer), notifications grouped by app, session buttons | `modules/controlcenter/ControlCenter.qml` | `SUPER+N`, or the sliders icon (right-click toggles DND) |
 | Search launcher (just the field; apps appear as you type) | `modules/launcher/Launcher.qml` | `SUPER+Space` |
@@ -108,6 +109,8 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
 - **Displays:** the display settings, as in the bar's Displays dropdown (`DisplaysEditor`).
 - **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
   second pair for battery); Night light (temperature and schedule).
+- **Recording:** Video (the frame rate, 24, 30 or 60, 30 to start with); Sound (the desktop's and
+  the microphone's, both off to start with). Read by `hyprdori-record` when a recording starts.
 
 The ones for Default are dimmed in Game mode. A section starts with its heading in capitals; while a
 page doesn't fit the window its sections become dropdowns with dividers between them (the first
@@ -163,11 +166,13 @@ paused) shows on the on-screen display instead and leaves no notification.
 | Spotify | `hyprdori-spicetify` | Spotify follows the theme now, or couldn't be styled |
 | Lock screen | `hyprdori-sleep-lock` | the machine slept before the lock was up |
 | System Information | `hyprdori-sysinfo` | fastfetch isn't installed |
+| Screenshot | `hyprdori-screenshot` | a screenshot was saved and copied, shown as its image; **Edit** opens it in satty |
+| Screen recording | `hyprdori-record` | a recording was saved (a frame from it as its image; Duration and Size on rows of their own; **Open** plays it), or failed |
 | Session | `hyprdori-session` | logging out, a reboot or a shutdown was cancelled: apps still open, named |
 | Hyprland | `hyprland.lua` | `~/.config/hypr/user/hyprdori-default.lua` or `hyprdori-game.lua` has a mistake and wasn't loaded |
 | Hyprdori | `hyprdori-osd` | an on-screen message, when the shell isn't running |
 
-Screenshots (`hyprshot`) send their own notification. Neovim and yazi show theirs inside the app.
+Neovim and yazi show their notifications inside the app.
 
 A popup goes after the timeout set in Settings, and none show during do not disturb; a critical one
 (`-u critical`) stays until closed, outlined in red, and shows through do not disturb. A website can
@@ -397,13 +402,14 @@ in `hypr/configs/bindings.lua`.
 | `power toggle` | the power menu | keys |
 | `displays toggle` | the Displays dropdown on the focused monitor's bar | `SUPER+CTRL+M` |
 | `wallpaper toggle` / `static` / `live` | the wallpaper picker, on its last tab or a given one | `SUPER+W` |
-| `settings toggle` / `open PAGE` | Settings, or Settings on a page: `style`, `fonts`, `bar`, `displays`, `sleep` | keys; by hand |
+| `settings toggle` / `open PAGE` | Settings, or Settings on a page: `style`, `fonts`, `bar`, `displays`, `sleep`, `recording` | keys; by hand |
 | `keybinds toggle` | the Keybindings window | `SUPER+/` |
 | `sysinfo toggle` | System information | keys |
 | `panels close` | every open panel | keys |
 | `osd message ICON TEXT MS` | a line on the on-screen display: an icon by its name in `config/Icons.qml`, for MS ms (0: 1.5 s) | `hyprdori-osd` |
 | `theme reload` | read `~/.config/theme/current/quickshell.json` again | `hyprdori-theme-set` |
 | `theme mode default\|game` | the mode's look in the shell | `hyprdori-mode` |
+| `record state on\|off` | a screen recording started or ended: the bar's red dot | `hyprdori-record` |
 | `lock lock` / `isLocked` / `status` / `focus` | lock; whether locked; `{requested, secure}` as JSON; every screen takes the keys again (only while locked) | `` SUPER+` ``, `hyprdori-lid-close`, `hyprdori-sleep-lock`; `focus` from `hyprdori-sleep-monitor` after a wake |
 | `idle status` | what the idle timer is doing and what holds it off | by hand |
 

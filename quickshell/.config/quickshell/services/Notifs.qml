@@ -71,7 +71,9 @@ Singleton {
     // Center. Add a script here by its name in hyprdori-notify.
     readonly property var appGlyphs: ({
             "Theme": Icons.palette,
-            "Wallpapers": Icons.image
+            "Wallpapers": Icons.image,
+            "Screenshot": Icons.camera,
+            "Screen recording": Icons.video
         })
 
     function bodyOf(n: Notification): string {

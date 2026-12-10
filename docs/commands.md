@@ -369,6 +369,8 @@ smaller key hint as the body), and the button clicked is printed.
 | `sysinfo` | System Information | `hyprdori-sysinfo` |
 | `osd` | Hyprdori | `hyprdori-osd`, without the shell running |
 | `hyprland` | Hyprland | `hyprland.lua`, when `~/.config/hypr/user/hyprdori-default.lua` or `hyprdori-game.lua` has a mistake |
+| `screenshot` | Screenshot | `hyprdori-screenshot`: saved and copied, with an Edit button (satty) |
+| `record` | Screen recording | `hyprdori-record`: saved (a frame, its length and size, an Open button), or failed |
 
 ### `hyprdori-nightlight`
 
@@ -383,6 +385,56 @@ from `services/System.qml`), `apply` (again at a new temperature, from Settings)
 The next keyboard layout on every keyboard (`hyprctl switchxkblayout ... next`), of the machine's
 own (`~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`; plain US has one). Called
 by `ALT+Space` (`bindings.lua`) and the shell (the bar's layout button, `services/Hypr.qml`).
+
+### `hyprdori-pick`
+
+Picks `output` (a monitor), `window` (one on any monitor's shown workspace) or `region` (dragged; a
+click without dragging picks the window under it, or the whole monitor on the bar or a gap, the
+windows and monitors outlined while it waits) and prints it, by default in grim's format
+(`%x,%y %wx%h`), or in the format given (`%x`, `%y`, `%w`, `%h` in Hyprland's layout pixels; `%o`,
+the monitor's name, with `output`). Escape prints nothing and exits 1. The picker is slurp in the
+theme's colors (`~/.config/theme/current/colors.sh`): the screen dimmed in `darker_background` at
+60%, the outline in the accent, the selection clear; `rules.lua` keeps its layer (`selection`)
+unblurred. Called by `hyprdori-screenshot` and `hyprdori-record`.
+
+### `hyprdori-screenshot`
+
+A screenshot: `output` (the monitor clicked, `PRINT`), `window` (the window clicked, `CTRL+PRINT`)
+or `region` (a dragged region, `SHIFT+PRINT`), picked with `hyprdori-pick`; Escape cancels. The
+screen freezes first (`hyprpicker -r -z`), so whatever the shell has open (dropdowns, launchers, the
+Control Center) is in the picture even though the picker takes the keyboard and closes it. grim
+saves `~/Pictures/Screenshots/DATE_hyprdori.png`, wl-copy puts it on the clipboard, and a
+notification (sender `screenshot`) offers **Edit**, which opens it in satty (floated and centered at
+80% of the screen by `rules.lua`): draw arrows, boxes and text, crop or blur parts, then save it
+over the file or copy it, which closes it. One at a time
+(`$XDG_RUNTIME_DIR/hyprdori-screenshot.lock`).
+
+### `hyprdori-record`
+
+Records the screen: `output` (the monitor clicked, `SUPER+PRINT`), `window` (the window clicked,
+`SUPER+CTRL+PRINT`) or `region` (dragged, or the window or monitor clicked, `SUPER+SHIFT+PRINT`),
+picked with `hyprdori-pick`; any of them again, `stop` or a click on the bar's red dot stops it. A
+window is recorded as the rectangle it has when picked: what moves into it is recorded, the window
+moved away isn't. A region that is a whole monitor is recorded as that monitor.
+
+gpu-screen-recorder encodes on the GPU the monitor is connected to (on a hybrid laptop the
+integrated one for its own screen), H.264 at a constant frame rate, into
+`~/Videos/Recordings/DATE_hyprdori.mp4`. Where it can't start (not installed, or a GPU it doesn't
+know) and no stop came first, wf-recorder records instead, on the CPU; it takes one sound device, so
+desktop and microphone together go through a sink made for the recording (`pactl`), unloaded after.
+Settings > Recording: the frame rate (30 to start with), the sound (the desktop's, the microphone's,
+both mixed into one AAC track, or none, the default).
+
+While it records it holds logind's idle lock (`systemd-inhibit --what=idle`), so idle doesn't lock
+or sleep, and tells the shell (`qs ipc call record state on|off`) for the bar's dot; `status` prints
+`recording` or `idle` (the shell asks once when it starts). When the recorder exits, a notification
+(sender `record`) shows a frame from its start (as its image) and its duration and size on rows of
+their own, and offers **Open**; or it says what failed.
+
+Files: `$XDG_RUNTIME_DIR/hyprdori-record.pid` (the recorder, while it runs), `.stopped` (a stop
+came), `.mixer` (wf-recorder's sink), `.log` (the recorders' output, for the failure message),
+`.lock`, and `hyprdori-record/` (the notifications' frames, removed the next day). The log's first
+line is what it was asked to record.
 
 ### `hyprdori-single-window`
 
@@ -749,7 +801,7 @@ rebuilt as needed.
 | `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
 | `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
 | `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |
-| `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `btop-without-nvidia.conf`, `hyprdori-mode` (Game mode's flag; Default has none) | the commands above; gone at logout |
+| `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `hyprdori-screenshot.lock`, `hyprdori-record.pid`, `.stopped`, `.mixer`, `.log`, `.lock` and `hyprdori-record/`, `btop-without-nvidia.conf`, `hyprdori-mode` (Game mode's flag; Default has none) | the commands above; gone at logout |
 | `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |
 | `/var/lib/hyprdori/` | for the login screen, which can't read your home: `theme.conf`, `cursor.conf`, `wallpaper`, `monitors.conf`, once `sddm/install.sh` has made it | `hyprdori-theme-set`, `hyprdori-wallpaper`, `hyprdori-monitors` |
 | `/etc/hyprdori/` | `boot-theme` (what the boot splash and menu were built from), `install.log` (what `install.sh` changed and added, for `uninstall.sh`), `limine-entries.conf` (other systems' boot menu entries) | `hyprdori-theme-boot`, `install.sh`, by hand |

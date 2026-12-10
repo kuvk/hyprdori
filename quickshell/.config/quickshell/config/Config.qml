@@ -98,6 +98,12 @@ Singleton {
     // kelvin, read by hyprdori-nightlight
     property alias nightlightTemperature: adapter.nightlightTemperature
 
+    // Recording, read by hyprdori-record when a recording starts: frames a second; the sound
+    // besides the screen (both mixed into one track)
+    property alias recordFps: adapter.recordFps
+    property alias recordDesktopAudio: adapter.recordDesktopAudio
+    property alias recordMicrophone: adapter.recordMicrophone
+
     // In the bar's order, left to right
     readonly property var barModules: [
         { id: "launcher", label: "App launcher" },
@@ -108,6 +114,7 @@ Singleton {
         { id: "weather", label: "Weather" },
         { id: "media", label: "Media player" },
         { id: "tray", label: "System tray" },
+        { id: "recording", label: "Screen recording" },
         { id: "stayAwake", label: "Stay Awake" },
         { id: "workGame", label: "Mode" },
         { id: "audio", label: "Volume" },
@@ -267,6 +274,11 @@ Singleton {
             property string nightlightStart: "20:00"
             property string nightlightEnd: "07:00"
             property int nightlightTemperature: 4500
+
+            // Recording
+            property int recordFps: 30
+            property bool recordDesktopAudio: false
+            property bool recordMicrophone: false
         }
     }
 }

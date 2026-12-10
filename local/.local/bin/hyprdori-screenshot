@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# A screenshot of a monitor, a window or a region, saved to ~/Pictures/Screenshots and copied to
+# the clipboard. The screen freezes first (hyprpicker), so whatever the shell has open is in it;
+# the picker is hyprdori-pick's. The notification's Edit opens it in satty to draw on, crop or
+# blur parts, then save or copy it.
+#
+#   hyprdori-screenshot output   the monitor clicked (PRINT)
+#   hyprdori-screenshot window   the window clicked (CTRL+PRINT)
+#   hyprdori-screenshot region   a dragged region, or the window or monitor clicked (SHIFT+PRINT)
+#
+# Escape cancels.
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help | "") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+mode=$1
+case $mode in output | window | region) ;; *)
+    echo "usage: hyprdori-screenshot output|window|region" >&2
+    exit 1
+    ;;
+esac
+
+# The windows' corners (Settings > Style) for satty's boxes, or 6 before hyprdori-theme-set has run
+field_radius=6
+# shellcheck source=/dev/null
+[[ -r $HOME/.config/theme/current/colors.sh ]] && . "$HOME/.config/theme/current/colors.sh"
+
+# One at a time: a second key press while picking would freeze the frozen screen
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/hyprdori-screenshot.lock"
+flock -n 9 || exit 0
+
+hyprpicker -r -z &
+freeze=$!
+trap 'kill "$freeze" 2>/dev/null' EXIT
+# the frozen frame is up before the picker opens over it
+sleep 0.2
+
+geometry=$("$HOME/.local/bin/hyprdori-pick" "$mode")
+[[ -n $geometry ]] || exit 0
+
+dir=$HOME/Pictures/Screenshots
+file=$dir/$(date +%Y-%m-%d-%H%M%S)_hyprdori.png
+mkdir -p "$dir"
+grim -g "$geometry" "$file" || exit 1
+kill "$freeze" 2>/dev/null
+# wl-copy stays to serve the clipboard: without the lock
+wl-copy --type image/png <"$file" 9>&-
+
+# The notification waits for a click on Edit until it closes; the key press is done by then, and
+# the lock is let go (9>&-) so the next screenshot doesn't wait for it
+(
+    action=$("$HOME/.local/bin/hyprdori-notify" screenshot "Screenshot saved" "${file/#$HOME/\~}, and copied to the clipboard" \
+        -h "string:image-path:$file" -A edit=Edit)
+    # satty closes once the edit is saved or copied
+    [[ $action == edit ]] && satty --filename "$file" --output-filename "$file" --copy-command wl-copy \
+        --early-exit all --corner-radius "$field_radius"
+) >/dev/null 2>&1 9>&- &
+disown

@@ -30,10 +30,12 @@ Item {
 
     readonly property bool critical: Notifs.isCritical(notification)
     readonly property int timeout: popup ? Notifs.timeoutFor(notification) : 0
+    // the notification's own image (a screenshot's, a recording's frame) in place of the app's
+    readonly property bool ownImage: (notification.image ?? "") !== ""
     readonly property string imageSource: {
         const img = notification.image;
         if (img)
-            return img;
+            return img.startsWith("/") ? "file://" + img : img;
         const icon = Notifs.appIconOf(notification);
         if (!icon)
             return "";
@@ -131,7 +133,7 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
-                    visible: text !== ""
+                    visible: text !== "" && !root.ownImage
                     text: Notifs.appGlyphs[root.appName] ?? ""
                     color: Theme.accent
                     font.pixelSize: Math.round(26 * Theme.textScale)
@@ -141,7 +143,9 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitSize: 40
                     source: root.imageSource
-                    visible: root.imageSource !== "" && !Notifs.appGlyphs[root.appName]
+                    // a screenshot is decoded off the UI thread, so the popup doesn't wait for it
+                    asynchronous: root.ownImage
+                    visible: root.imageSource !== "" && (root.ownImage || !Notifs.appGlyphs[root.appName])
                 }
 
                 ColumnLayout {
@@ -185,7 +189,8 @@ Item {
                     StyledText {
                         Layout.fillWidth: true
                         visible: text !== ""
-                        text: root.body
+                        // a line break in plain text is one, as the notification spec has it
+                        text: root.body.replace(/\n/g, "<br>")
                         textFormat: Text.StyledText
                         color: Theme.subtext
                         // one size below the title; a hint from the shell's scripts (keys, an

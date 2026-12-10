@@ -22,6 +22,8 @@ Singleton {
     readonly property string modeLabel: gamemode ? "Game" : "Default"
     // Stay Awake was switched on by Game mode, so leaving it switches it off
     property bool awakeForGamemode: false
+    // A screen recording runs (hyprdori-record reports it over IPC): the bar's red dot
+    property bool recording: false
     // Something is playing: idle is held off too
     readonly property bool mediaPlaying: Media.players.some(p => p.isPlaying)
 
@@ -158,6 +160,10 @@ Singleton {
         delayedRefresh.restart();
     }
 
+    function stopRecording(): void {
+        Quickshell.execDetached([scripts + "hyprdori-record", "stop"]);
+    }
+
     // Game mode on or off; the script reports back through `qs ipc call theme mode`
     function toggleMode(): void {
         Quickshell.execDetached([scripts + "hyprdori-mode", "game"]);
@@ -214,12 +220,14 @@ Singleton {
     Process {
         id: statusProc
 
-        command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null && echo nightlight; f=${XDG_RUNTIME_DIR:-/tmp}/hyprdori-mode; test -e \"$f\" && echo \"mode:$(cat \"$f\")\"; true"]
+        command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null && echo nightlight; f=${XDG_RUNTIME_DIR:-/tmp}/hyprdori-mode; test -e \"$f\" && echo \"mode:$(cat \"$f\")\"; \"$HOME/.local/bin/hyprdori-record\" status; true"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.nightlight = text.includes("nightlight");
                 const found = text.match(/mode:(\w*)/);
                 root.mode = found ? "game" : "default";
+                // a recording that started before the shell did
+                root.recording = /^recording$/m.test(text);
             }
         }
     }

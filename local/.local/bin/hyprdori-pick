@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Picks a monitor, a window or a region on screen and prints it. The picker (slurp) dims the
+# screen in the theme's darkest background, the backdrop of the power menu and the wallpaper
+# picker, lighter (60%) so what's under it can still be told apart, outlines in the accent and
+# leaves the selection clear; rules.lua keeps it unblurred. For hyprdori-screenshot and
+# hyprdori-record. Escape prints nothing and exits 1.
+#
+#   hyprdori-pick output [FORMAT]   a monitor
+#   hyprdori-pick window [FORMAT]   a window on any monitor's shown workspace
+#   hyprdori-pick region [FORMAT]   a dragged region; a click without dragging picks the window
+#                                   under it, or the monitor (on the bar or a gap)
+#
+# FORMAT: what is printed, with %x,%y (the top left corner) and %w,%h (the size) in Hyprland's
+# layout pixels: "%x,%y %wx%h" (the default, grim's -g), "%wx%h+%x+%y" (gpu-screen-recorder's);
+# with output, %o is the monitor's name.
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help | "") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+mode=$1 format=${2:-%x,%y %wx%h}
+
+# The theme's colors, or Catppuccin's before hyprdori-theme-set has run
+darker_background="#101019" accent="#89b4fa"
+# shellcheck source=/dev/null
+[[ -r $HOME/.config/theme/current/colors.sh ]] && . "$HOME/.config/theme/current/colors.sh"
+picker=(-b "${darker_background#\#}99" -c "${accent#\#}" -s 00000000 -B 00000000 -w 2)
+
+# Every monitor laid out on its own (a mirroring one shows another's), as "X,Y WxH" in layout
+# pixels: its size over its scale, turned for a rotated one
+monitors() {
+    hyprctl -j monitors | jq -r '.[] | select((.mirrorOf // "none") == "none")
+        | (if ((.transform // 0) % 2) == 1 then [.height, .width] else [.width, .height] end) as $size
+        | "\(.x),\(.y) \($size[0] / .scale | floor)x\($size[1] / .scale | floor)"'
+}
+
+# The windows on every monitor's shown workspace; windows stacked at one place once, as slurp's
+# Tab would stall on the copies
+windows() {
+    local workspaces
+    workspaces=$(hyprctl -j monitors | jq -c '[.[] | select((.mirrorOf // "none") == "none") | .activeWorkspace.id]')
+    hyprctl -j clients | jq -r --argjson ws "$workspaces" '
+        [.[] | select(.mapped and (.hidden | not) and ([.workspace.id] | inside($ws)))
+        | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"] | unique[]'
+}
+
+# The smallest of the boxes on stdin with the point X Y inside, as slurp highlights it
+box_at() {
+    local x=$1 y=$2 box best="" area best_area=0
+    while read -r box; do
+        [[ $box =~ ^(-?[0-9]+),(-?[0-9]+)\ ([0-9]+)x([0-9]+)$ ]] || continue
+        ((x >= BASH_REMATCH[1] && x < BASH_REMATCH[1] + BASH_REMATCH[3])) || continue
+        ((y >= BASH_REMATCH[2] && y < BASH_REMATCH[2] + BASH_REMATCH[4])) || continue
+        area=$((BASH_REMATCH[3] * BASH_REMATCH[4]))
+        if [[ -z $best ]] || ((area < best_area)); then
+            best=$box best_area=$area
+        fi
+    done
+    [[ -n $best ]] && echo "$best"
+}
+
+case $mode in
+    output) exec slurp -o -r "${picker[@]}" -f "$format" ;;
+    window) picked=$(windows | slurp -r "${picker[@]}") ;;
+    region)
+        # the windows and monitors are highlighted while dragging, and a click picks one
+        boxes=$(windows; monitors)
+        picked=$(slurp -d "${picker[@]}" <<<"$boxes")
+        if [[ $picked =~ ^(-?[0-9]+),(-?[0-9]+)\ ([0-9]+)x([0-9]+)$ ]] && ((BASH_REMATCH[3] * BASH_REMATCH[4] < 20)); then
+            picked=$(box_at "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" <<<"$boxes") || picked=""
+        fi
+        ;;
+    *)
+        echo "usage: hyprdori-pick output|window|region [FORMAT]" >&2
+        exit 1
+        ;;
+esac
+
+[[ ${picked:-} =~ ^(-?[0-9]+),(-?[0-9]+)\ ([0-9]+)x([0-9]+)$ ]] || exit 1
+out=${format//%x/${BASH_REMATCH[1]}}
+out=${out//%y/${BASH_REMATCH[2]}}
+out=${out//%w/${BASH_REMATCH[3]}}
+echo "${out//%h/${BASH_REMATCH[4]}}"
