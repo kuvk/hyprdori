@@ -32,6 +32,12 @@ for file in local/.local/bin/hyprdori-update uninstall.sh; do
         fail "not_stowed differs between install.sh and $file"
 done
 
+# The folders made real before stowing, so the files others save in them stay out of the repo:
+# the same list in install.sh and hyprdori-update
+real_list() { grep -o 'real_dirs=([^)]*)' "$1"; }
+[[ -n $(real_list install.sh) && $(real_list install.sh) == "$(real_list local/.local/bin/hyprdori-update)" ]] ||
+    fail "real_dirs differs between install.sh and hyprdori-update"
+
 # The install log's folder and name: boot.sh starts it when it installs git, install.sh otherwise
 log_lines() { grep -E '^\s*(local )?(logs|HYPRDORI_INSTALL_LOG)=' "$1" | sed -E 's/^\s*(local )?//'; }
 [[ -n $(log_lines install.sh) && $(log_lines install.sh) == "$(log_lines boot.sh)" ]] ||

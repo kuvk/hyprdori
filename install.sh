@@ -457,12 +457,15 @@ while IFS= read -r -d '' rel; do
     moved=$((moved + 1))
 done < <(in_the_way)
 ((moved)) && note "Moved $moved file(s) that were in the way to $backup" && record home-backup "$backup"
-# Folders apps write into themselves made real first, so stow links the files in them rather
-# than the whole folder into the repo: systemd keeps its timers' state next to the user units,
+# Folders others write into made real first, so stow links the files in them rather than the
+# whole folder into the repo, where whatever is saved there would land: ~/.local/bin holds the
+# user's own commands beside Hyprdori's, systemd keeps its timers' state next to the user units,
 # hyprdori-webapp writes web apps' entries, herdr its sessions, plugins and logs, and
 # ~/.local/lib is where pip and others put their own (Hyprdori's is lib/hyprdori, the commands'
-# shared parts). On a fresh install they don't exist yet; existing ones are left as they are
-mkdir -p "$HOME/.local/share/systemd/user" "$HOME/.local/share/applications" "$HOME/.config/herdr" "$HOME/.local/lib"
+# shared parts). On a fresh install they don't exist yet; existing ones are left as they are.
+# hyprdori-update's Links step has the same list (hyprdori-check compares them)
+real_dirs=(.config/herdr .local/bin .local/lib .local/share/applications .local/share/systemd/user)
+for dir in "${real_dirs[@]}"; do mkdir -p "$HOME/$dir"; done
 stow -d "$hyprdori" -t "$HOME" --restow "${packages[@]}"
 echo "Linked: ${packages[*]}"
 # This machine's own Hyprland settings for each mode, every one commented out (hyprland.lua

@@ -292,9 +292,9 @@ for dir in "$hyprdori"/*/; do
     name=$(basename "$dir")
     [[ " ${not_stowed[*]} " == *" $name "* ]] || stowed+=("$name")
 done
-# folders others write into stay real ones (as install.sh makes them): systemd's, and
-# ~/.local/lib, where only lib/hyprdori is Hyprdori's
-mkdir -p "$HOME/.local/share/systemd/user" "$HOME/.local/lib"
+# folders others write into stay real ones, as install.sh makes them (the same list)
+real_dirs=(.config/herdr .local/bin .local/lib .local/share/applications .local/share/systemd/user)
+for dir in "${real_dirs[@]}"; do mkdir -p "$HOME/$dir"; done
 if out=$(stow -v -d "$hyprdori" -t "$HOME" --restow "${stowed[@]}" 2>&1); then
     # re-made links say "(reverts previous action)": only the others are new or gone
     changes=$(printf '%s\n' "$out" | awk '

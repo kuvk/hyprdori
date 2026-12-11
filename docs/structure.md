@@ -44,9 +44,9 @@ cliamp are skipped until their folders exist. `bat`, `btop`, `cava`, `lazygit`, 
 `quickshell` and `theme` belong together: Hyprland starts the shell and calls the commands, the
 shell calls the commands, and the commands render the theme the others read.
 
-Folders apps write into themselves (`~/.local/share/applications`, `~/.local/share/systemd/user`,
-`~/.config/herdr`, `~/.local/lib`) are made before stowing, so stow links the files in them and the
-apps' own files stay out of the repo.
+Folders others write into (`~/.local/bin`, `~/.local/lib`, `~/.local/share/applications`,
+`~/.local/share/systemd/user`, `~/.config/herdr`) are made before stowing, so stow links the files
+in them and the commands and files of your own or of other apps stay out of the repo.
 
 ## Where to change what
 

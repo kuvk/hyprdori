@@ -62,6 +62,9 @@ log out, reboot or restart SDDM.
 - `not_stowed` (the folders that aren't linked into the home folder): `install.sh`,
   `hyprdori-update`'s Links step and `uninstall.sh`; `hyprdori-check` compares them. The sandbox in
   `.agents/verification.md` has a copy too.
+- `real_dirs` (the folders made real before stowing, so others' files saved there stay out of the
+  repo): `install.sh` and `hyprdori-update`'s Links step; `hyprdori-check` compares them. The
+  sandbox in `.agents/verification.md` makes the same folders.
 - The mkinitcpio preset: `install.sh`, `hyprdori-kernel-preset` and `hyprdori-archinstall`.
   `hyprdori-check` compares them.
 - The install log's folder and name: `install.sh` and `boot.sh` (which starts it when it installs

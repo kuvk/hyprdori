@@ -50,7 +50,7 @@ the time it was made.
 
 The sandbox has its own writable `/tmp`: without one Python's `tempfile` falls back to the working
 directory, and the backgrounds are drawn only where that happens to be writable. Its `not_stowed`
-list and the folders it makes real before stowing are `install.sh`'s (the `mkdir -p` line before
+list and the folders it makes real before stowing are `install.sh`'s (`real_dirs`, made just before
 `stow`): a change there goes here too.
 
 Save as `$scratch/theme-sandbox.sh`:
@@ -71,7 +71,7 @@ for dir in "$out"/repo/*/; do
     [[ " ${not_stowed[*]} " == *" $name "* ]] || packages+=("$name")
 done
 # the folders install.sh makes real before stowing
-mkdir -p "$out"/home/{.local/share/systemd/user,.local/share/applications,.config/herdr,.local/lib}
+mkdir -p "$out"/home/{.config/herdr,.local/bin,.local/lib,.local/share/applications,.local/share/systemd/user}
 stow -d "$out/repo" -t "$out/home" "${packages[@]}"
 # everything newer than this was written by hyprdori-theme-set
 touch "$out/marker"

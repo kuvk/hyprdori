@@ -156,11 +156,12 @@ It runs these steps, in order:
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
    is stowed into your home folder; files in the way move to `~/.hyprdori-backup/<date>/`. Folders
-   apps write into (`~/.local/share/applications`, `~/.local/share/systemd/user`, `~/.config/herdr`,
-   `~/.local/lib`) are made first, so stow links the files in them and the apps' own files stay out
-   of the repo. `~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`, the machine's
-   own Hyprland settings in Default and in Game mode, are made from `~/.config/hypr/user-templates/`
-   with every setting commented out, unless they exist. Every migration so far counts as done
+   others write into (`~/.local/bin`, `~/.local/lib`, `~/.local/share/applications`,
+   `~/.local/share/systemd/user`, `~/.config/herdr`) are made first, so stow links the files in them
+   and the commands and files of your own or of other apps stay out of the repo.
+   `~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`, the machine's own Hyprland
+   settings in Default and in Game mode, are made from `~/.config/hypr/user-templates/` with every
+   setting commented out, unless they exist. Every migration so far counts as done
    (`hyprdori-migrate --mark-done`).
 6. **Packages:** paru (built from the AUR if missing), then `[core]`, the chosen boot parts'
    sections and the chosen and detected ones (`[nvidia]`, `[intel]`, `[amd]`, `[hybrid]`, `[guest]`
