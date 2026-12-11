@@ -1,0 +1,7 @@
+# The NumberPad driver runs as the logged-in user (hyprdori-asus-numberpad.service): the seat's user
+# gets the touchpad's own devices (the touchpad, and its keyboard part with the NumLock LED), its
+# hidraw node (the backlight) and /dev/uinput (the driver's own keyboard), and no group is needed.
+# Before 73-seat-late.rules, which turns uaccess into the user's access
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="ASCF1400:00 2808:0242 *", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="0018:2808:0242.*", TAG+="uaccess"
+SUBSYSTEM=="misc", KERNEL=="uinput", OPTIONS+="static_node=uinput", TAG+="uaccess"

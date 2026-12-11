@@ -1,0 +1,29 @@
+A touch at the same height or column as the previous touch in its slot arrives without that
+position (the kernel sends only what changed), so a hold in the top-right corner or a key tap
+could be missed. Fill it in from the slot's last position, which libevdev keeps.
+
+--- a/numberpad.py
++++ b/numberpad.py
+@@ -3005,6 +3005,22 @@
+                e.matches(EV_KEY.BTN_TOOL_QUADTAP) or \
+                e.matches(EV_KEY.BTN_TOOL_QUINTTAP):
+ 
++                # The kernel sends a new finger's position only where it differs from the slot's
++                # last one, so a touch at the same height (or column) as the previous touch in
++                # this slot arrives without it. By now the frame's position events are read, so
++                # what is still missing is the slot's last position, which libevdev keeps.
++                if e.value == 1:
++                    for values, init_values, code in (
++                        (abs_mt_slot_x_values, abs_mt_slot_x_init_values, EV_ABS.ABS_MT_POSITION_X),
++                        (abs_mt_slot_y_values, abs_mt_slot_y_init_values, EV_ABS.ABS_MT_POSITION_Y)):
++                        if values[abs_mt_slot_value] == -1:
++                            last = d_t.slots[abs_mt_slot_value][code]
++                            if last is not None:
++                                values[abs_mt_slot_value] = last
++                                init_values[abs_mt_slot_value] = last
++                    current_slot_x = abs_mt_slot_x_values[abs_mt_slot_value]
++                    current_slot_y = abs_mt_slot_y_values[abs_mt_slot_value]
++
+                 log.debug('finger down at x %d y %d value %d', abs_mt_slot_x_values[abs_mt_slot_value], (
+                     abs_mt_slot_y_values[abs_mt_slot_value]), e.value)
+ 

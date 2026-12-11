@@ -1,0 +1,24 @@
+# The NumberPad driver in the Hyprland session (hyprdori-numberpad enables it). Its settings and the
+# state it keeps (on or off, brightness) are ~/.config/hyprdori/numberpad/numberpad_dev, Hyprdori's
+# copied there the first time
+[Unit]
+Description=ASUS NumberPad driver (the number keys on the touchpad)
+Documentation=https://github.com/asus-linux-drivers/asus-numberpad-driver
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The settings copied on first start. The driver saves on/off there and turns the pad back on at
+# start, but the pad came up unlit while the driver took it as on, so the first hold after login
+# only turned it off: it always starts off.
+ExecStartPre=/bin/sh -c 'mkdir -p "$0" && { [ -e "$0/numberpad_dev" ] || cp /usr/share/hyprdori-asus-numberpad/numberpad_dev "$0/"; } && sed -i "s/^enabled = .*/enabled = 0/" "$0/numberpad_dev"' %E/hyprdori/numberpad
+# The layout fits the touchpad hyprdori-hw numberpad finds; the driver needs the session's type
+ExecStart=/usr/bin/python3 /usr/share/hyprdori-asus-numberpad/numberpad.py hyprdori_g615lr %E/hyprdori/numberpad/
+Environment=XDG_SESSION_TYPE=wayland
+# The driver logs every key typed on the pad at INFO; warnings and errors only.
+Environment=LOG=WARNING
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

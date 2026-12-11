@@ -100,21 +100,22 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    the login screen it replaced is turned on again (otherwise SDDM stays, in its own look).
 4. **System files:** logind's lock delay, the browsers' color policy, `/var/lib/hyprdori`,
    `/etc/hyprdori`; it asks whether to keep the snapshots.
-5. **Home folder:** the update check's timer, the theme files rendered outside the repo (while
-   they're still what the theme made), Firefox's and Thunderbird's theme links and `user.js` block
-   (`hyprdori-mozilla-theme --remove`), the links; the files moved out of their way go back, the
-   login shell goes back; `~/.local/share/hyprdori` goes (each theme's background and live
-   wallpapers' converted copies: a new install makes them again; the folders in `backgrounds.json`
-   are yours and never touched); it asks whether to delete Hyprdori's settings and state (the
-   Settings choices, the wallpaper choice, the machine's own Hyprland settings in
+5. **Home folder:** the update check's timer, the NumberPad's service, the theme files rendered
+   outside the repo (while they're still what the theme made), Firefox's and Thunderbird's theme
+   links and `user.js` block (`hyprdori-mozilla-theme --remove`), the links; the files moved out of
+   their way go back, the login shell goes back; `~/.local/share/hyprdori` goes (each theme's
+   background and live wallpapers' converted copies: a new install makes them again; the folders in
+   `backgrounds.json` are yours and never touched); it asks whether to delete Hyprdori's settings
+   and state (the Settings choices, the wallpaper choice, the machine's own Hyprland settings in
    `~/.config/hypr/user` (in the clone when `~/.config/hypr` was a link to it),
    `~/.config/hyprdori`, `~/.local/state/hyprdori` with the install logs), kept by default for a new
    install.
-6. **Packages:** the ones `install.sh` added, still installed, go to `pacman -Rnsu`, which lists
-   them and asks (no keeps them all); `limine` only when Limine itself was removed, as it boots the
-   machine otherwise. Then the Flathub apps it added, asked. SDDM removed with them while it was the
-   login screen takes its `display-manager.service` link along: the console is the way in. Without a
-   record (installed before it existed) nothing is offered.
+6. **Packages:** the NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however
+   it was installed), pacman asking; the ones `install.sh` added, still installed, go to
+   `pacman -Rnsu`, which lists them and asks (no keeps them all); `limine` only when Limine itself
+   was removed, as it boots the machine otherwise. Then the Flathub apps it added, asked. SDDM
+   removed with them while it was the login screen takes its `display-manager.service` link along:
+   the console is the way in. Without a record (installed before it existed) nothing is offered.
 7. **The clone:** asked, kept by default.
 
 Left as they are: pacman.conf's repos and the mirrors (their `.bak` files are the originals), the
@@ -146,12 +147,13 @@ It runs these steps, in order:
 
 1. **Hardware:** the GPUs (NVIDIA, Intel, AMD, and which one boots), a laptop or desktop, an ASUS
    laptop, a virtual machine. These pick the package sections and the default answers.
-2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`), desktop PC (`[desktop]`),
-   additional apps (`[apps]` in `packages/apps.conf`), games (`[gaming]`: packages and Flathub's
-   Heroic together), virtual machines and Docker (`[vm]`), Flatpak apps (`[flatpak]`), the login
-   screen, the boot splash and the boot menu ([above](#install)), snapshots on a btrfs root
-   (`[snapshots]`), autologin with Hyprdori's login screen (yes by default with encrypted drives).
-   Then a last "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
+2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`), and with it the NumberPad's
+   driver where the touchpad has the one it's set up for (`hyprdori-hw numberpad`), desktop PC
+   (`[desktop]`), additional apps (`[apps]` in `packages/apps.conf`), games (`[gaming]`: packages
+   and Flathub's Heroic together), virtual machines and Docker (`[vm]`), Flatpak apps (`[flatpak]`),
+   the login screen, the boot splash and the boot menu ([above](#install)), snapshots on a btrfs
+   root (`[snapshots]`), autologin with Hyprdori's login screen (yes by default with encrypted
+   drives). Then a last "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
 3. **pacman.conf:** multilib, colors, parallel downloads; the g14 repo and its keys on ASUS laptops.
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
@@ -177,7 +179,8 @@ It runs these steps, in order:
    nvidia-powerd on laptops); coolercontrold on a desktop; qemu-guest-agent and spice-vdagentd in a
    VM; libvirtd and Docker's socket with VMs (and you in the `libvirt` group, its NAT network on at
    boot); your weekly update check (`hyprdori-update-check.timer`). logind gets 15 s to wait for the
-   lock before a suspend.
+   lock before a suspend. The NumberPad's driver, when chosen, is built and installed
+   (`hyprdori-numberpad install`): a package of Hyprdori's own with a user service.
 8. **Shell:** zsh as your login shell, its plugins (`hyprdori-zsh-plugins`), yazi's plugins
    (`ya pkg install` from `yazi/.config/yazi/package.toml`), herdr's navigation plugin, Neovim's
    plugins at `lazy-lock.json`'s versions (the lock file unchanged; `init.lua` checks out lazy.nvim
@@ -259,6 +262,7 @@ login screen's colors follow on their own (`/var/lib/hyprdori/theme.conf`).
 | `/etc/sddm.conf.d/hyprdori.conf`, `/etc/sddm.conf.d/autologin.conf`, `/etc/sddm.conf` (yours), `/etc/sddm.hyprdori-backup/` (settings files set aside), `/usr/share/sddm/themes/hyprdori/`, `/usr/share/sddm/hypr/`, `/usr/share/sddm/faces/<you>.face.icon` | the login screen | `sddm/install.sh`, `hyprdori-theme-boot` |
 | `/var/lib/hyprdori/` | what the login screen reads (see [commands.md](commands.md#files-outside-the-repo)) | the commands, as you |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
+| The package `hyprdori-asus-numberpad`: `/usr/share/hyprdori-asus-numberpad/`, `/usr/lib/systemd/user/hyprdori-asus-numberpad.service`, `/usr/lib/udev/rules.d/70-hyprdori-asus-numberpad.rules`, `/usr/lib/modules-load.d/hyprdori-asus-numberpad.conf`; the leftovers of upstream's own installer removed (its user service, udev rules, module files, `/usr/share/asus-numberpad-driver`, the `numberpad` group) | the ASUS NumberPad's driver | `hyprdori-numberpad` (from `install.sh` too) |
 
 The files Hyprdori keeps in your home folder, `/tmp` and `/run/user/<uid>`:
 [commands.md](commands.md#files-outside-the-repo).

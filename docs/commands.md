@@ -576,29 +576,30 @@ machine marked by `~/.config/hyprdori/plugin-updates`, which then commits `lazy-
 elsewhere `Lazy restore` and `clean`, the committed versions, the file left alone, so pulling never
 clashes on it) and Mason tools, spicetify, the links (the repo's folders stowed again, as
 `install.sh` does: files added since the install linked, removed ones unlinked; with a file in the
-way it lists it and changes nothing), then Hyprdori's new migrations (`hyprdori-migrate`); lists new
-`.pacnew` files and says when to reboot. With snapshots (snapper's `root` config, `install.sh` on a
-btrfs root) it first takes one of `/` ("Before update DATE", the newest 5 kept, cleaned up at once),
-which limine-snapper-sync puts in the boot menu. On battery it first asks whether to go on, keeps
-the machine awake while it runs (`hyprdori-awake`), and asks for the password once at the start
-(`hyprdori-sudo-hold`). Ctrl+C stops it; when a step that runs through sudo (the snapshot, the
-packages, the boot menu) didn't finish, it asks whether to go on, as Ctrl+C there reaches only
-pacman: Ctrl+C or n stops, no answer in 30 s (or `--yes`) goes on. In the window, Ctrl+C ends the
-update and leaves its output to read. Flathub's app catalogue is refreshed behind a spinner before
-the apps' update, as on a slow connection it takes a while and prints nothing. DaVinci Resolve is
-left out of the packages (`paru --ignore davinci-resolve`) and of the counts below:
-`hyprdori-davinci` installs it from the zip downloaded by hand, whatever the AUR has.
-`hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade` runs it first.
-`hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`, Flatpak;
-nothing installed) and, with any, a notification whose Update opens the update window; run every
-Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
-(`local/.local/share/systemd/user/`, enabled by `install.sh`). `hyprdori-update --window`: a
-`hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update button, the app launcher's
-**Update**) to choose: Check for updates (lists what's waiting in the repos, the AUR and Flatpak,
-with no password, keeps the count for the update button, then asks whether to update; counted as
-`--notify` counts), this, the boot menu and splash (`hyprdori-theme-boot --force`), maintenance
-(`hyprdori-maintenance`) or Spotify's theme (`hyprdori-spicetify --force`, with Spotify closed),
-then its output.
+way it lists it and changes nothing), then Hyprdori's new migrations (`hyprdori-migrate`), and the
+NumberPad's driver where it's installed (`hyprdori-numberpad install`, which builds it again only
+when the repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With
+snapshots (snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before
+update DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot
+menu. On battery it first asks whether to go on, keeps the machine awake while it runs
+(`hyprdori-awake`), and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops
+it; when a step that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it
+asks whether to go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or
+`--yes`) goes on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app
+catalogue is refreshed behind a spinner before the apps' update, as on a slow connection it takes a
+while and prints nothing. DaVinci Resolve is left out of the packages
+(`paru --ignore davinci-resolve`) and of the counts below: `hyprdori-davinci` installs it from the
+zip downloaded by hand, whatever the AUR has. `hyprdori-update [--yes]`. Run by hand;
+`hyprdori-maintenance --upgrade` runs it first. `hyprdori-update --notify`: counts the updates
+waiting (`checkupdates`, `paru -Qua`, Flatpak; nothing installed) and, with any, a notification
+whose Update opens the update window; run every Saturday at 10:00 (or the next login after) by
+`hyprdori-update-check.timer` (`local/.local/share/systemd/user/`, enabled by `install.sh`).
+`hyprdori-update --window`: a `hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update
+button, the app launcher's **Update**) to choose: Check for updates (lists what's waiting in the
+repos, the AUR and Flatpak, with no password, keeps the count for the update button, then asks
+whether to update; counted as `--notify` counts), this, the boot menu and splash
+(`hyprdori-theme-boot --force`), maintenance (`hyprdori-maintenance`) or Spotify's theme
+(`hyprdori-spicetify --force`, with Spotify closed), then its output.
 
 ### `hyprdori-kernel-preset`
 
@@ -701,6 +702,60 @@ newest `DaVinci_Resolve_VERSION_Linux.zip` in the Downloads folder (`xdg-user-di
 it's newer than the installed version; `hyprdori-davinci --archive ZIP` (`-a`) takes that zip,
 whatever version is installed (an older one too). Run by hand.
 
+### `hyprdori-numberpad`
+
+Installs or removes the driver for the NumberPad, the number keys lit up on some ASUS laptops'
+touchpads. It's asus-linux-drivers'
+[asus-numberpad-driver](https://github.com/asus-linux-drivers/asus-numberpad-driver) at a tested
+commit, built as a pacman package (`hyprdori-asus-numberpad`) by Hyprdori's own PKGBUILD,
+`packages/asus-numberpad/`, which says what goes where: the driver in
+`/usr/share/hyprdori-asus-numberpad/`, a user service in the Hyprland session
+(`hyprdori-asus-numberpad.service`, `graphical-session.target`; it logs warnings and errors only,
+since upstream's INFO level records every key typed on the pad), udev rules giving the logged-in
+user the touchpad's own devices and `/dev/uinput` (no `input`, `i2c` or `uinput` group needed), and
+`uinput` loaded at boot. Upstream's own installer isn't used: it reports the machine's UUID to
+Google Analytics without asking and installs X11 and ibus parts Hyprland doesn't need. Only on the
+touchpad it's tested on (`hyprdori-hw numberpad`: `ASCF1400 2808:0242`, a ROG Strix G16 G615LR's,
+with a layout of its own, `hyprdori_g615lr.py`: upstream's `g635` keys, with the grid and the
+top-right on/off corner measured from a photo of the lit pad. `g635`'s grid sat up to 4 mm above and
+left of the printed keys, and its corner caught only the right half of the NUMLK print; `g533`'s
+grid is further off); elsewhere it says so and does nothing.
+
+`hyprdori-numberpad install`: when the repo's version is newer than the installed one (or none is),
+its dependencies with paru (`python-periphery` is in the AUR), then the PKGBUILD folder copied to
+`~/.cache/hyprdori/hyprdori-asus-numberpad` and built there (`makepkg`, its work folders in
+`build/`, removed after), installed with `pacman -U`; upstream's installer's leftovers removed (its
+user service, udev rules, module files, `/usr/share/asus-numberpad-driver`,
+`/var/log/asus-numberpad-driver`, the `numberpad` group: both drivers would take the same touchpad);
+the rules applied at once; the service enabled, and started in a Hyprland session (from a console it
+starts with the next one). Up to date, it says so and changes nothing. One password
+(`hyprdori-sudo-hold`). `hyprdori-numberpad remove`: the service stopped, the package removed with
+its dependencies (pacman asks); the settings stay. Called by `install.sh` (asked with the ASUS
+laptop), `hyprdori-update` (where it's installed) and `uninstall.sh` (the service and the package);
+run by hand.
+
+On the touchpad: hold the top-right corner a second to turn the NumberPad on or off; while it's on,
+hold the top-left corner to step its light through 8 levels. Its settings are
+`~/.config/hyprdori/numberpad/numberpad_dev` (upstream's options, read again when the file changes),
+copied from the package's the first time; the driver also keeps its state there (on or off, the
+brightness). It always starts off: restoring "on" at start left the pad unlit while the driver took
+it as on, so the first hold after login only turned it off. Hyprdori's settings:
+
+<!-- prettier-ignore -->
+| Option | Value | Why |
+|---|---|---|
+| `sys_numlock_enables_numpad`, `numpad_disables_sys_numlock` | 0, 0 | apart from NumLock: on Hyprland a NumLock sent through the driver's keyboard doesn't change the touchpad's LED, which turned the pad straight back on (flicker); Hyprland's NumLock stays as it is |
+| `enabled_touchpad_pointer` | 0 | the whole touchpad is number keys while it's on: tap-to-click can only be turned off on GNOME, KDE or X11, so taps would click too |
+| `press_key_when_is_done_untouch`, `key_repetitions` | 0, 1 | a key goes on touch and repeats while held |
+| `multitouch` | 1 | each finger's key is let go of; with one finger tracked, a second one left the first key held down |
+| `top_left_icon_slide_func_disabled` | 1 | no calculator key from a slide out of the top-left corner (none is printed there) |
+| `top_right_icon_slide_func_activation_radius` | 9999 | no turning on or off by a slide out of the top-right corner (the radius is past the touchpad's size): with the corner widened to the printed NUMLK, a pointer movement starting there would toggle the pad |
+| `touchpad_disables_numpad` | 0 | no check every half second, while the pad is on, whether the touchpad was turned off (it asks KDE, then `gsettings`, which Hyprland doesn't use) |
+
+The package patches one driver bug (`finger-position.patch`): a touch at the same height or column
+as the previous one in its slot arrives without that position, since the kernel sends only what
+changed, so a hold in the corner or a key tap was sometimes missed.
+
 ### `hyprdori-zsh-plugins`
 
 Clones zsh's plugins (vi mode, syntax highlighting, completions, autosuggestions, history substring
@@ -717,6 +772,7 @@ several checks all must hold. Nothing is cached; a check reads a few files under
 |---|---|
 | (none) | everything found, a line each |
 | `laptop` `asus` `vm` | a laptop's case; a laptop made by ASUS; inside a virtual machine |
+| `numberpad` | an ASUS touchpad with the NumberPad `hyprdori-numberpad` is set up for (`ASCF1400 2808:0242`, a ROG Strix G16 G615LR's) |
 | `nvidia` `intel` `amd` `hybrid` | a GPU of that maker; a laptop with NVIDIA next to another GPU |
 | `battery` `on-battery` | a battery of its own (a mouse's doesn't count); running on it |
 | `btrfs` `encrypted` | the root file system is btrfs; the initramfs unlocks encrypted drives |
@@ -725,7 +781,7 @@ several checks all must hold. Nothing is cached; a check reads a few files under
 | `firmware` | the `linux-firmware-*` packages the loaded drivers draw from, and the installed ones they don't, with sizes; changes nothing |
 
 Used by `install.sh` (the package lists, the questions' defaults), `hyprdori-awake` (on battery),
-`hyprdori-autostart` (in a virtual machine).
+`hyprdori-autostart` (in a virtual machine), `hyprdori-numberpad` (its touchpad).
 
 ### `hyprdori-installed`
 
@@ -788,6 +844,7 @@ rebuilt as needed.
 | `~/.config/hypr/monitors.json` | monitor profiles, the text size | `hyprdori-monitors`, Displays |
 | `~/.config/mimeapps.list` | what opens what, the default browser among it; copied from `packages/mimeapps.list` when there is none | `install.sh`, then apps, `xdg-settings`, `hyprdori-browser set` |
 | `~/.config/hyprdori/backgrounds.json` | extra wallpaper folders | you (made empty) |
+| `~/.config/hyprdori/numberpad/numberpad_dev` | the NumberPad driver's settings and state | `hyprdori-asus-numberpad.service` (Hyprdori's copied the first time), you |
 | `~/.config/hypr/user/hyprdori-default.lua` | this machine's own Hyprland settings in Default (keyboard layouts and options, devices, bindings, rules), loaded last by `hyprland.lua`; saving it reloads Hyprland; a mistake in it is said in a notification. In the repo's folder when `~/.config/hypr` is a link to it (git ignores `user/`) | `install.sh` from `~/.config/hypr/user-templates/` (every setting commented out), then you |
 | `~/.config/hypr/user/hyprdori-game.lua` | the same for Game mode, in place of `hyprdori-default.lua`, after Game's look; undone when Game goes off | `install.sh` from `~/.config/hypr/user-templates/`, then you |
 | `~/.config/hyprdori/plugin-updates` | marks the machine whose updates update Neovim's plugins and `lazy-lock.json` | by hand |
@@ -800,6 +857,7 @@ rebuilt as needed.
 | `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |
 | `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
 | `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
+| `~/.cache/hyprdori/hyprdori-asus-numberpad/` | the NumberPad driver's PKGBUILD and files (copied from `packages/asus-numberpad/`) and the package built; its work folders (`build/`) only while it builds | `hyprdori-numberpad` |
 | `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |
 | `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `hyprdori-screenshot.lock`, `hyprdori-record.pid`, `.stopped`, `.mixer`, `.log`, `.lock` and `hyprdori-record/`, `btop-without-nvidia.conf`, `hyprdori-mode` (Game mode's flag; Default has none) | the commands above; gone at logout |
 | `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |

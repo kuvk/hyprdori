@@ -1,0 +1,54 @@
+# The driver for the NumberPad, the number keys lit up on some ASUS laptops' touchpads, as a pacman
+# package for Hyprdori: asus-linux-drivers' asus-numberpad-driver at the commit tested here, run as
+# a user service in the Hyprland session (hyprdori-asus-numberpad.service) with its own layout (hyprdori_g615lr.py: g635's
+# keys, the grid and on/off corner measured from the printed pad) and
+# Hyprdori's settings (numberpad_dev, copied to ~/.config/hyprdori/numberpad/ when there's none).
+# udev rules give the logged-in user only the touchpad's own devices and /dev/uinput, so no group is
+# needed. hyprdori-numberpad copies this folder to ~/.cache/hyprdori/hyprdori-asus-numberpad, builds
+# it and installs it. Tested only on a ROG Strix G16 G615LR (touchpad ASCF1400 2808:0242).
+#
+# Upstream's own installer isn't used: it reports the machine's UUID to Google Analytics without
+# asking, and installs X11 and ibus parts Hyprland doesn't need. A newer upstream: _commit and
+# pkgver (git describe, as the AUR's asus-numberpad-driver-*-git packages make it) changed here,
+# and finger-position.patch checked against it.
+
+pkgname=hyprdori-asus-numberpad
+_commit=8f0e328d523f30c7d3bbc92be0dbbcd522002462
+pkgver=7.3.0.r8.g8f0e328
+pkgrel=5
+pkgdesc='ASUS NumberPad driver (the number keys on the touchpad), set up for Hyprdori'
+arch=('any')
+url='https://github.com/asus-linux-drivers/asus-numberpad-driver'
+license=('GPL-2.0-only')
+# python-periphery is in the AUR: hyprdori-numberpad installs it with paru first
+depends=('python' 'python-libevdev' 'python-numpy' 'python-pyinotify' 'python-pyasyncore'
+         'python-xkbcommon' 'python-pywayland' 'python-systemd' 'python-periphery' 'i2c-tools')
+makedepends=('git')
+conflicts=('asus-numberpad-driver')
+source=("asus-numberpad-driver::git+$url.git#commit=$_commit"
+        'hyprdori-asus-numberpad.service'
+        '70-hyprdori-asus-numberpad.rules'
+        'hyprdori-asus-numberpad.conf'
+        'numberpad_dev'
+        'finger-position.patch'
+        'hyprdori_g615lr.py')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+    cd asus-numberpad-driver
+    patch -Np1 -i ../finger-position.patch
+}
+
+package() {
+    local share=$pkgdir/usr/share/$pkgname
+    cd asus-numberpad-driver
+    install -Dm644 numberpad.py "$share/numberpad.py"
+    install -Dm644 -t "$share/layouts" layouts/*.py
+    install -Dm644 LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+    cd "$srcdir"
+    install -Dm644 numberpad_dev "$share/numberpad_dev"
+    install -Dm644 hyprdori_g615lr.py "$share/layouts/hyprdori_g615lr.py"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" hyprdori-asus-numberpad.service
+    install -Dm644 -t "$pkgdir/usr/lib/udev/rules.d" 70-hyprdori-asus-numberpad.rules
+    install -Dm644 -t "$pkgdir/usr/lib/modules-load.d" hyprdori-asus-numberpad.conf
+}

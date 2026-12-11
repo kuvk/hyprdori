@@ -3,7 +3,8 @@
 # (/etc/hyprdori/install.log), and Hyprdori's own files where they're known by name. The boot
 # menu stays bootable: Limine keeps a plain menu, or goes when another boot loader is there and
 # removing it is chosen. The packages install.sh added are offered for removal, never removed
-# without asking. Left as they are: pacman.conf's repos and the mirrors (their .bak files are
+# without asking, and so is the NumberPad's driver (hyprdori-asus-numberpad, Hyprdori's own
+# package) however it was installed. Left as they are: pacman.conf's repos and the mirrors (their .bak files are
 # the originals), the general services (network, bluetooth, ...), the GPU drivers in the
 # initramfs, apps' own plugins (Neovim, zsh, yazi) and GNOME settings (fonts, cursor, icons).
 #
@@ -110,7 +111,7 @@ This removes Hyprdori from this machine:
   $($splash && echo "the boot splash (Plymouth's hook and theme), the initramfs built again" || echo "no boot splash of Hyprdori's here")
   $($login && echo "the login screen's look and settings (SDDM's own come back)" || echo "no login screen of Hyprdori's here")
   Hyprdori's system files (logind's lock delay, the browsers' color policy, /var/lib/hyprdori, /etc/hyprdori)
-  then it offers to remove $($have_record && echo "the packages install.sh added" || echo "nothing more: no record of what install.sh added")
+  then it offers to remove $($have_record && echo "the packages install.sh added" || echo "nothing more: no record of what install.sh added")$(pacman -Q hyprdori-asus-numberpad &>/dev/null && echo ", and the NumberPad's driver")
 MSG
     if $dry; then
         echo "(A dry run: nothing is changed; the questions below take their defaults without a terminal.)"
@@ -318,6 +319,9 @@ MSG
     # --- The home folder --------------------------------------------------------------------------
     step "Home folder"
     run systemctl --user disable --now hyprdori-update-check.timer
+    if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
+        run systemctl --user disable --now hyprdori-asus-numberpad.service
+    fi
     # Theme files rendered outside the repo, where they're still what the theme made
     local rendered
     while IFS= read -r rendered; do
@@ -392,6 +396,11 @@ PY
 
     # --- Packages ---------------------------------------------------------------------------------
     step "Packages"
+    # The NumberPad's driver is Hyprdori's own package, from install.sh or hyprdori-numberpad
+    if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
+        echo "The NumberPad's driver (hyprdori-asus-numberpad); pacman asks:"
+        run sudo pacman -Rns hyprdori-asus-numberpad || note "Kept the NumberPad's driver."
+    fi
     if $have_record; then
         local pkgs=() apps=() pkg
         # Limine stays where it still boots this machine (a plain menu, or its own back)

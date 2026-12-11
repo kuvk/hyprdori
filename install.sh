@@ -14,7 +14,8 @@
 #
 # Steps: pacman.conf (multilib, the g14 repo on ASUS laptops), mirrors (reflector), config links
 # (stow; files in the way go to ~/.hyprdori-backup), packages (packages/*.conf by detected
-# hardware and answers), Flatpak, services, zsh and its plugins, the theme (and the login screen,
+# hardware and answers), Flatpak, services (and the ASUS NumberPad's driver where the touchpad
+# has one), zsh and its plugins, the theme (and the login screen,
 # with autologin if chosen), snapshots on a btrfs root (snapper), then boot: the initramfs, the
 # splash, the menu and its kernel options.
 #
@@ -181,6 +182,7 @@ dry_report() {
     step "Services"
     mapfile -t names < <(services_for)
     echo "Would enable: ${names[*]}, and the weekly update check"
+    $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
     [[ $login == sddm && -n $dm && $dm != sddm ]] && echo "Would turn off $dm (SDDM takes its place)"
     step "Snapshots"
     if $snapshots; then
@@ -271,6 +273,12 @@ has_gpu 0x1002 && groups+=(amd)
 # suggests is the default
 if ask "ASUS laptop: the g14 repo, asusctl and ROG Control Center ([laptop] in packages/system.conf)?" "$($asus_laptop && echo y || echo n)"; then
     groups+=(laptop)
+fi
+# The NumberPad (number keys on the touchpad) of the one ASUS touchpad its driver is set up for
+numberpad=false
+if [[ " ${groups[*]} " == *" laptop "* ]] && "$hw" numberpad &&
+    ask "ASUS NumberPad: the driver for the number keys on the touchpad (hyprdori-numberpad)?" y; then
+    numberpad=true
 fi
 if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB ([desktop] in packages/system.conf)?" "$($laptop || $guest && echo n || echo y)"; then
     groups+=(desktop)
@@ -601,6 +609,12 @@ if systemctl --user enable --now hyprdori-update-check.timer &>/dev/null; then
     echo "Enabled the weekly update check"
 else
     note "Couldn't enable the weekly update check (systemctl --user enable --now hyprdori-update-check.timer)"
+fi
+# The NumberPad's driver: a package of Hyprdori's own, built from packages/asus-numberpad (recorded
+# with the other packages at the end)
+if $numberpad; then
+    "$hyprdori/local/.local/bin/hyprdori-numberpad" install ||
+        note "The NumberPad's driver wasn't installed; hyprdori-numberpad install tries again."
 fi
 # The lock screen gets up to 15 s, not logind's 5, to come up before a suspend
 # (hyprdori-sleep-lock). logind reads it on reload.

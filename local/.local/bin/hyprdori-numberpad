@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Installs or removes the driver for the NumberPad, the number keys lit up on some ASUS laptops'
+# touchpads. It's asus-linux-drivers' asus-numberpad-driver at a tested commit, built as a pacman
+# package (hyprdori-asus-numberpad) by Hyprdori's own PKGBUILD, packages/asus-numberpad in the repo,
+# which says what goes where: the driver, a user service in the Hyprland session, udev rules giving
+# the logged-in user the touchpad's devices (no group needed) and its settings, copied to
+# ~/.config/hyprdori/numberpad/numberpad_dev the first time. Only on the touchpad it's tested on
+# (hyprdori-hw numberpad: a ROG Strix G16 G615LR's, with a layout of its own); elsewhere it does
+# nothing.
+# Installing also removes what upstream's own installer left (its user service, udev rules, module
+# files and numberpad group): both would take the same touchpad.
+#
+# On the touchpad: hold the top-right corner a second to turn the NumberPad on or off; while it's
+# on, hold the top-left corner to step its light through 8 levels. While it's on, the touchpad is
+# all number keys (no pointer); keys repeat while held. It's separate from NumLock.
+#
+#   hyprdori-numberpad install   build and install it (only when the repo's version is newer than
+#                                the one installed), then start it
+#   hyprdori-numberpad remove    stop it and remove the package; its settings stay
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+bin=$(dirname "$(readlink -f "$0")")
+hyprdori=$(cd "$bin/../../.." && pwd)
+package=hyprdori-asus-numberpad
+unit=$package.service
+recipe=$hyprdori/packages/asus-numberpad
+dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprdori/$package
+
+fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+# Ctrl+C stops it here (paru, makepkg and pacman catch it and exit with an error)
+stopped() {
+    printf '\n\e[33m%s\e[0m\n' "Stopped (Ctrl+C)."
+    exit 130
+}
+trap stopped INT
+
+# The repo's PKGBUILD as makepkg reads it; the version it builds (pkgver-pkgrel), and the
+# installed one
+srcinfo() { (cd "$recipe" && makepkg --printsrcinfo); }
+recipe_version() { srcinfo | awk -F' = ' '$1 == "\tpkgver" { v = $2 } $1 == "\tpkgrel" { r = $2 } END { if (v && r) print v "-" r; else exit 1 }'; }
+installed_version() { pacman -Q "$package" 2>/dev/null | awk '{ print $2 }'; }
+
+# What upstream's install.sh leaves (asus-numberpad-driver's install_*.sh): files no package owns
+leftovers() {
+    local file
+    for file in "$HOME/.config/systemd/user/asus_numberpad_driver@.service" \
+        /usr/lib/udev/rules.d/99-asus-numberpad-driver-uinput.rules \
+        /usr/lib/udev/rules.d/99-asus-numberpad-driver-i2c-dev.rules \
+        /usr/lib/udev/rules.d/70-asus-numberpad-driver-hidraw.rules \
+        /etc/modules-load.d/uinput-asus-numberpad-driver.conf \
+        /etc/modules-load.d/i2c-dev-asus-numberpad-driver.conf \
+        /usr/share/asus-numberpad-driver /var/log/asus-numberpad-driver; do
+        [[ -e $file ]] && ! pacman -Qoq "$file" &>/dev/null && echo "$file"
+    done
+    return 0
+}
+
+install_it() {
+    "$bin/hyprdori-hw" numberpad ||
+        fail "No NumberPad touchpad this driver is set up for (hyprdori-hw numberpad: ASCF1400 2808:0242)."
+    local want have old=() file changed=false
+    want=$(recipe_version) || fail "Can't read $recipe/PKGBUILD"
+    have=$(installed_version)
+    mapfile -t old < <(leftovers)
+    getent group numberpad >/dev/null && old+=(group)
+    # Up to date, enabled, nothing of upstream's left: nothing to do (hyprdori-update asks each time)
+    if [[ -n $have ]] && (($(vercmp "$want" "$have") <= 0)) && ((${#old[@]} == 0)) &&
+        systemctl --user is-enabled -q "$unit" 2>/dev/null; then
+        echo "The NumberPad's driver is up to date ($have)."
+        return 0
+    fi
+    "$bin/hyprdori-sudo-hold" $$ || fail "No password, nothing installed."
+
+    if [[ -z $have ]] || (($(vercmp "$want" "$have") > 0)); then
+        echo "Building $package $want${have:+ (installed: $have)}"
+        # Its dependencies first, python-periphery from the AUR among them (makepkg can't get it)
+        local deps built
+        mapfile -t deps < <(srcinfo | awk -F' = ' '$1 == "\tdepends" || $1 == "\tmakedepends" { print $2 }')
+        paru -S --needed --asdeps --noconfirm --skipreview "${deps[@]}" ||
+            fail "Its dependencies weren't installed (paru's error is above)."
+        mkdir -p "$dir" || exit 1
+        cp -f "$recipe"/* "$dir/" || exit 1
+        rm -f "$dir/$package"-*.pkg.tar*
+        # The work folders and the package here, whatever makepkg.conf says; makepkg doesn't install
+        # it itself (it drops sudo's hold for that), pacman does
+        (cd "$dir" && BUILDDIR=$dir/build PKGDEST=$dir makepkg --force --cleanbuild --clean) ||
+            fail "$package wasn't built (makepkg's error is above)."
+        built=$(find "$dir" -maxdepth 1 -name "$package-*.pkg.tar*" ! -name '*.sig' | head -1)
+        [[ -n $built ]] || fail "makepkg left no package in $dir"
+        sudo pacman -U --noconfirm "$built" || fail "$package wasn't installed (pacman's error is above)."
+        rm -rf "$dir/build"
+        changed=true
+    fi
+
+    # Upstream's installer's leftovers: its service stopped, its files and group removed
+    if [[ -e $HOME/.config/systemd/user/asus_numberpad_driver@.service ]]; then
+        systemctl --user disable --now "asus_numberpad_driver@$USER.service" &>/dev/null
+    fi
+    for file in "${old[@]}"; do
+        if [[ $file == group ]]; then
+            sudo groupdel numberpad && echo "Removed upstream's numberpad group"
+        elif [[ $file == "$HOME"/* ]]; then
+            rm -rf "$file" && echo "Removed upstream's $file"
+        else
+            sudo rm -rf "$file" && echo "Removed upstream's $file"
+        fi
+        changed=true
+    done
+
+    # The rules and the module now, not only from the next boot: the touchpad's devices get the
+    # user's access at once
+    if $changed; then
+        sudo modprobe uinput
+        sudo udevadm control --reload
+        sudo udevadm trigger --action=change --subsystem-match=input --subsystem-match=hidraw --subsystem-match=misc
+        sudo udevadm settle
+        systemctl --user daemon-reload
+    fi
+    systemctl --user enable "$unit" &>/dev/null || fail "Couldn't enable $unit"
+    # Started now in a Hyprland session; from a console (a fresh install) with the next session
+    if systemctl --user is-active -q graphical-session.target; then
+        systemctl --user restart "$unit" || fail "$unit didn't start: journalctl --user -u $unit"
+        echo "The NumberPad driver runs: hold the touchpad's top-right corner a second to turn it on or off."
+    else
+        echo "The NumberPad driver starts with the next Hyprland session."
+    fi
+}
+
+remove_it() {
+    if [[ -z $(installed_version) ]]; then
+        echo "$package isn't installed."
+        return 0
+    fi
+    systemctl --user disable --now "$unit" &>/dev/null
+    sudo pacman -Rns "$package" || fail "$package wasn't removed."
+    echo "Removed. Its settings stay in ~/.config/hyprdori/numberpad/."
+}
+
+case ${1:-} in
+    install) install_it ;;
+    remove) remove_it ;;
+    *) echo "Usage: hyprdori-numberpad install|remove (hyprdori-numberpad -h)" >&2; exit 2 ;;
+esac

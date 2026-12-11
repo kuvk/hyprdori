@@ -2,7 +2,8 @@
 # Updates everything. With snapshots (a btrfs root, install.sh), first a snapshot of / to go back to
 # from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news first),
 # Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and Mason tools,
-# spicetify, and Hyprdori's new migrations (hyprdori-migrate). Then lists new .pacnew files and says
+# spicetify, Hyprdori's new migrations (hyprdori-migrate) and a newer NumberPad driver where one is
+# installed (hyprdori-numberpad). Then lists new .pacnew files and says
 # when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci installs it from the zip
 # downloaded by hand, whatever the AUR has.
 #
@@ -310,6 +311,13 @@ fi
 
 step "Migrations"
 "$hyprdori/local/.local/bin/hyprdori-migrate" || note "A migration failed; hyprdori-update tries it again."
+
+# The NumberPad's driver, a package of Hyprdori's own (packages/asus-numberpad): built again when
+# the repo's PKGBUILD is newer than the one installed, otherwise left as it is
+if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
+    step "NumberPad"
+    "$bin/hyprdori-numberpad" install || note "The NumberPad's driver wasn't updated; hyprdori-numberpad install tries again."
+fi
 
 # --- What's left to do by hand ----------------------------------------------------------------
 step "Done"

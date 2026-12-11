@@ -7,6 +7,8 @@
 #   hyprdori-hw CHECK...    exit 0 when every CHECK holds:
 #                             laptop      a laptop's case (the DMI chassis type)
 #                             asus        a laptop made by ASUS (its code is tested on a ROG Strix G16)
+#                             numberpad   an ASUS touchpad with a NumberPad hyprdori-numberpad
+#                                         supports (ASCF1400 2808:0242, as on a ROG Strix G16 G615LR)
 #                             vm          inside a virtual machine
 #                             nvidia intel amd   a GPU of that maker
 #                             hybrid      a laptop with an NVIDIA GPU next to another one
@@ -56,6 +58,7 @@ check() {
     case $1 in
         laptop) [[ " 8 9 10 14 31 32 " == *" $(cat /sys/class/dmi/id/chassis_type 2>/dev/null || echo 0) "* ]] ;;
         asus) check laptop && [[ $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) == ASUSTeK* ]] ;;
+        numberpad) grep -qx 'N: Name="ASCF1400:00 2808:0242 Touchpad"' /proc/bus/input/devices ;;
         vm) systemd-detect-virt --vm --quiet 2>/dev/null ;;
         nvidia) has_gpu 0x10de ;;
         intel) has_gpu 0x8086 ;;
@@ -100,7 +103,7 @@ firmware() {
 
 case ${1:-} in
     "")
-        for name in laptop asus vm hybrid battery on-battery btrfs encrypted; do
+        for name in laptop asus numberpad vm hybrid battery on-battery btrfs encrypted; do
             check "$name" && answer=yes || answer=no
             printf '%-12s %s\n' "$name" "$answer"
         done
