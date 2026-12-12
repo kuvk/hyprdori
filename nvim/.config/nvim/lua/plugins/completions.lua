@@ -71,7 +71,11 @@ return {
       -- Suggestions for : commands and / searches
       cmdline = {
         keymap = { preset = "cmdline" },
-        completion = { menu = { auto_show = true } },
+        -- As in the buffer: nothing selected or shown in the line until Tab picks the first
+        completion = {
+          menu = { auto_show = true },
+          list = { selection = { preselect = false, auto_insert = true } },
+        },
       },
     },
   },
