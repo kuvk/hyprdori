@@ -91,9 +91,11 @@ return {
       vim.lsp.config("ts_ls", {
         capabilities = capabilities,
       })
+      -- Not zsh: its ShellCheck reads zsh as bash and flags zsh's own syntax, and unquoted
+      -- variables, which zsh doesn't split. zsh -n checks zsh (none-ls.lua)
       vim.lsp.config("bashls", {
         capabilities = capabilities,
-        filetypes = { "sh", "zsh", "bash" },
+        filetypes = { "sh", "bash" },
       })
       vim.lsp.config("clangd", {
         capabilities = capabilities,
