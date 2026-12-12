@@ -211,15 +211,21 @@ dry_report() {
 }
 
 # --- Checks -------------------------------------------------------------------------------------
-((EUID != 0)) || { echo "Run this as yourself, not root: it asks for sudo when needed." >&2; exit 1; }
-[[ -f /etc/arch-release ]] || { echo "This is for Arch Linux." >&2; exit 1; }
+((EUID != 0)) || {
+    echo "Run this as yourself, not root: it asks for sudo when needed." >&2; exit 1
+}
+[[ -f /etc/arch-release ]] || {
+    echo "This is for Arch Linux." >&2; exit 1
+}
 missing=()
 while read -r pkg; do pacman -Q "$pkg" &>/dev/null || missing+=("$pkg"); done < <(list base)
 if ((${#missing[@]})); then
     echo "The Arch install is missing ${missing[*]} ([base] in packages/system.conf): sudo pacman -S ${missing[*]}, then run this again." >&2
     exit 1
 fi
-curl -fsI --max-time 10 https://archlinux.org >/dev/null || { echo "No internet connection." >&2; exit 1; }
+curl -fsI --max-time 10 https://archlinux.org >/dev/null || {
+    echo "No internet connection." >&2; exit 1
+}
 # Everything it prints goes to a log too, for after: a console has no scrollback. It runs again
 # under script, which keeps the terminal, so pacman still shows its progress (less -R reads it)
 logs=${XDG_STATE_HOME:-$HOME/.local/state}/hyprdori/logs
@@ -237,9 +243,13 @@ pkgbuilds=${pkgbuilds%.log}-pkgbuilds
 # awake while it runs (on battery it asks first), then the password once: sudo keeps it until
 # the install ends, however long the downloads take
 if ! $dry; then
-    "$hyprdori/local/.local/bin/hyprdori-awake" $$ "the install" || { echo "Nothing installed."; exit 0; }
+    "$hyprdori/local/.local/bin/hyprdori-awake" $$ "the install" || {
+        echo "Nothing installed."; exit 0
+    }
     export HYPRDORI_AWAKE_ASKED=1
-    "$hyprdori/local/.local/bin/hyprdori-sudo-hold" $$ || { echo "No password, nothing installed." >&2; exit 1; }
+    "$hyprdori/local/.local/bin/hyprdori-sudo-hold" $$ || {
+        echo "No password, nothing installed." >&2; exit 1
+    }
     sudo install -d -m 0755 /etc/hyprdori
 fi
 # What's installed before, so the record names only what this run adds
@@ -346,7 +356,10 @@ fi
 # GRUB by its menu: in /boot, or on the ESP where archinstall can put it (/boot/efi/grub)
 grub_cfg=
 for file in /boot/grub/grub.cfg /efi/grub/grub.cfg /boot/efi/grub/grub.cfg; do
-    on_esp "$file" && { grub_cfg=$file; other_loaders+=(GRUB); break; }
+    on_esp "$file" && {
+        grub_cfg=$file
+        other_loaders+=(GRUB); break
+    }
 done
 $own_limine && other_loaders+=(Limine)
 mapfile -t other_loaders < <(printf '%s\n' "${other_loaders[@]}" | sed '/^$/d' | sort -u)
@@ -400,7 +413,7 @@ $menu && parts+=(menu)
 # menu when it's Limine
 snapshots=false
 if "$hw" btrfs &&
-ask "Snapshots: before and after every update$($menu && echo ", bootable from the boot menu") ([snapshots] in packages/system.conf)?" y; then
+    ask "Snapshots: before and after every update$($menu && echo ", bootable from the boot menu") ([snapshots] in packages/system.conf)?" y; then
     snapshots=true
     groups+=(snapshots)
     parts+=(snapshots)
@@ -652,8 +665,8 @@ if $vm; then
     # VMs without a password prompt, and libvirt's NAT network up on every boot
     sudo usermod -aG libvirt "$USER"
     sudo systemctl start libvirtd
-    sudo virsh net-autostart default >/dev/null && echo "libvirt's default network starts on boot" \
-        || note "Couldn't set libvirt's default network to start on boot"
+    sudo virsh net-autostart default >/dev/null && echo "libvirt's default network starts on boot" ||
+        note "Couldn't set libvirt's default network to start on boot"
 fi
 
 step "Shell"
@@ -802,7 +815,10 @@ if [[ -f $mkinit ]] && { $splash || [[ $login == sddm ]]; }; then
     [[ -e $mkinit.bak ]] || { sudo cp "$mkinit" "$mkinit.bak" && record backup "$mkinit" "$mkinit.bak"; }
     if grep -q '^MODULES=()' "$mkinit"; then
         case $boot_gpu in
-            0x8086) modules=${boot_driver:-i915}; [[ $modules == xe ]] || modules=i915 ;;
+            0x8086)
+                modules=${boot_driver:-i915}
+                [[ $modules == xe ]] || modules=i915
+                ;;
             0x1002) modules=amdgpu ;;
             *) modules= ;;
         esac

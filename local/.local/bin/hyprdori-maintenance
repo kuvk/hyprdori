@@ -15,9 +15,9 @@ stopped() {
 }
 trap stopped INT
 
-PACCACHE_KEEP=2         # package versions kept in pacman's cache
-JOURNAL_KEEP="2weeks"   # journald: time (2weeks) or size (500M)
-LOGS_KEEP=10            # this script's own logs
+PACCACHE_KEEP=2       # package versions kept in pacman's cache
+JOURNAL_KEEP="2weeks" # journald: time (2weeks) or size (500M)
+LOGS_KEEP=10          # this script's own logs
 
 log_dir="$HOME/.local/var/log"
 mkdir -p "$log_dir"
@@ -27,12 +27,19 @@ exec > >(tee -ia "$log_file") 2>&1
 case ${1:-} in
     -u | --upgrade) upgrade=true ;;
     "") upgrade=false ;;
-    -h | --help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; exit 2 ;;
+    -h | --help)
+        sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0
+        ;;
+    *)
+        echo "Unknown option: $1" >&2; exit 2
+        ;;
 esac
 
 step() { "$HOME/.local/bin/hyprdori-present" step "$1"; }
-confirm() { read -r -p "$1 [y/N] " answer </dev/tty; [[ $answer =~ ^[yY]([eE][sS])?$ ]]; }
+confirm() {
+    read -r -p "$1 [y/N] " answer </dev/tty
+    [[ $answer =~ ^[yY]([eE][sS])?$ ]]
+}
 size() { du -sh "$@" 2>/dev/null | tail -1 | cut -f1; }
 
 echo "Maintenance started $(date)"
@@ -41,9 +48,13 @@ bin=$(dirname "$(readlink -f "$0")")
 # awake while it runs (on battery it asks first; hyprdori-update with --upgrade doesn't ask
 # again), then the password once: sudo keeps it until the cleanup ends, however long the
 # questions take
-"$bin/hyprdori-awake" $$ "the clean-up" || { echo "Nothing cleaned up."; exit 0; }
+"$bin/hyprdori-awake" $$ "the clean-up" || {
+    echo "Nothing cleaned up."; exit 0
+}
 export HYPRDORI_AWAKE_ASKED=1
-"$bin/hyprdori-sudo-hold" $$ || { echo "No password, nothing cleaned up."; exit 1; }
+"$bin/hyprdori-sudo-hold" $$ || {
+    echo "No password, nothing cleaned up."; exit 1
+}
 
 if $upgrade; then
     "$HOME/.local/bin/hyprdori-update"
@@ -96,7 +107,8 @@ step "Orphaned packages"
 mapfile -t orphans < <(pacman -Qqdt)
 if ((${#orphans[@]})); then
     echo "${#orphans[@]} installed only as dependencies, now needed by nothing:"
-    printf '%s ' "${orphans[@]}"; echo
+    printf '%s ' "${orphans[@]}"
+    echo
     if confirm "Remove them (and any this leaves orphaned)?"; then
         while mapfile -t orphans < <(pacman -Qqdt) && ((${#orphans[@]})); do
             sudo pacman -Rns --noconfirm "${orphans[@]}" || break
@@ -121,7 +133,7 @@ done
 if ((${#caches[@]})); then
     for dir in "${caches[@]}"; do printf '  %-6s %s\n' "$(size "$dir")" "${dir/#$HOME/\~}"; done
     if confirm "Clear them? (refilled when needed)"; then
-        chmod -R u+w ~/go/pkg/mod 2>/dev/null  # Go makes its module cache read-only
+        chmod -R u+w ~/go/pkg/mod 2>/dev/null # Go makes its module cache read-only
         rm -rf "${caches[@]}"
     fi
 fi

@@ -19,7 +19,10 @@
 #   hyprdori-numberpad remove    stop it and remove the package; its settings stay
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 bin=$(dirname "$(readlink -f "$0")")
@@ -29,7 +32,9 @@ unit=$package.service
 recipe=$hyprdori/packages/asus-numberpad
 dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprdori/$package
 
-fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+fail() {
+    printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1
+}
 # Ctrl+C stops it here (paru, makepkg and pacman catch it and exit with an error)
 stopped() {
     printf '\n\e[33m%s\e[0m\n' "Stopped (Ctrl+C)."
@@ -142,5 +147,7 @@ remove_it() {
 case ${1:-} in
     install) install_it ;;
     remove) remove_it ;;
-    *) echo "Usage: hyprdori-numberpad install|remove (hyprdori-numberpad -h)" >&2; exit 2 ;;
+    *)
+        echo "Usage: hyprdori-numberpad install|remove (hyprdori-numberpad -h)" >&2; exit 2
+        ;;
 esac

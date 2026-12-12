@@ -23,7 +23,10 @@
 # theme's colors, the logo and the installers themselves.
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -euo pipefail
 
 self=$(readlink -f "$0")
@@ -34,7 +37,11 @@ stamp=/etc/hyprdori/boot-theme
 old_stamp=/var/lib/hyprdori/boot-theme
 installed() { "$scripts/hyprdori-installed" "$1"; }
 
-note() { printf '%s\n' "$1"; [[ ! -t 1 ]] && "$HOME/.local/bin/hyprdori-notify" boot "$1" 2>/dev/null; true; }
+note() {
+    printf '%s\n' "$1"
+    [[ ! -t 1 ]] && "$HOME/.local/bin/hyprdori-notify" boot "$1" 2>/dev/null
+    true
+}
 
 # Checksum of everything the two installers draw from (run as the user whose theme it is)
 fingerprint() {
@@ -91,11 +98,15 @@ while (($#)); do
         --window) action=window ;;
         --in-window) action=in-window ;;
         --radius)
-            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "hyprdori-theme-boot: --radius takes pixels, e.g. 0 or 6" >&2; exit 2; }
+            [[ ${2:-} =~ ^[0-9]+$ ]] || {
+                echo "hyprdori-theme-boot: --radius takes pixels, e.g. 0 or 6" >&2; exit 2
+            }
             splash=(--radius "$2")
             shift
             ;;
-        *) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 2 ;;
+        *)
+            awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 2
+            ;;
     esac
     shift
 done
@@ -124,7 +135,9 @@ if [[ $action == in-window ]]; then
 fi
 
 # --- User part -----------------------------------------------------------------------------------
-((EUID != 0)) || { echo "Run this as yourself; it asks for the password itself." >&2; exit 1; }
+((EUID != 0)) || {
+    echo "Run this as yourself; it asks for the password itself." >&2; exit 1
+}
 current=$(fingerprint "$HOME")
 built=$(cat "$stamp" 2>/dev/null || cat "$old_stamp" 2>/dev/null || true)
 # Neither the splash nor the menu here: nothing to update
@@ -145,11 +158,15 @@ if [[ $action != force && $current == "$built" ]]; then
 fi
 
 # Awake while it runs (the splash rebuilds every initramfs); on battery it asks first
-"$(dirname "$self")/hyprdori-awake" $$ "updating the boot screens" || { note "Boot screens not updated."; exit 0; }
+"$(dirname "$self")/hyprdori-awake" $$ "updating the boot screens" || {
+    note "Boot screens not updated."; exit 0
+}
 
 if [[ -t 0 ]]; then
     sudo "$self" --as-root "$USER" "${splash[@]}"
 else
     pkexec "$self" --as-root "$USER" "${splash[@]}"
-fi && note "Boot screens updated, from the next boot." \
-    || { note "Boot screens not updated."; exit 1; }
+fi && note "Boot screens updated, from the next boot." ||
+    {
+        note "Boot screens not updated."; exit 1
+    }

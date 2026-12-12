@@ -20,23 +20,32 @@
 # loader reads its kernels where they are.
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -euo pipefail
 
 hyprdori=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 installed=$hyprdori/local/.local/bin/hyprdori-installed
-esp=$("$installed" --esp) || { echo "No EFI system partition mounted at /efi, /boot or /boot/efi" >&2; exit 1; }
+esp=$("$installed" --esp) || {
+    echo "No EFI system partition mounted at /efi, /boot or /boot/efi" >&2; exit 1
+}
 kernels=$("$installed" --kernels)
 conf=$esp/limine.conf
 
 "$installed" menu ||
-    { echo "No boot menu of Hyprdori's (Limine) here: kernels stay where the boot loader reads them." >&2; exit 1; }
+    {
+        echo "No boot menu of Hyprdori's (Limine) here: kernels stay where the boot loader reads them." >&2; exit 1
+    }
 
 # The kernel file of an installed kernel package, from its module folder's pkgbase
 kernel_file() {
     local base
     for base in /usr/lib/modules/*/pkgbase; do
-        [[ $(<"$base") == "$1" ]] && { echo "${base%/pkgbase}/vmlinuz"; return 0; }
+        [[ $(<"$base") == "$1" ]] && {
+            echo "${base%/pkgbase}/vmlinuz"; return 0
+        }
     done
     return 1
 }
@@ -60,7 +69,10 @@ fi
 # Snapshots folder): hyprdori-update compares the same. Through sudo when the ESP is mounted
 # for root only (archinstall's)
 read_as=()
-[[ -r $esp && -x $esp ]] || { sudo -v; read_as=(sudo); }
+[[ -r $esp && -x $esp ]] || {
+    sudo -v
+    read_as=(sudo)
+}
 on_esp=$("${read_as[@]}" find "$kernels" -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sed 's/^vmlinuz-//' |
     while read -r k; do "${read_as[@]}" test -e "$kernels/initramfs-$k.img" && echo "$k"; done | sort | tr '\n' ' ')
 in_menu=$("${read_as[@]}" sed -n 's|^//\([^/]\)|\1|p' "$conf" 2>/dev/null | grep -vx Snapshots | sort | tr '\n' ' ')
@@ -69,7 +81,9 @@ if ((${#wanted[@]} == 0)) && [[ $on_esp == "$in_menu" ]]; then
     exit 0
 fi
 for name in "${wanted[@]}"; do
-    kernel_file "$name" >/dev/null || { echo "$name: no such kernel installed (pacman -S $name)" >&2; exit 1; }
+    kernel_file "$name" >/dev/null || {
+        echo "$name: no such kernel installed (pacman -S $name)" >&2; exit 1
+    }
 done
 
 # Room on the ESP: about 200 MB a kernel (the kernel, an image with NVIDIA's modules)

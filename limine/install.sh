@@ -41,7 +41,9 @@ set -euo pipefail
 
 here=$(dirname "$(readlink -f "$0")")
 esp=$("$here/../local/.local/bin/hyprdori-installed" --esp) ||
-    { echo "No EFI system partition mounted at /efi, /boot or /boot/efi" >&2; exit 1; }
+    {
+        echo "No EFI system partition mounted at /efi, /boot or /boot/efi" >&2; exit 1
+    }
 kernels=$("$here/../local/.local/bin/hyprdori-installed" --kernels)
 # the kernels' folder as Limine names it, from the top of the ESP: "" or /arch
 on_esp=${kernels#"$esp"}
@@ -49,16 +51,23 @@ mode=install
 use_theme=false
 plain=false
 resolution=
-options="$*"  # kept in limine.conf, so hyprdori-update can run this again the same way
+options="$*" # kept in limine.conf, so hyprdori-update can run this again the same way
 while (($#)); do
     case $1 in
         --theme) use_theme=true ;;
         --plain) plain=true ;;
         --print) mode=print ;;
-        --preview) mode=preview; preview=${2:?--preview needs a file}; shift ;;
-        --resolution) resolution=${2:?--resolution needs WxH}; shift ;;
+        --preview)
+            mode=preview
+            preview=${2:?--preview needs a file}; shift
+            ;;
+        --resolution)
+            resolution=${2:?--resolution needs WxH}; shift
+            ;;
         --scan) mode=scan ;;
-        *) echo "usage: $0 [--theme | --plain] [--resolution WxH] [--print | --preview FILE | --scan]" >&2; exit 1 ;;
+        *)
+            echo "usage: $0 [--theme | --plain] [--resolution WxH] [--print | --preview FILE | --scan]" >&2; exit 1
+            ;;
     esac
     shift
 done
@@ -71,7 +80,9 @@ extra=/etc/hyprdori/limine-entries.conf
 # skipped, and so is a loader the file already names. Names come from the firmware's boot
 # entries where one points at the same file.
 scan() {
-    ((EUID == 0)) || { echo "Run it with sudo: sudo $0 --scan (it mounts the other ESPs read-only)" >&2; exit 1; }
+    ((EUID == 0)) || {
+        echo "Run it with sudo: sudo $0 --scan (it mounts the other ESPs read-only)" >&2; exit 1
+    }
     local own esp_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b part type partuuid disk dir
     local -A labels=()
     own=$(findmnt -no SOURCE "$esp" 2>/dev/null || true)
@@ -94,7 +105,9 @@ scan() {
         if [[ $part == "$own" ]]; then
             dir=$esp
         else
-            mount -o ro "$part" "$mnt" 2>/dev/null || { echo "# $part: couldn't mount it, skipped" >&2; continue; }
+            mount -o ro "$part" "$mnt" 2>/dev/null || {
+                echo "# $part: couldn't mount it, skipped" >&2; continue
+            }
             dir=$mnt
         fi
         local loaders=() sub file name
@@ -108,8 +121,10 @@ scan() {
                 systemd) file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'systemd-boot*.efi' | head -1) ;;
                 refind) file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'refind_x64.efi' | head -1) ;;
                 limine) file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname '*.efi' | head -1) ;;
-                *) file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'shimx64.efi' | head -1)
-                   [[ -n $file ]] || file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'grubx64.efi' | head -1) ;;
+                *)
+                    file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'shimx64.efi' | head -1)
+                    [[ -n $file ]] || file=$(find "$dir/EFI/$sub" -maxdepth 1 -iname 'grubx64.efi' | head -1)
+                    ;;
             esac
             [[ -n $file ]] && loaders+=("${file#"$dir"}")
         done < <(find "$dir/EFI" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort)
@@ -148,7 +163,9 @@ if [[ $mode == install ]]; then
         exit 1
     fi
     home=$(getent passwd "$SUDO_USER" | cut -d: -f6)
-    [[ -r /usr/share/limine/BOOTX64.EFI ]] || { echo "Install Limine first: pacman -S limine" >&2; exit 1; }
+    [[ -r /usr/share/limine/BOOTX64.EFI ]] || {
+        echo "Install Limine first: pacman -S limine" >&2; exit 1
+    }
 else
     home=$HOME
 fi
@@ -168,7 +185,10 @@ elif $use_theme; then
     echo "No $colors; run hyprdori-theme-set first" >&2
     exit 1
 fi
-hex() { local c; for c; do printf '%s;' "${c#\#}"; done | sed 's/;$//'; }
+hex() {
+    local c
+    for c; do printf '%s;' "${c#\#}"; done | sed 's/;$//'
+}
 
 # Kernel options: the running system's, without the initrd= the old loader added
 if [[ ! -s /etc/kernel/cmdline ]]; then
@@ -198,7 +218,9 @@ done
 # Snapshots in the menu: a btrfs root with limine-snapper-sync (install.sh sets it up)
 snapshots=false
 [[ $(findmnt -no FSTYPE / 2>/dev/null) == btrfs ]] && command -v limine-snapper-sync >/dev/null && snapshots=true
-((${#found[@]})) || { echo "No kernels with images in $kernels" >&2; exit 1; }
+((${#found[@]})) || {
+    echo "No kernels with images in $kernels" >&2; exit 1
+}
 
 # This machine's other entries and menu options: above the first entry only the four options
 # below, then entries (a /Name line, its indented options); comments and blank lines anywhere.
@@ -246,7 +268,9 @@ if [[ -z $resolution ]]; then
         done
     done
 fi
-[[ ${resolution:-} =~ ^([0-9]+)x([0-9]+)$ ]] || { echo "No resolution found; pass --resolution WxH" >&2; exit 1; }
+[[ ${resolution:-} =~ ^([0-9]+)x([0-9]+)$ ]] || {
+    echo "No resolution found; pass --resolution WxH" >&2; exit 1
+}
 res_w=${BASH_REMATCH[1]} res_h=${BASH_REMATCH[2]}
 
 # Limine doubles its 8x16 font from 2560x1440 up. It centers the kernel tree on the screen; the
@@ -261,10 +285,13 @@ trap 'rm -rf "$build"' EXIT
 wallpaper() {
     local logo_file text_file lw lh tw th tree_top logo_top text_top
     logo_file="$home/.config/theme/logo/dori-logo" text_file="$home/.config/theme/logo/dori-text"
-    [[ -r $logo_file ]] || { echo "No logo at $logo_file" >&2; exit 1; }
+    [[ -r $logo_file ]] || {
+        echo "No logo at $logo_file" >&2; exit 1
+    }
     # drawn like kitty draws them, in 12px rows (24 on large screens), by hyprdori-logo-render
     "$here/../local/.local/bin/hyprdori-logo-render" --logo "$logo_file" --color "$magenta" --cell-height $((12 * scale)) --out "$build/logo.png"
-    lw=$(magick identify -format %w "$build/logo.png"); lh=$(magick identify -format %h "$build/logo.png")
+    lw=$(magick identify -format %w "$build/logo.png")
+    lh=$(magick identify -format %h "$build/logo.png")
     # the tree's first row, as Limine centers it (the entries and "Arch Linux")
     tree_top=$(((res_h / cell_h - ${#found[@]} - 1) / 2 * cell_h))
     # the logo ending 2 rows above the tree
@@ -273,7 +300,8 @@ wallpaper() {
     local layers=("$build/logo.png" -geometry +$(((res_w - lw) / 2))+$logo_top -composite)
     if [[ -r $text_file ]]; then
         "$here/../local/.local/bin/hyprdori-logo-render" --logo "$text_file" --color "$magenta" --cell-height $((12 * scale)) --out "$build/text.png"
-        tw=$(magick identify -format %w "$build/text.png"); th=$(magick identify -format %h "$build/text.png")
+        tw=$(magick identify -format %w "$build/text.png")
+        th=$(magick identify -format %h "$build/text.png")
         # its bottom 4 rows from the screen's bottom, a row clear of the countdown line
         text_top=$((res_h - 4 * cell_h - th))
         layers+=("$build/text.png" -geometry +$(((res_w - tw) / 2))+$text_top -composite)

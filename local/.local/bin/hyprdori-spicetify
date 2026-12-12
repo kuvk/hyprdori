@@ -16,7 +16,10 @@
 #                                shell runs it when Spotify's window closes)
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/spicetify
@@ -46,9 +49,13 @@ set_up() {
 }
 
 case ${1:-} in
-    --check) set_up; exit ;;
+    --check)
+        set_up; exit
+        ;;
     --force | --wait | "") ;;
-    *) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2; exit 2 ;;
+    *)
+        awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2; exit 2
+        ;;
 esac
 
 [[ ${1:-} != --force ]] && set_up && exit 0
@@ -94,4 +101,6 @@ patch() {
     fi
 }
 patch && note "Spotify follows the theme now" "Its colors change with every theme switch (restart Spotify to see a new one)." ||
-    { note "Spotify couldn't be styled" "Run hyprdori-spicetify --force in a terminal to see why."; exit 1; }
+    {
+        note "Spotify couldn't be styled" "Run hyprdori-spicetify --force in a terminal to see why."; exit 1
+    }

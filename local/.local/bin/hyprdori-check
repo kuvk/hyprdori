@@ -10,13 +10,19 @@
 #   ln -s ../../local/.local/bin/hyprdori-check .git/hooks/pre-commit
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 hyprdori=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 cd "$hyprdori" || exit 1
 failed=0
-fail() { printf '\e[31m%s\e[0m\n' "$1"; failed=1; }
+fail() {
+    printf '\e[31m%s\e[0m\n' "$1"
+    failed=1
+}
 
 mapfile -t tracked < <(git ls-files --cached --others --exclude-standard)
 # Old paths and removed commands are named on purpose by this check and by migrations (one-time
@@ -63,11 +69,21 @@ for file in "${tracked[@]}"; do
     first=
     case $file in
         *.png | *.jpg | *.jpeg | *.webp | *.svg | *.ttf | *.otf | *.ico) continue ;;
-        *.toml | *.json) data+=("$file"); continue ;;
-        *.qml) qml+=("$file"); continue ;;
-        *.lua) lua+=("$file"); continue ;;
-        *.sh) shell+=("$file"); continue ;;
-        *.py) python+=("$file"); continue ;;
+        *.toml | *.json)
+            data+=("$file"); continue
+            ;;
+        *.qml)
+            qml+=("$file"); continue
+            ;;
+        *.lua)
+            lua+=("$file"); continue
+            ;;
+        *.sh)
+            shell+=("$file"); continue
+            ;;
+        *.py)
+            python+=("$file"); continue
+            ;;
     esac
     IFS= read -r first <"$file" 2>/dev/null
     case $first in

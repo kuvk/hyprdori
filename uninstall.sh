@@ -13,7 +13,10 @@
 #   uninstall.sh --dry-run     what it would do; nothing changed, no password
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 # Ctrl+C stops it here. paru and pacman catch it and exit with an error, which bash would
 # otherwise take for a failed step and go on to the next one
@@ -29,7 +32,9 @@ main() {
         local clone
         clone=$(readlink -f "$HOME/.local/bin/hyprdori" 2>/dev/null) && clone=${clone%/local/.local/bin/hyprdori}
         [[ -x ${clone:-}/uninstall.sh ]] || clone=$HOME/.src/hyprdori
-        [[ -x $clone/uninstall.sh ]] || { echo "hyprdori: no clone of Hyprdori found (~/.src/hyprdori)" >&2; exit 1; }
+        [[ -x $clone/uninstall.sh ]] || {
+            echo "hyprdori: no clone of Hyprdori found (~/.src/hyprdori)" >&2; exit 1
+        }
         if { : </dev/tty; } 2>/dev/null; then exec "$clone/uninstall.sh" "$@" </dev/tty; fi
         exec "$clone/uninstall.sh" "$@" </dev/null
     fi
@@ -43,7 +48,9 @@ uninstall() {
     # the repo's commands by their own path: the links in ~/.local/bin go during this
     bin=$hyprdori/local/.local/bin
     ledger=/etc/hyprdori/install.log
-    ((EUID != 0)) || { echo "Run this as yourself, not root: it asks for sudo when needed." >&2; exit 1; }
+    ((EUID != 0)) || {
+        echo "Run this as yourself, not root: it asks for sudo when needed." >&2; exit 1
+    }
 
     step() { printf '\n\e[1;34m==> %s\e[0m\n' "$1"; }
     note() { printf '\e[33m%s\e[0m\n' "$1"; }
@@ -94,7 +101,9 @@ uninstall() {
         on_disk() { { [[ -e $1 ]] || sudo -n test -e "$1"; } 2>/dev/null; }
         # GRUB by its menu: in /boot, or on the ESP where archinstall can put it (/boot/efi/grub)
         for file in /boot/grub/grub.cfg /efi/grub/grub.cfg /boot/efi/grub/grub.cfg; do
-            on_disk "$file" && { others+=(GRUB); break; }
+            on_disk "$file" && {
+                others+=(GRUB); break
+            }
         done
         for dir in /efi /boot /boot/efi; do
             mountpoint -q "$dir" || continue
@@ -116,11 +125,17 @@ MSG
     if $dry; then
         echo "(A dry run: nothing is changed; the questions below take their defaults without a terminal.)"
     else
-        ask "Remove Hyprdori?" n || { echo "Nothing changed."; exit 0; }
+        ask "Remove Hyprdori?" n || {
+            echo "Nothing changed."; exit 0
+        }
     fi
     if ! $dry; then
-        "$bin/hyprdori-awake" $$ "the removal" || { echo "Nothing changed."; exit 0; }
-        "$bin/hyprdori-sudo-hold" $$ || { echo "No password, nothing changed." >&2; exit 1; }
+        "$bin/hyprdori-awake" $$ "the removal" || {
+            echo "Nothing changed."; exit 0
+        }
+        "$bin/hyprdori-sudo-hold" $$ || {
+            echo "No password, nothing changed." >&2; exit 1
+        }
     fi
     find_others
     if $dry && [[ -n $esp && ! -x $esp ]] && ! sudo -n true 2>/dev/null; then
@@ -354,7 +369,7 @@ starship = Path.home() / ".config/starship.toml"
 if starship.is_file() and (Path.home() / ".config/starship/base.toml").resolve().is_relative_to(repo):
     print(starship)
 PY
-)
+    )
     # Firefox's and Thunderbird's profiles: the links to the theme's stylesheet and Hyprdori's
     # block in user.js (hyprdori-mozilla-theme); a profile's own files stay
     run "$bin/hyprdori-mozilla-theme" --remove

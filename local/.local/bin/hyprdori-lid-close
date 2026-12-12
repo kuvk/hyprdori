@@ -5,7 +5,10 @@
 # lock a head start on logind's suspend; hyprdori-sleep-lock then finds it secure.
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 for connector in /sys/class/drm/card*-*; do
     name=${connector##*/}
     name=${name#card*-}

@@ -25,7 +25,10 @@
 #                                     ends with: hyprdori-present done "$status"; exit "$status"
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help | "") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help | "")
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 # The theme's colors (Catppuccin Mocha before hyprdori-theme-set has run)
@@ -148,7 +151,10 @@ case $1 in
         else
             echo "  $header"
             i=1
-            for option; do printf '   %d. %s\n' "$i" "$option"; ((i++)); done
+            for option; do
+                printf '   %d. %s\n' "$i" "$option"
+                ((i++))
+            done
             read -rp "  Number (Enter cancels): " n
             [[ $n =~ ^[0-9]+$ ]] && ((n >= 1 && n <= $#)) && printf '%s\n' "${!n}"
         fi

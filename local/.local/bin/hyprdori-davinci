@@ -17,7 +17,10 @@
 #   hyprdori-davinci -a, --archive ZIP   that zip, whatever version is installed
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 bin=$(dirname "$(readlink -f "$0")")
@@ -28,7 +31,9 @@ dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprdori/$package
 
 step() { "$bin/hyprdori-present" step "$1"; }
 confirm() { "$bin/hyprdori-present" confirm "$1" </dev/tty; }
-fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+fail() {
+    printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1
+}
 
 # The version in Blackmagic's zip, from the installer inside it (DaVinci_Resolve_21.2_Linux.run);
 # nothing for any other zip, Studio's and betas' included. bsdtar reads only the zip's index
@@ -58,7 +63,9 @@ case ${1:-} in
         done
         [[ -n $zip ]] || fail "No DaVinci Resolve zip in $downloads (DaVinci_Resolve_VERSION_Linux.zip)."
         ;;
-    *) echo "Unknown option: $1 (hyprdori-davinci -h)" >&2; exit 2 ;;
+    *)
+        echo "Unknown option: $1 (hyprdori-davinci -h)" >&2; exit 2
+        ;;
 esac
 
 # The installed version without its pkgrel (21.2-1 is 21.2)
@@ -79,10 +86,14 @@ if ((free < need)); then
 fi
 
 confirm "Build and install DaVinci Resolve $version${installed:+ (installed: $installed)}?" ||
-    { echo "Nothing installed."; exit 0; }
+    {
+        echo "Nothing installed."; exit 0
+    }
 # Awake while it builds (on battery it asks first), then the password once: makepkg's pacman runs
 # (dependencies, the install) don't ask again however long the build takes
-"$bin/hyprdori-awake" $$ "the build" || { echo "Nothing installed."; exit 0; }
+"$bin/hyprdori-awake" $$ "the build" || {
+    echo "Nothing installed."; exit 0
+}
 "$bin/hyprdori-sudo-hold" $$ || fail "No password, nothing installed."
 
 # --- The build --------------------------------------------------------------------------------------

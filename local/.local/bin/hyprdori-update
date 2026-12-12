@@ -22,7 +22,10 @@
 #                             until the packages are updated
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 # Ctrl+C stops it here. paru and pacman catch it and exit with an error, which bash would
 # otherwise take for a failed step and go on to the next one
@@ -73,7 +76,10 @@ if [[ ${1:-} == --notify ]]; then
     ((repo)) && parts+=("$repo from the repos")
     ((aur)) && parts+=("$aur from the AUR")
     ((flat)) && parts+=("$flat Flatpak")
-    body=$(IFS=,; echo "${parts[*]}" | sed 's/,/, /g')
+    body=$(
+        IFS=,
+        echo "${parts[*]}" | sed 's/,/, /g'
+    )
     gdbus wait --session --timeout 3600 org.freedesktop.Notifications >/dev/null 2>&1 || exit 0
     action=$("$bin/hyprdori-notify" update -A update=Update \
         "$total updates available" "$body. Update opens the update window.")
@@ -120,9 +126,18 @@ if [[ ${1:-} == --in-window ]]; then
             if ((total == 0)); then
                 echo "  Everything is up to date."
             else
-                ((repo)) && { echo "  From the repos ($repo):"; sed 's/^/    /' <<<"$repo_list"; }
-                ((aur)) && { echo "  From the AUR ($aur):"; sed 's/^/    /' <<<"$aur_list"; }
-                ((flat)) && { echo "  Flatpak ($flat):"; sed 's/^/    /' <<<"$flat_list"; }
+                ((repo)) && {
+                    echo "  From the repos ($repo):"
+                    sed 's/^/    /' <<<"$repo_list"
+                }
+                ((aur)) && {
+                    echo "  From the AUR ($aur):"
+                    sed 's/^/    /' <<<"$aur_list"
+                }
+                ((flat)) && {
+                    echo "  Flatpak ($flat):"
+                    sed 's/^/    /' <<<"$flat_list"
+                }
                 echo
                 if "$bin/hyprdori-present" confirm "Update all $total now?"; then
                     "$(readlink -f "$0")" || status=$?
@@ -132,7 +147,10 @@ if [[ ${1:-} == --in-window ]]; then
             fi
             ;;
         "$full") "$(readlink -f "$0")" || status=$? ;;
-        "$boot") "$bin/hyprdori-present" step "Boot screens"; "$bin/hyprdori-theme-boot" --force || status=$? ;;
+        "$boot")
+            "$bin/hyprdori-present" step "Boot screens"
+            "$bin/hyprdori-theme-boot" --force || status=$?
+            ;;
         "$clean") "$bin/hyprdori-maintenance" || status=$? ;;
         "$spotify")
             "$bin/hyprdori-present" step "Spotify's theme"
@@ -164,9 +182,13 @@ go_on() {
 
 # Awake while it runs (on battery it asks first), then the password once: sudo keeps it until the
 # update ends, however long the downloads and builds take
-"$bin/hyprdori-awake" $$ "the update" || { echo "Nothing updated."; exit 0; }
+"$bin/hyprdori-awake" $$ "the update" || {
+    echo "Nothing updated."; exit 0
+}
 export HYPRDORI_AWAKE_ASKED=1
-"$bin/hyprdori-sudo-hold" $$ || { echo "No password, nothing updated."; exit 1; }
+"$bin/hyprdori-sudo-hold" $$ || {
+    echo "No password, nothing updated."; exit 1
+}
 
 # --- A snapshot of / first (snapper's root config, install.sh on a btrfs root): one per update,
 # the newest 5 kept (cleaned up at once); limine-snapper-sync puts it in the boot menu. /home
@@ -288,7 +310,7 @@ fi
 # this machine was installed get their links and removed ones lose theirs. With a file in the
 # way stow changes nothing; it's listed to move aside, and the next update links the rest ------
 step "Links"
-not_stowed=(docs limine migrations packages plymouth sddm)   # the same as install.sh's
+not_stowed=(docs limine migrations packages plymouth sddm) # the same as install.sh's
 stowed=()
 for dir in "$hyprdori"/*/; do
     name=$(basename "$dir")

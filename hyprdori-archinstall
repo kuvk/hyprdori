@@ -23,7 +23,10 @@
 # What it printed is kept in /var/log/hyprdori-archinstall.log on the new system.
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -Eeuo pipefail
 # A command that fails stops the install, saying which (otherwise set -e stops it without a word)
 trap 'printf "\e[31mStopped: line %s failed: %s\e[0m\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
@@ -57,7 +60,9 @@ main() {
 step() { printf '\n\e[1;34m==> %s\e[0m\n' "$1" | tee -a "$log"; }
 say() { printf '%s\n' "$1" | tee -a "$log"; }
 note() { printf '\e[33m%s\e[0m\n' "$1" | tee -a "$log"; }
-die() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+die() {
+    printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1
+}
 # Answers come from the terminal, also when this runs through a pipe (curl ... | bash)
 tty_read() {
     if { : </dev/tty; } 2>/dev/null; then read -r "$@" </dev/tty; else read -r "$@"; fi
@@ -180,7 +185,10 @@ questions() {
         prompt locale_list "Locales, the first the system's (space-separated)" en_US.UTF-8
         local ok=true l
         for l in $locale_list; do
-            grep -qE "^#? *${l//./\\.} " /etc/locale.gen || { note "No locale called '$l' in /etc/locale.gen."; ok=false; }
+            grep -qE "^#? *${l//./\\.} " /etc/locale.gen || {
+                note "No locale called '$l' in /etc/locale.gen."
+                ok=false
+            }
         done
         $ok && break
     done
@@ -358,7 +366,9 @@ pick_drives() {
         drives=() sizes=() modes=() systems=() blk_first=() blk_last=()
         local ok=true
         for i in $picked; do
-            [[ $i =~ ^[0-9]+$ ]] && ((i >= 1 && i <= n)) || { ok=false; break; }
+            [[ $i =~ ^[0-9]+$ ]] && ((i >= 1 && i <= n)) || {
+                ok=false; break
+            }
             [[ " ${drives[*]} " == *" ${all[i - 1]} "* ]] && continue
             local name=${all[i - 1]#/dev/}
             way=whole
@@ -366,7 +376,13 @@ pick_drives() {
                 if ((all_free[i - 1] >= min_free)); then
                     while true; do
                         prompt way "$name (${all_desc[i - 1]}): (f)ree space only, $(gib "${all_free[i - 1]}") GiB, or (w)hole drive, everything on it erased" f
-                        case $way in f | free) way=free; break ;; w | whole) way=whole; break ;; esac
+                        case $way in f | free)
+                            way=free; break
+                            ;;
+                        w | whole)
+                            way=whole; break
+                            ;;
+                        esac
                     done
                 else
                     ask "$name has no free space to use (${all_desc[i - 1]}; 8 GiB at least on a GPT drive): erase it whole?" n || continue
@@ -470,7 +486,10 @@ choose_vg() {
         $keep && taken+=("$name")
     done < <(pvs --noheadings -o pv_name,vg_name 2>/dev/null)
     i=0
-    while [[ " ${taken[*]} " == *" $vg "* ]]; do i=$((i + 1)); vg=vg$i; done
+    while [[ " ${taken[*]} " == *" $vg "* ]]; do
+        i=$((i + 1))
+        vg=vg$i
+    done
 }
 confirm_erase() {
     local i name typed whole=() erased=false
@@ -482,7 +501,9 @@ confirm_erase() {
         if [[ -n ${systems[i]} ]]; then
             note "${systems[i]} on $name is erased."
             tty_read -p "Type $name to erase it: " typed || true
-            [[ $typed == "$name" ]] || { say "Nothing changed."; exit 0; }
+            [[ $typed == "$name" ]] || {
+                say "Nothing changed."; exit 0
+            }
         else
             whole+=("$name")
         fi
@@ -490,11 +511,15 @@ confirm_erase() {
     if ((${#whole[@]})); then
         note "Everything on ${whole[*]} is erased."
         tty_read -p "Type ERASE to go on: " typed || true
-        [[ $typed == ERASE ]] || { say "Nothing changed."; exit 0; }
+        [[ $typed == ERASE ]] || {
+            say "Nothing changed."; exit 0
+        }
     elif ! $erased; then
         note "Nothing on the drives is erased: the new partitions go in their free space."
         tty_read -p "Type INSTALL to go on: " typed || true
-        [[ $typed == INSTALL ]] || { say "Nothing changed."; exit 0; }
+        [[ $typed == INSTALL ]] || {
+            say "Nothing changed."; exit 0
+        }
     fi
 }
 
@@ -546,15 +571,19 @@ other_systems() {
         [[ " ${iso[*]} " == *" $pkname "* ]] && continue
         [[ $(lsblk -dno TRAN "/dev/$pkname" 2>/dev/null) == usb ]] && continue
         mnt=$(mktemp -d /tmp/hyprdori-esp.XXXX)
-        mount -o ro "$path" "$mnt" 2>/dev/null || { rmdir "$mnt"; continue; }
+        mount -o ro "$path" "$mnt" 2>/dev/null || {
+            rmdir "$mnt"; continue
+        }
         found=false
         while read -r sub; do
             case ${sub,,} in
                 boot | linux | tools) continue ;;
                 microsoft) file=$(find "$mnt/EFI/$sub" -maxdepth 2 -ipath '*/boot/bootmgfw.efi' | head -1) name=Windows ;;
                 systemd) file=$(find "$mnt/EFI/$sub" -maxdepth 1 -iname 'systemd-boot*.efi' | head -1) name="systemd-boot ($pkname)" ;;
-                *) file=$(find "$mnt/EFI/$sub" -maxdepth 1 \( -iname 'shimx64.efi' -o -iname 'grubx64.efi' -o -iname '*.efi' \) | sort | head -1)
-                   name="${sub^} ($pkname)" ;;
+                *)
+                    file=$(find "$mnt/EFI/$sub" -maxdepth 1 \( -iname 'shimx64.efi' -o -iname 'grubx64.efi' -o -iname '*.efi' \) | sort | head -1)
+                    name="${sub^} ($pkname)"
+                    ;;
             esac
             [[ -n $file ]] || continue
             printf '/%s\n    protocol: efi\n    path: guid(%s):%s\n\n' "$name" "$partuuid" "${file#"$mnt"}"

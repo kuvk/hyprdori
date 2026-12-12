@@ -24,7 +24,9 @@ case ${1:-} in
     --autologin) autologin=on ;;
     --no-autologin) autologin=off ;;
     "") ;;
-    *) echo "usage: sudo $0 [--autologin | --no-autologin]" >&2; exit 1 ;;
+    *)
+        echo "usage: sudo $0 [--autologin | --no-autologin]" >&2; exit 1
+        ;;
 esac
 
 here=$(dirname "$(readlink -f "$0")")
@@ -87,4 +89,3 @@ fi
 # Its colors, background and monitor layout follow on their own: hyprdori-theme-set,
 # hyprdori-wallpaper and hyprdori-monitors write them into /var/lib/hyprdori as they change
 echo "Installed. It takes effect at your next logout."
-

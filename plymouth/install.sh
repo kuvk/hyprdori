@@ -36,15 +36,28 @@ radius=
 while (($#)); do
     case $1 in
         --theme) use_theme=true ;;
-        --preview) mode=preview; preview=${2:?--preview needs a file}; shift ;;
-        --preview-progress) mode=preview-progress; preview=${2:?--preview-progress needs a file}; shift ;;
-        --preview-farewell) mode=preview-farewell; preview=${2:?--preview-farewell needs a file}; shift ;;
+        --preview)
+            mode=preview
+            preview=${2:?--preview needs a file}; shift
+            ;;
+        --preview-progress)
+            mode=preview-progress
+            preview=${2:?--preview-progress needs a file}; shift
+            ;;
+        --preview-farewell)
+            mode=preview-farewell
+            preview=${2:?--preview-farewell needs a file}; shift
+            ;;
         --radius)
-            [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "--radius takes pixels, e.g. 0 or 6" >&2; exit 1; }
+            [[ ${2:-} =~ ^[0-9]+$ ]] || {
+                echo "--radius takes pixels, e.g. 0 or 6" >&2; exit 1
+            }
             radius=$2
             shift
             ;;
-        *) echo "usage: $0 [--theme] [--radius PX] [--preview FILE | --preview-progress FILE | --preview-farewell FILE]" >&2; exit 1 ;;
+        *)
+            echo "usage: $0 [--theme] [--radius PX] [--preview FILE | --preview-progress FILE | --preview-farewell FILE]" >&2; exit 1
+            ;;
     esac
     shift
 done
@@ -76,7 +89,9 @@ fi
 logo_text="$home/.config/theme/logo/dori-logo"
 words_text="$home/.config/theme/logo/dori-text"
 font=$(fc-match -f '%{file}' "JetBrainsMono Nerd Font")
-[[ -r $logo_text ]] || { echo "No logo at $logo_text" >&2; exit 1; }
+[[ -r $logo_text ]] || {
+    echo "No logo at $logo_text" >&2; exit 1
+}
 
 # "#rrggbb" as Plymouth's "r, g, b" from 0 to 1
 rgb() { awk -v r=$((16#${1:1:2})) -v g=$((16#${1:3:2})) -v b=$((16#${1:5:2})) 'BEGIN { printf "%.3f, %.3f, %.3f", r/255, g/255, b/255 }'; }
@@ -162,11 +177,15 @@ fi
 if [[ $mode == preview* ]]; then
     # 1920x1080, laid out like the script does it: the field centered, the logo 40 px above it,
     # the text logo 60 px from the bottom
-    lw=$(magick identify -format %w "$build/logo.png"); lh=$(magick identify -format %h "$build/logo.png")
-    tw=$(magick identify -format %w "$build/text.png"); th=$(magick identify -format %h "$build/text.png")
-    ex=$((960 - ew / 2)); ey=$((540 - eh / 2)); ly=$((ey - 40 - lh))
+    lw=$(magick identify -format %w "$build/logo.png")
+    lh=$(magick identify -format %h "$build/logo.png")
+    tw=$(magick identify -format %w "$build/text.png")
+    th=$(magick identify -format %h "$build/text.png")
+    ex=$((960 - ew / 2))
+    ey=$((540 - eh / 2))
+    ly=$((ey - 40 - lh))
     logos=("$build/logo.png" -geometry +$((960 - lw / 2))+$ly -composite
-    "$build/text.png" -geometry +$((960 - tw / 2))+$((1080 - 60 - th)) -composite)
+        "$build/text.png" -geometry +$((960 - tw / 2))+$((1080 - 60 - th)) -composite)
     if [[ $mode == preview-progress ]]; then
         py=$((ey + eh / 2 - ph / 2)) bw=$((ew * 6 / 10))
         magick -size 1920x1080 "xc:$background" "${logos[@]}" \

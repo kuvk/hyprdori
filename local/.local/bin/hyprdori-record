@@ -16,7 +16,10 @@
 #   hyprdori-record status      prints "recording" or "idle" (exit 0 or 1), for the shell
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help | "") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help | "")
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 run=${XDG_RUNTIME_DIR:-/tmp}
@@ -43,8 +46,14 @@ stop() {
 }
 
 case $1 in
-    status) recorder >/dev/null && { echo recording; exit 0; } || { echo idle; exit 1; } ;;
-    stop) stop; exit 0 ;;
+    status) recorder >/dev/null && {
+        echo recording; exit 0
+    } || {
+        echo idle; exit 1
+    } ;;
+    stop)
+        stop; exit 0
+        ;;
     output | window | region) ;;
     *)
         echo "usage: hyprdori-record output|window|region|stop|status" >&2
@@ -53,7 +62,9 @@ case $1 in
 esac
 
 # One at a time: the key again stops the recording, and a press while picking does nothing
-recorder >/dev/null && { stop; exit 0; }
+recorder >/dev/null && {
+    stop; exit 0
+}
 exec 9>"$run/hyprdori-record.lock"
 flock -n 9 || exit 0
 
@@ -89,7 +100,10 @@ sound=()
 [[ $desktop == true ]] && sound+=(default_output)
 [[ $microphone == true ]] && sound+=(default_input)
 gsr=(-w "${monitor:-${w}x${h}+${x}+${y}}" -f "$fps" -fm cfr -c mp4 -o "$file")
-((${#sound[@]})) && gsr+=(-a "$(IFS='|'; echo "${sound[*]}")" -ac aac)
+((${#sound[@]})) && gsr+=(-a "$(
+    IFS='|'
+    echo "${sound[*]}"
+)" -ac aac)
 
 # wf-recorder: every frame captured (-D), as it reads the stop signal only when one arrives
 wf=(-D -r "$fps" -c libx264 -f "$file")

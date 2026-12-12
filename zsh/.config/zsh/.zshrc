@@ -1,7 +1,7 @@
 case "$OSTYPE" in
     darwin*) _OS="Darwin" ;;
-    linux*)  _OS="Linux" ;;
-    *)       _OS="$(uname)" ;;
+    linux*) _OS="Linux" ;;
+    *) _OS="$(uname)" ;;
 esac
 
 ## PATH, first, so everything below finds its tools
@@ -69,7 +69,10 @@ if command -v starship >/dev/null; then
     _prompt_dir="${XDG_RUNTIME_DIR:-/tmp}/zsh-prompt"
     [[ -d $_prompt_dir ]] || mkdir -p "$_prompt_dir"
     : >"$_prompt_dir/$$"
-    TRAPUSR1() { _load_ls_colors; zle && zle reset-prompt; }
+    TRAPUSR1() {
+        _load_ls_colors
+        zle && zle reset-prompt
+    }
     _prompt_unregister() { rm -f "$_prompt_dir/$$"; }
     autoload -Uz add-zsh-hook && add-zsh-hook zshexit _prompt_unregister
 fi
@@ -117,7 +120,7 @@ zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 # Full check once a day, otherwise trust the cached dump
 ZCOMPDUMP=$_zsh_cache/zcompdump-$ZSH_VERSION
 _fresh_dump=($ZCOMPDUMP(N.mh-24))
-if (( $#_fresh_dump )); then
+if (($#_fresh_dump)); then
     compinit -C -d $ZCOMPDUMP
 else
     compinit -d $ZCOMPDUMP
@@ -151,9 +154,20 @@ functions[_zvm_put_before]=$functions[zvm_vi_put_before]
 functions[_zvm_replace_selection]=$functions[zvm_vi_replace_selection]
 # (the plugin also highlights what it pasted; only the spaces show, as syntax
 # highlighting recolors the rest, so that's cleared)
-zvm_vi_put_after() { _clipboard_to_cutbuffer; _zvm_put_after "$@"; zvm_highlight clear; }
-zvm_vi_put_before() { _clipboard_to_cutbuffer; _zvm_put_before "$@"; zvm_highlight clear; }
-zvm_vi_replace_selection() { _clipboard_to_cutbuffer; _zvm_replace_selection "$@"; }
+zvm_vi_put_after() {
+    _clipboard_to_cutbuffer
+    _zvm_put_after "$@"
+    zvm_highlight clear
+}
+zvm_vi_put_before() {
+    _clipboard_to_cutbuffer
+    _zvm_put_before "$@"
+    zvm_highlight clear
+}
+zvm_vi_replace_selection() {
+    _clipboard_to_cutbuffer
+    _zvm_replace_selection "$@"
+}
 
 # zsh-vi-mode sets its keys at the first prompt, over anything bound before it,
 # so these run after it: history search and fzf's keys. (Generated out here: the

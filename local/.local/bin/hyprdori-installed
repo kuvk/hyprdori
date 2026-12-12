@@ -20,7 +20,10 @@
 #                                ESP/arch (the presets install.sh writes)
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 parts=(menu splash login)
@@ -32,7 +35,9 @@ esp() {
         [[ $(findmnt -no FSTYPE --mountpoint "$dir" 2>/dev/null) == vfat ]] || continue
         type=$(lsblk -dno PARTTYPE "$(findmnt -no SOURCE --mountpoint "$dir")" 2>/dev/null)
         case ${type,,} in
-            c12a7328-f81f-11d2-ba4b-00a0c93ec93b | 0xef | "") echo "$dir"; return 0 ;;
+            c12a7328-f81f-11d2-ba4b-00a0c93ec93b | 0xef | "")
+                echo "$dir"; return 0
+                ;;
         esac
     done
     return 1
@@ -62,13 +67,19 @@ has() {
                 grep -qE '^HOOKS=.*\bplymouth\b' /etc/mkinitcpio.conf
             ;;
         login) [[ -f /etc/sddm.conf.d/hyprdori.conf ]] ;;
-        *) echo "hyprdori-installed: no part '$1' (${parts[*]})" >&2; exit 2 ;;
+        *)
+            echo "hyprdori-installed: no part '$1' (${parts[*]})" >&2; exit 2
+            ;;
     esac
 }
 
 case ${1:-} in
-    --esp) esp; exit ;;
-    --kernels) kernels; exit ;;
+    --esp)
+        esp; exit
+        ;;
+    --kernels)
+        kernels; exit
+        ;;
 esac
 if (($# == 0)); then
     for part in "${parts[@]}"; do

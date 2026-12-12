@@ -10,12 +10,17 @@
 # is, not updated: git pull in it first for a newer one.
 
 # -h, --help: the comment above, then nothing else runs (read from the file, not through a pipe)
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -euo pipefail
 
 main() {
     local repo=https://github.com/kuvk/hyprdori dir=$HOME/.src/hyprdori ref=${HYPRDORI_REF:-main}
-    die() { printf 'hyprdori: %s\n' "$1" >&2; exit 1; }
+    die() {
+        printf 'hyprdori: %s\n' "$1" >&2; exit 1
+    }
     ((EUID != 0)) || die "run this as yourself, not root: the install asks for sudo when it needs it"
     [[ -f /etc/arch-release ]] || die "Hyprdori is for Arch Linux"
     command -v sudo >/dev/null || die "sudo isn't installed: pacman -S sudo (as root), and a user who may use it"

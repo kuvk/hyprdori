@@ -11,14 +11,19 @@
 #   hyprdori-ogc remove     take it out again; its key, and anything installed from it, stay
 
 # -h, --help: the comment above, then nothing else runs
-case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -uo pipefail
 
 conf=/etc/pacman.conf
 key=F79100EF8C802DAB81C323BB8EEA5962FE510E19
 server=https://pacman.opengamingcollective.org
 
-fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+fail() {
+    printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1
+}
 there() { grep -q '^\[ogc\]' "$conf"; }
 
 add_it() {
@@ -52,9 +57,17 @@ remove_it() {
         /^[[:space:]]*$/ { blank = blank $0 "\n"; next }
         skip { blank = ""; next }
         { printf "%s", blank; blank = ""; print }' "$conf" >"$new"
-    pacman-conf --config "$new" >/dev/null 2>&1 || { rm -f "$new"; fail "The new $conf didn't read back: nothing changed."; }
-    sudo -v || { rm -f "$new"; exit 1; }
-    sudo install -m 0644 "$new" "$conf" || { rm -f "$new"; fail "$conf wasn't changed."; }
+    pacman-conf --config "$new" >/dev/null 2>&1 || {
+        rm -f "$new"
+        fail "The new $conf didn't read back: nothing changed."
+    }
+    sudo -v || {
+        rm -f "$new"; exit 1
+    }
+    sudo install -m 0644 "$new" "$conf" || {
+        rm -f "$new"
+        fail "$conf wasn't changed."
+    }
     rm -f "$new"
     echo "Removed [ogc]. Packages installed from it stay; pacman -Qm lists them among those no repo has."
 }
@@ -63,5 +76,7 @@ case ${1:-} in
     "") there && echo "[ogc] is in $conf." || echo "[ogc] isn't in $conf (hyprdori-ogc add adds it)." ;;
     add) add_it ;;
     remove) remove_it ;;
-    *) echo "Usage: hyprdori-ogc [add|remove] (hyprdori-ogc -h)" >&2; exit 2 ;;
+    *)
+        echo "Usage: hyprdori-ogc [add|remove] (hyprdori-ogc -h)" >&2; exit 2
+        ;;
 esac
