@@ -209,7 +209,7 @@ def render_starship(theme: dict) -> None:
         "palette = 'theme'",
         STARSHIP_SOURCE.read_text(),
         count=1,
-        flags=re.M,
+        flags=re.MULTILINE,
     )
     # base.toml's own palette is the fallback; the theme's replaces it
     base = re.sub(r"\n# [^\n]*\n\[palettes\.theme\][\s\S]*$", "\n", base)
@@ -258,6 +258,7 @@ def render_ls_colors() -> None:
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     if out.returncode == 0:
         write_if_changed(CURRENT_DIR / "ls_colors.zsh", out.stdout)

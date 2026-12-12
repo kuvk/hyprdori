@@ -7,7 +7,7 @@ import fcntl
 import os
 import time
 
-from monitors_apply import apply, lid_closed, state
+from monitors_apply import apply, lid_closed
 from monitors_base import (
     DUPLICATES,
     LAST_RUN_FILE,

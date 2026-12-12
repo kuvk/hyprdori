@@ -31,7 +31,10 @@ def default_entry() -> str:
     if not shutil.which("xdg-settings"):
         return ""
     out = subprocess.run(
-        ["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True
+        ["xdg-settings", "get", "default-web-browser"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return out.stdout.strip()
 

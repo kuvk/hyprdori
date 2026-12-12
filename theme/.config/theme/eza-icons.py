@@ -32,7 +32,9 @@ def yazi_preset(argv: list[str]) -> dict:
         return tomllib.loads(Path(argv[0]).read_text())
     version = re.search(
         r"Version:\s*([\d.]+)",
-        subprocess.run(["yazi", "--version"], capture_output=True, text=True).stdout,
+        subprocess.run(
+            ["yazi", "--version"], capture_output=True, text=True, check=False
+        ).stdout,
     )
     if not version:
         raise SystemExit("Can't tell yazi's version; pass its preset theme-dark.toml")

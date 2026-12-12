@@ -3,7 +3,7 @@
 # above and left of the printed keys, so a touch low on a key could give the key below, and its
 # top-right corner (the last 19 x 9 mm) caught only the right half of the NUMLK print, which is
 # centred about 18 mm in from the right edge and 8 mm down.
-from layouts.g635 import *  # noqa: F401,F403
+from layouts.g635 import *  # pyright: ignore[reportMissingImports]
 
 # The printed grid: five columns of equal width, four rows; Backspace and Enter span two rows each
 top_offset = 484

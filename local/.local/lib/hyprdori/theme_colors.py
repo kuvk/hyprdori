@@ -23,13 +23,33 @@ STATE_FILE = CURRENT_DIR / "theme"
 DEFAULT_THEME = "catppuccin"
 
 # The named colors in every theme's colors.toml (missing ones are worked out)
-PALETTE = (
-    "background dark_background darker_background lighter_background "
-    "foreground dark_foreground light_foreground bright_foreground "
-    "accent selection muted "
-    "red yellow orange green cyan blue magenta brown "
-    "bright_red bright_yellow bright_green bright_cyan bright_blue bright_magenta"
-).split()
+PALETTE = [
+    "background",
+    "dark_background",
+    "darker_background",
+    "lighter_background",
+    "foreground",
+    "dark_foreground",
+    "light_foreground",
+    "bright_foreground",
+    "accent",
+    "selection",
+    "muted",
+    "red",
+    "yellow",
+    "orange",
+    "green",
+    "cyan",
+    "blue",
+    "magenta",
+    "brown",
+    "bright_red",
+    "bright_yellow",
+    "bright_green",
+    "bright_cyan",
+    "bright_blue",
+    "bright_magenta",
+]
 # Older names that themes and templates may still use
 LEGACY_PALETTE = {
     "bg": "background",
@@ -41,10 +61,24 @@ LEGACY_PALETTE = {
     "light_fg": "light_foreground",
     "bright_fg": "bright_foreground",
 }
-ANSI = (
-    "background red green yellow blue magenta cyan foreground "
-    "muted bright_red bright_green bright_yellow bright_blue bright_magenta bright_cyan bright_foreground"
-).split()
+ANSI = [
+    "background",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+    "foreground",
+    "muted",
+    "bright_red",
+    "bright_green",
+    "bright_yellow",
+    "bright_blue",
+    "bright_magenta",
+    "bright_cyan",
+    "bright_foreground",
+]
 CURSOR_DIRS = (HOME / ".icons", HOME / ".local/share/icons", Path("/usr/share/icons"))
 
 HINTINGS = ("none", "slight", "medium", "full")
@@ -228,8 +262,10 @@ def icon_themes() -> list[str]:
                 continue
             text = index.read_text(errors="ignore")
             # cursor themes have an index.theme too, without icon folders
-            if re.search(r"^Directories\s*=\s*\S", text, re.M) and not re.search(
-                r"^Hidden\s*=\s*true", text, re.M | re.I
+            if re.search(
+                r"^Directories\s*=\s*\S", text, re.MULTILINE
+            ) and not re.search(
+                r"^Hidden\s*=\s*true", text, re.MULTILINE | re.IGNORECASE
             ):
                 names.add(index.parent.name)
     return sorted(names, key=str.lower)
