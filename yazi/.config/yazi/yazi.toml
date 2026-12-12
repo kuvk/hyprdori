@@ -38,24 +38,15 @@ prepend_rules = [
 [plugin]
 # Office documents: page previews through LibreOffice (plugins/office.yazi).
 # Matched by MIME type (with and without the "vnd." part, which depends on
-# the yazi version) and by extension.
-prepend_preloaders = [
-	{ mime = "application/openxmlformats-officedocument.*", run = "office" },
-	{ mime = "application/vnd.openxmlformats-officedocument.*", run = "office" },
-	{ mime = "application/oasis.opendocument.*", run = "office" },
-	{ mime = "application/vnd.oasis.opendocument.*", run = "office" },
-	{ mime = "application/ms-*", run = "office" },
-	{ mime = "application/vnd.ms-*", run = "office" },
-	{ mime = "application/msword", run = "office" },
-	{ url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}", run = "office" },
-]
+# the yazi version) and by extension. No preloader: a conversion takes a
+# second and up to 1 GB, so only the hovered file is converted.
 prepend_previewers = [
 	{ mime = "application/openxmlformats-officedocument.*", run = "office" },
 	{ mime = "application/vnd.openxmlformats-officedocument.*", run = "office" },
 	{ mime = "application/oasis.opendocument.*", run = "office" },
 	{ mime = "application/vnd.oasis.opendocument.*", run = "office" },
-	{ mime = "application/ms-*", run = "office" },
-	{ mime = "application/vnd.ms-*", run = "office" },
+	{ mime = "application/{ms-excel,ms-powerpoint,ms-word}*", run = "office" },
+	{ mime = "application/{vnd.ms-excel,vnd.ms-powerpoint,vnd.ms-word}*", run = "office" },
 	{ mime = "application/msword", run = "office" },
 	{ url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}", run = "office" },
 ]

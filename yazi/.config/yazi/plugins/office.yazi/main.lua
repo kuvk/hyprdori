@@ -45,10 +45,28 @@ function M:seek(job)
   end
 end
 
-local function to_pdf(job)
-  local dir = "/tmp/yazi-" .. ya.uid() .. "/office/"
-  local out = Command("libreoffice")
+-- LibreOffice gets a profile of its own: with the usual one, an open LibreOffice window takes the
+-- job instead, and conversions at the same time lose their results. systemd holds the conversion
+-- to 20 s and 1 GB, its whole process tree, even when yazi has stopped waiting for it.
+local function to_pdf(job, cache)
+  if not stat(Url("/usr/bin/libreoffice")) then
+    -- it's optional: say so in the preview's place
+    return nil, Err("No preview: LibreOffice isn't installed")
+  end
+  local cache_home = os.getenv("XDG_CACHE_HOME") or (os.getenv("HOME") .. "/.cache")
+  local dir = "/tmp/yazi-" .. ya.uid() .. "/office/" .. tostring(cache):match("([^/]+)$") .. "/"
+  local out = Command("systemd-run")
     :arg({
+      "--user",
+      "--scope",
+      "--quiet",
+      "--collect",
+      "--property=RuntimeMaxSec=20",
+      "--property=MemoryMax=1G",
+      "--property=MemorySwapMax=0",
+      "--",
+      "libreoffice",
+      "-env:UserInstallation=file://" .. cache_home .. "/yazi-office",
       "--headless",
       "--convert-to",
       'pdf:draw_pdf_Export:{"PageRange":{"type":"string","value":"' .. job.skip + 1 .. '"}}',
@@ -60,14 +78,12 @@ local function to_pdf(job)
     :stdout(Command.PIPED)
     :stderr(Command.PIPED)
     :output()
-  if not out then
-    -- not installed (it's optional): say so in the preview's place
-    return nil, Err("No preview: LibreOffice isn't installed")
+  local pdf = dir .. (file_name(job):gsub("%.[^%.]+$", ".pdf"))
+  if not out or not out.status.success or not stat(Url(pdf)) then
+    fs.remove("dir_all", Url(dir))
+    return nil, Err("No preview: LibreOffice could not convert `%s` (it gets 20 s and 1 GB)", file_name(job))
   end
-  if not out.status.success then
-    return nil, Err("LibreOffice could not convert `%s`", file_name(job))
-  end
-  return dir .. (file_name(job):gsub("%.[^%.]+$", ".pdf"))
+  return pdf, nil, dir
 end
 
 function M:preload(job)
@@ -75,7 +91,7 @@ function M:preload(job)
   if not cache or stat(cache) then
     return true
   end
-  local pdf, err = to_pdf(job)
+  local pdf, err, dir = to_pdf(job, cache)
   if not pdf then
     return true, err
   end
@@ -84,7 +100,7 @@ function M:preload(job)
     :stdout(Command.PIPED)
     :stderr(Command.PIPED)
     :output()
-  fs.remove("file", Url(pdf))
+  fs.remove("dir_all", Url(dir))
   if not out or not out.status.success then
     return true, Err("pdftoppm failed: %s", perr or (out and out.stderr) or "")
   end
