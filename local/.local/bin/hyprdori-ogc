@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Adds or removes the Open Gaming Collective's pacman repo, [ogc], where the ASUS-Linux project
+# publishes its packages: asusctl and ROG Control Center as soon as they're released, the linux-ogc
+# kernel, cardwire. Optional: Arch's own repos have asusctl and ROG Control Center, and as the last
+# repo in /etc/pacman.conf (where the ASUS-Linux guide puts it) [ogc] supplies only what they
+# don't (pacman takes a package from the first repo that has it). Its signing key is fetched and
+# trusted on adding. https://opengamingcollective.github.io/asusctl/distributions/arch.html
+#
+#   hyprdori-ogc            whether it's there
+#   hyprdori-ogc add        add it at the end of /etc/pacman.conf, with its key
+#   hyprdori-ogc remove     take it out again; its key, and anything installed from it, stay
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+conf=/etc/pacman.conf
+key=F79100EF8C802DAB81C323BB8EEA5962FE510E19
+server=https://pacman.opengamingcollective.org
+
+fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+there() { grep -q '^\[ogc\]' "$conf"; }
+
+add_it() {
+    if there; then
+        echo "[ogc] is in $conf already."
+        return 0
+    fi
+    sudo -v || exit 1
+    # From the keyserver gpg.conf names, else Ubuntu's (the guide's); asked for by its whole
+    # fingerprint, so only that key is taken
+    sudo pacman-key --recv-keys "$key" ||
+        sudo pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key" ||
+        fail "The repo's key wasn't fetched: nothing changed."
+    sudo pacman-key --finger "$key" >/dev/null || fail "The repo's key isn't in pacman's keyring: nothing changed."
+    sudo pacman-key --lsign-key "$key" >/dev/null || fail "The repo's key wasn't trusted: nothing changed."
+    printf '\n[ogc]\nServer = %s\n' "$server" | sudo tee -a "$conf" >/dev/null || fail "$conf wasn't changed."
+    # Its package list comes with the next full upgrade: -Sy alone would leave a partial one
+    echo "Added [ogc]. Its packages can be installed after the next hyprdori-update (or sudo pacman -Syu)."
+}
+
+remove_it() {
+    if ! there; then
+        echo "[ogc] isn't in $conf."
+        return 0
+    fi
+    local new
+    new=$(mktemp) || exit 1
+    # [ogc] up to the next section, and the blank lines before it
+    awk '$0 == "[ogc]" { skip = 1; blank = ""; next }
+        skip && /^[[:space:]]*\[/ { skip = 0 }
+        /^[[:space:]]*$/ { blank = blank $0 "\n"; next }
+        skip { blank = ""; next }
+        { printf "%s", blank; blank = ""; print }' "$conf" >"$new"
+    pacman-conf --config "$new" >/dev/null 2>&1 || { rm -f "$new"; fail "The new $conf didn't read back: nothing changed."; }
+    sudo -v || { rm -f "$new"; exit 1; }
+    sudo install -m 0644 "$new" "$conf" || { rm -f "$new"; fail "$conf wasn't changed."; }
+    rm -f "$new"
+    echo "Removed [ogc]. Packages installed from it stay; pacman -Qm lists them among those no repo has."
+}
+
+case ${1:-} in
+    "") there && echo "[ogc] is in $conf." || echo "[ogc] isn't in $conf (hyprdori-ogc add adds it)." ;;
+    add) add_it ;;
+    remove) remove_it ;;
+    *) echo "Usage: hyprdori-ogc [add|remove] (hyprdori-ogc -h)" >&2; exit 2 ;;
+esac

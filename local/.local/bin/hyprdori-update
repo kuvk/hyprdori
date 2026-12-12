@@ -2,8 +2,9 @@
 # Updates everything. With snapshots (a btrfs root, install.sh), first a snapshot of / to go back to
 # from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news first),
 # Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and Mason tools,
-# spicetify, Hyprdori's new migrations (hyprdori-migrate) and a newer NumberPad driver where one is
-# installed (hyprdori-numberpad). Then lists new .pacnew files and says
+# spicetify, Hyprdori's new migrations (hyprdori-migrate), and newer NVIDIA power settings and
+# NumberPad driver where they're installed (hyprdori-nvidia-power, hyprdori-numberpad). Then lists
+# new .pacnew files and says
 # when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci installs it from the zip
 # downloaded by hand, whatever the AUR has.
 #
@@ -182,7 +183,7 @@ if command -v snapper >/dev/null && grep -q '^root ' < <(sudo snapper list-confi
     fi
 fi
 
-# --- System packages (repos, the g14 repo, AUR) ---------------------------------------------
+# --- System packages (repos, AUR) -----------------------------------------------------------
 step "Packages"
 if $yes; then
     paru -Syu --noconfirm --ignore "$davinci_package"
@@ -312,8 +313,13 @@ fi
 step "Migrations"
 "$hyprdori/local/.local/bin/hyprdori-migrate" || note "A migration failed; hyprdori-update tries it again."
 
-# The NumberPad's driver, a package of Hyprdori's own (packages/asus-numberpad): built again when
-# the repo's PKGBUILD is newer than the one installed, otherwise left as it is
+# The NVIDIA power settings and the NumberPad's driver, packages of Hyprdori's own
+# (packages/nvidia-laptop-power-cfg, packages/asus-numberpad): built again when the repo's PKGBUILD
+# is newer than the one installed, otherwise left as they are
+if pacman -Q nvidia-laptop-power-cfg &>/dev/null; then
+    step "NVIDIA power"
+    "$bin/hyprdori-nvidia-power" install || note "The NVIDIA power settings weren't updated; hyprdori-nvidia-power install tries again."
+fi
 if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
     step "NumberPad"
     "$bin/hyprdori-numberpad" install || note "The NumberPad's driver wasn't updated; hyprdori-numberpad install tries again."

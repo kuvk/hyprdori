@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Installs or removes the NVIDIA card's power settings for laptops, so the card powers off while
+# nothing uses it. It's asus-linux's nvidia-laptop-power-cfg at a tested commit, built as a pacman
+# package by Hyprdori's own PKGBUILD, packages/nvidia-laptop-power-cfg in the repo: the driver's
+# runtime power management and S0ix (/etc/modprobe.d/nvidia.conf), and a udev rule that lets the
+# kernel power the card down (/usr/lib/udev/rules.d/80-nvidia-pm.rules). Only on a laptop with an
+# NVIDIA card next to another GPU (hyprdori-hw hybrid); tested on a ROG Strix G16 G615LR.
+#
+#   hyprdori-nvidia-power install   build and install it (only when the repo's version is newer
+#                                   than the one installed), and let the card power down now
+#   hyprdori-nvidia-power remove    remove the package; the card stays powered from the next boot
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac
+set -uo pipefail
+
+bin=$(dirname "$(readlink -f "$0")")
+hyprdori=$(cd "$bin/../../.." && pwd)
+package=nvidia-laptop-power-cfg
+recipe=$hyprdori/packages/$package
+dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprdori/$package
+
+fail() { printf '\e[31m%s\e[0m\n' "$1" >&2; exit 1; }
+# Ctrl+C stops it here (makepkg and pacman catch it and exit with an error)
+stopped() {
+    printf '\n\e[33m%s\e[0m\n' "Stopped (Ctrl+C)."
+    exit 130
+}
+trap stopped INT
+
+# The version the repo's PKGBUILD builds (pkgver-pkgrel), and the installed one
+recipe_version() {
+    (cd "$recipe" && makepkg --printsrcinfo) |
+        awk -F' = ' '$1 == "\tpkgver" { v = $2 } $1 == "\tpkgrel" { r = $2 } END { if (v && r) print v "-" r; else exit 1 }'
+}
+installed_version() { pacman -Q "$package" 2>/dev/null | awk '{ print $2 }'; }
+
+install_it() {
+    "$bin/hyprdori-hw" hybrid || fail "No laptop with an NVIDIA card next to another GPU (hyprdori-hw hybrid)."
+    local want have built
+    want=$(recipe_version) || fail "Can't read $recipe/PKGBUILD"
+    have=$(installed_version)
+    if [[ -n $have ]] && (($(vercmp "$want" "$have") <= 0)); then
+        echo "The NVIDIA power settings are up to date ($have)."
+        return 0
+    fi
+    "$bin/hyprdori-sudo-hold" $$ || fail "No password, nothing installed."
+    echo "Building $package $want${have:+ (installed: $have)}"
+    mkdir -p "$dir" || exit 1
+    cp -f "$recipe"/* "$dir/" || exit 1
+    rm -f "$dir/$package"-*.pkg.tar*
+    # The work folders and the package here, whatever makepkg.conf says; pacman installs it
+    (cd "$dir" && BUILDDIR=$dir/build PKGDEST=$dir makepkg --force --cleanbuild --clean) ||
+        fail "$package wasn't built (makepkg's error is above)."
+    built=$(find "$dir" -maxdepth 1 -name "$package-*.pkg.tar*" ! -name '*.sig' | head -1)
+    [[ -n $built ]] || fail "makepkg left no package in $dir"
+    sudo pacman -U --noconfirm "$built" || fail "$package wasn't installed (pacman's error is above)."
+    rm -rf "$dir/build"
+    # The rule now, not only from the next boot: the card's driver is bound already, so a bind
+    # event is sent again for the NVIDIA devices; the driver's own settings apply when it loads next
+    sudo udevadm control --reload
+    sudo udevadm trigger --action=bind --subsystem-match=pci --attr-match=vendor=0x10de
+    echo "The NVIDIA card powers off while unused (the driver's settings from the next boot)."
+}
+
+remove_it() {
+    if [[ -z $(installed_version) ]]; then
+        echo "$package isn't installed."
+        return 0
+    fi
+    sudo pacman -Rns "$package" || fail "$package wasn't removed."
+    echo "Removed. The NVIDIA card stays powered from the next boot."
+}
+
+case ${1:-} in
+    install) install_it ;;
+    remove) remove_it ;;
+    *) echo "Usage: hyprdori-nvidia-power install|remove (hyprdori-nvidia-power -h)" >&2; exit 2 ;;
+esac

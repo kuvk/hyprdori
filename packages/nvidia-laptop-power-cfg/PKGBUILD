@@ -1,0 +1,31 @@
+# The NVIDIA card's power settings for laptops, as a pacman package: asus-linux's
+# nvidia-laptop-power-cfg at the commit tested here, its files taken from that commit unchanged.
+# /etc/modprobe.d/nvidia.conf turns on the driver's runtime power management (the card powers off
+# when unused) and S0ix; /usr/lib/udev/rules.d/80-nvidia-pm.rules lets the kernel power the card
+# down, on "add" as well as "bind", so it also holds when the driver loads in the initramfs.
+# hyprdori-nvidia-power copies this folder to ~/.cache/hyprdori/nvidia-laptop-power-cfg, builds it
+# and installs it. Tested only on a ROG Strix G16 G615LR.
+#
+# Upstream's own PKGBUILD, with the files fetched from the pinned commit and pkgrel raised past the
+# same version the old g14 repo shipped (whose rule acted on "bind" only). A newer upstream: _commit,
+# pkgver and the checksums changed here.
+
+pkgname=nvidia-laptop-power-cfg
+_commit=fdc649c1ba8059ab3f9671775059f23759229f83
+pkgver=0.0.6
+pkgrel=2
+pkgdesc='nvidia-specific configuration for power management'
+arch=('any')
+url='https://gitlab.com/asus-linux/nvidia-laptop-power-cfg'
+license=('MIT')
+backup=('etc/modprobe.d/nvidia.conf'
+        'usr/lib/udev/rules.d/80-nvidia-pm.rules')
+source=("nvidia-$_commit.conf::$url/-/raw/$_commit/nvidia.conf"
+        "nvidia-$_commit.rules::$url/-/raw/$_commit/nvidia.rules")
+sha256sums=('9aee069b6557663b366520f851772f0f0bb27906869fcc04e431395dab2915bc'
+            'f1d3aba2f9a673b599a127cb1c86d1fb19403e91d445d03e7eaa88c33225b984')
+
+package() {
+    install -Dm644 "nvidia-$_commit.conf" "$pkgdir/etc/modprobe.d/nvidia.conf"
+    install -Dm644 "nvidia-$_commit.rules" "$pkgdir/usr/lib/udev/rules.d/80-nvidia-pm.rules"
+}

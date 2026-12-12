@@ -577,29 +577,30 @@ elsewhere `Lazy restore` and `clean`, the committed versions, the file left alon
 clashes on it) and Mason tools, spicetify, the links (the repo's folders stowed again, as
 `install.sh` does: files added since the install linked, removed ones unlinked; with a file in the
 way it lists it and changes nothing), then Hyprdori's new migrations (`hyprdori-migrate`), and the
-NumberPad's driver where it's installed (`hyprdori-numberpad install`, which builds it again only
-when the repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With
-snapshots (snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before
-update DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot
-menu. On battery it first asks whether to go on, keeps the machine awake while it runs
-(`hyprdori-awake`), and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops
-it; when a step that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it
-asks whether to go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or
-`--yes`) goes on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app
-catalogue is refreshed behind a spinner before the apps' update, as on a slow connection it takes a
-while and prints nothing. DaVinci Resolve is left out of the packages
-(`paru --ignore davinci-resolve`) and of the counts below: `hyprdori-davinci` installs it from the
-zip downloaded by hand, whatever the AUR has. `hyprdori-update [--yes]`. Run by hand;
-`hyprdori-maintenance --upgrade` runs it first. `hyprdori-update --notify`: counts the updates
-waiting (`checkupdates`, `paru -Qua`, Flatpak; nothing installed) and, with any, a notification
-whose Update opens the update window; run every Saturday at 10:00 (or the next login after) by
-`hyprdori-update-check.timer` (`local/.local/share/systemd/user/`, enabled by `install.sh`).
-`hyprdori-update --window`: a `hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update
-button, the app launcher's **Update**) to choose: Check for updates (lists what's waiting in the
-repos, the AUR and Flatpak, with no password, keeps the count for the update button, then asks
-whether to update; counted as `--notify` counts), this, the boot menu and splash
-(`hyprdori-theme-boot --force`), maintenance (`hyprdori-maintenance`) or Spotify's theme
-(`hyprdori-spicetify --force`, with Spotify closed), then its output.
+NVIDIA power settings and the NumberPad's driver where they're installed
+(`hyprdori-nvidia-power install`, `hyprdori-numberpad install`, which build them again only when the
+repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With snapshots
+(snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before update
+DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot menu. On
+battery it first asks whether to go on, keeps the machine awake while it runs (`hyprdori-awake`),
+and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops it; when a step
+that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it asks whether to
+go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or `--yes`) goes
+on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app catalogue is
+refreshed behind a spinner before the apps' update, as on a slow connection it takes a while and
+prints nothing. DaVinci Resolve is left out of the packages (`paru --ignore davinci-resolve`) and of
+the counts below: `hyprdori-davinci` installs it from the zip downloaded by hand, whatever the AUR
+has. `hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade` runs it first.
+`hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`, Flatpak;
+nothing installed) and, with any, a notification whose Update opens the update window; run every
+Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
+(`local/.local/share/systemd/user/`, enabled by `install.sh`). `hyprdori-update --window`: a
+`hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update button, the app launcher's
+**Update**) to choose: Check for updates (lists what's waiting in the repos, the AUR and Flatpak,
+with no password, keeps the count for the update button, then asks whether to update; counted as
+`--notify` counts), this, the boot menu and splash (`hyprdori-theme-boot --force`), maintenance
+(`hyprdori-maintenance`) or Spotify's theme (`hyprdori-spicetify --force`, with Spotify closed),
+then its output.
 
 ### `hyprdori-kernel-preset`
 
@@ -756,6 +757,48 @@ The package patches one driver bug (`finger-position.patch`): a touch at the sam
 as the previous one in its slot arrives without that position, since the kernel sends only what
 changed, so a hold in the corner or a key tap was sometimes missed.
 
+### `hyprdori-nvidia-power`
+
+Installs or removes the NVIDIA card's power settings for laptops, so the card powers off while
+nothing uses it. It's asus-linux's
+[nvidia-laptop-power-cfg](https://gitlab.com/asus-linux/nvidia-laptop-power-cfg) at a tested commit,
+built as a pacman package by Hyprdori's own PKGBUILD, `packages/nvidia-laptop-power-cfg/`, from
+upstream's files unchanged: `/etc/modprobe.d/nvidia.conf` (the driver's runtime power management,
+`NVreg_DynamicPowerManagement=0x02`, and S0ix) and `/usr/lib/udev/rules.d/80-nvidia-pm.rules` (the
+kernel may power the card down, `power/control` = `auto`). The rule acts on `add` as well as `bind`:
+with the driver loaded in the initramfs (`install.sh`'s `/etc/mkinitcpio.conf.d/nvidia.conf`) the
+`bind` happens before the rule is there, and only the `add` that follows the switch to the real
+system reaches it. The g14 repo's build of the same version acted on `bind` only, so the card never
+powered off. Only on a laptop with an NVIDIA card next to another GPU (`hyprdori-hw hybrid`); tested
+on a ROG Strix G16 G615LR.
+
+`hyprdori-nvidia-power install`: when the repo's version is newer than the installed one (or none
+is), the PKGBUILD folder copied to `~/.cache/hyprdori/nvidia-laptop-power-cfg` and built there
+(`makepkg`, which fetches the two files from the pinned commit and checks them; its work folders in
+`build/`, removed after), installed with `pacman -U`, then a `bind` event sent again for the NVIDIA
+devices so the card may power off at once (the driver's options apply from the next boot). Up to
+date, it says so and changes nothing. One password (`hyprdori-sudo-hold`).
+`hyprdori-nvidia-power remove`: the package removed. Called by `install.sh` (with the ASUS laptop)
+and `hyprdori-update` (where it's installed); run by hand.
+
+### `hyprdori-ogc`
+
+Adds or removes the Open Gaming Collective's pacman repo, `[ogc]`, where the ASUS-Linux project
+publishes its packages (asusctl and ROG Control Center as soon as they're released, the `linux-ogc`
+kernel, `cardwire`), following its
+[Arch guide](https://opengamingcollective.github.io/asusctl/distributions/arch.html). Optional:
+Arch's own repos have asusctl and ROG Control Center, and as the last repo in `/etc/pacman.conf`
+(where the guide puts it) `[ogc]` supplies only what they don't, since pacman takes a package from
+the first repo that has it.
+
+`hyprdori-ogc` says whether it's there. `hyprdori-ogc add`: the repo's signing key
+(`F79100EF8C802DAB81C323BB8EEA5962FE510E19`) fetched by its whole fingerprint (from the keyserver
+pacman's `gpg.conf` names, else `keyserver.ubuntu.com`) and trusted (`pacman-key --lsign-key`), then
+`[ogc]` added at the end of `/etc/pacman.conf`; its package list comes with the next full upgrade
+(`hyprdori-update`), never with `pacman -Sy` alone, which would leave a partial upgrade.
+`hyprdori-ogc remove`: `[ogc]` taken out again (the new file read back with `pacman-conf` first);
+the key and anything installed from it stay. Run by hand.
+
 ### `hyprdori-zsh-plugins`
 
 Clones zsh's plugins (vi mode, syntax highlighting, completions, autosuggestions, history substring
@@ -857,6 +900,7 @@ rebuilt as needed.
 | `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |
 | `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
 | `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
+| `~/.cache/hyprdori/nvidia-laptop-power-cfg/` | the NVIDIA power settings' PKGBUILD (copied from `packages/nvidia-laptop-power-cfg/`), the two files it fetched and the package built; its work folders (`build/`) only while it builds | `hyprdori-nvidia-power` |
 | `~/.cache/hyprdori/hyprdori-asus-numberpad/` | the NumberPad driver's PKGBUILD and files (copied from `packages/asus-numberpad/`) and the package built; its work folders (`build/`) only while it builds | `hyprdori-numberpad` |
 | `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |
 | `$XDG_RUNTIME_DIR/` (`/run/user/<uid>`) | `wallpaper/` (mpvpaper pids and sockets), `zsh-prompt/`, `yazi-live/`, `sleep-monitor.lock`, `hypr-monitors.lock` and `.last`, `hyprdori-screenshot.lock`, `hyprdori-record.pid`, `.stopped`, `.mixer`, `.log`, `.lock` and `hyprdori-record/`, `btop-without-nvidia.conf`, `hyprdori-mode` (Game mode's flag; Default has none) | the commands above; gone at logout |

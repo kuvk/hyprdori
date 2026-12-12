@@ -147,14 +147,16 @@ It runs these steps, in order:
 
 1. **Hardware:** the GPUs (NVIDIA, Intel, AMD, and which one boots), a laptop or desktop, an ASUS
    laptop, a virtual machine. These pick the package sections and the default answers.
-2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`), and with it the NumberPad's
-   driver where the touchpad has the one it's set up for (`hyprdori-hw numberpad`), desktop PC
-   (`[desktop]`), additional apps (`[apps]` in `packages/apps.conf`), games (`[gaming]`: packages
-   and Flathub's Heroic together), virtual machines and Docker (`[vm]`), Flatpak apps (`[flatpak]`),
-   the login screen, the boot splash and the boot menu ([above](#install)), snapshots on a btrfs
-   root (`[snapshots]`), autologin with Hyprdori's login screen (yes by default with encrypted
-   drives). Then a last "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
-3. **pacman.conf:** multilib, colors, parallel downloads; the g14 repo and its keys on ASUS laptops.
+2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`, and with an NVIDIA card next to
+   another GPU its power settings), and with it the NumberPad's driver where the touchpad has the
+   one it's set up for (`hyprdori-hw numberpad`), desktop PC (`[desktop]`), additional apps
+   (`[apps]` in `packages/apps.conf`), games (`[gaming]`: packages and Flathub's Heroic together),
+   virtual machines and Docker (`[vm]`), Flatpak apps (`[flatpak]`), the login screen, the boot
+   splash and the boot menu ([above](#install)), snapshots on a btrfs root (`[snapshots]`),
+   autologin with Hyprdori's login screen (yes by default with encrypted drives). Then a last
+   "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
+3. **pacman.conf:** multilib, colors, parallel downloads. The ASUS-Linux project's own repo,
+   `[ogc]`, isn't added: `hyprdori-ogc add` adds it later ([commands.md](commands.md#hyprdori-ogc)).
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
    is stowed into your home folder; files in the way move to `~/.hyprdori-backup/<date>/`. Folders
@@ -179,8 +181,11 @@ It runs these steps, in order:
    nvidia-powerd on laptops); coolercontrold on a desktop; qemu-guest-agent and spice-vdagentd in a
    VM; libvirtd and Docker's socket with VMs (and you in the `libvirt` group, its NAT network on at
    boot); your weekly update check (`hyprdori-update-check.timer`). logind gets 15 s to wait for the
-   lock before a suspend. The NumberPad's driver, when chosen, is built and installed
-   (`hyprdori-numberpad install`): a package of Hyprdori's own with a user service.
+   lock before a suspend. On an ASUS laptop with an NVIDIA card next to another GPU, the card's
+   power settings are built and installed (`hyprdori-nvidia-power install`: asus-linux's
+   `nvidia-laptop-power-cfg`, a package built from `packages/`). The NumberPad's driver, when
+   chosen, is built and installed (`hyprdori-numberpad install`): a package of Hyprdori's own with a
+   user service.
 8. **Shell:** zsh as your login shell, its plugins (`hyprdori-zsh-plugins`), yazi's plugins
    (`ya pkg install` from `yazi/.config/yazi/package.toml`), herdr's navigation plugin, Neovim's
    plugins at `lazy-lock.json`'s versions (the lock file unchanged; `init.lua` checks out lazy.nvim
@@ -262,6 +267,7 @@ login screen's colors follow on their own (`/var/lib/hyprdori/theme.conf`).
 | `/etc/sddm.conf.d/hyprdori.conf`, `/etc/sddm.conf.d/autologin.conf`, `/etc/sddm.conf` (yours), `/etc/sddm.hyprdori-backup/` (settings files set aside), `/usr/share/sddm/themes/hyprdori/`, `/usr/share/sddm/hypr/`, `/usr/share/sddm/faces/<you>.face.icon` | the login screen | `sddm/install.sh`, `hyprdori-theme-boot` |
 | `/var/lib/hyprdori/` | what the login screen reads (see [commands.md](commands.md#files-outside-the-repo)) | the commands, as you |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
+| The package `nvidia-laptop-power-cfg`: `/etc/modprobe.d/nvidia.conf`, `/usr/lib/udev/rules.d/80-nvidia-pm.rules` | the NVIDIA card's power management on ASUS laptops | `hyprdori-nvidia-power` (from `install.sh` too) |
 | The package `hyprdori-asus-numberpad`: `/usr/share/hyprdori-asus-numberpad/`, `/usr/lib/systemd/user/hyprdori-asus-numberpad.service`, `/usr/lib/udev/rules.d/70-hyprdori-asus-numberpad.rules`, `/usr/lib/modules-load.d/hyprdori-asus-numberpad.conf`; the leftovers of upstream's own installer removed (its user service, udev rules, module files, `/usr/share/asus-numberpad-driver`, the `numberpad` group) | the ASUS NumberPad's driver | `hyprdori-numberpad` (from `install.sh` too) |
 
 The files Hyprdori keeps in your home folder, `/tmp` and `/run/user/<uid>`:

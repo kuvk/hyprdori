@@ -12,10 +12,10 @@
 # changes outside the home folder and what it installs is written to /etc/hyprdori/install.log,
 # which uninstall.sh reads.
 #
-# Steps: pacman.conf (multilib, the g14 repo on ASUS laptops), mirrors (reflector), config links
-# (stow; files in the way go to ~/.hyprdori-backup), packages (packages/*.conf by detected
-# hardware and answers), Flatpak, services (and the ASUS NumberPad's driver where the touchpad
-# has one), zsh and its plugins, the theme (and the login screen,
+# Steps: pacman.conf (multilib), mirrors (reflector), config links (stow; files in the way go to
+# ~/.hyprdori-backup), packages (packages/*.conf by detected hardware and answers), Flatpak,
+# services (and on ASUS laptops the NVIDIA card's power settings, and the NumberPad's driver where
+# the touchpad has one), zsh and its plugins, the theme (and the login screen,
 # with autologin if chosen), snapshots on a btrfs root (snapper), then boot: the initramfs, the
 # splash, the menu and its kernel options.
 #
@@ -149,9 +149,6 @@ dry_report() {
     echo "Root: $(findmnt -no FSTYPE /); encrypted drives in the initramfs: $encrypted"
     step "pacman.conf"
     grep -q '^#\[multilib\]$' /etc/pacman.conf && echo "multilib would be turned on" || echo "multilib is on already"
-    if [[ " ${groups[*]} " == *" laptop "* ]]; then
-        grep -q '^\[g14\]' /etc/pacman.conf && echo "The g14 repo is there already" || echo "The g14 repo and its keys would be added"
-    fi
     step "Mirrors"
     [[ -f /etc/pacman.d/mirrorlist.bak ]] && echo "Ranked before; left as they are" || echo "Would be ranked with reflector"
     step "Links"
@@ -182,6 +179,7 @@ dry_report() {
     step "Services"
     mapfile -t names < <(services_for)
     echo "Would enable: ${names[*]}, and the weekly update check"
+    $nvidia_power && echo "Would build and install the NVIDIA card's power settings (hyprdori-nvidia-power install)"
     $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
     [[ $login == sddm && -n $dm && $dm != sddm ]] && echo "Would turn off $dm (SDDM takes its place)"
     step "Snapshots"
@@ -271,9 +269,13 @@ has_gpu 0x1002 && groups+=(amd)
 "$hw" hybrid && groups+=(hybrid)
 # Both asked on every machine, as not every laptop or desktop needs them; what the hardware
 # suggests is the default
-if ask "ASUS laptop: the g14 repo, asusctl and ROG Control Center ([laptop] in packages/system.conf)?" "$($asus_laptop && echo y || echo n)"; then
+if ask "ASUS laptop: asusctl, ROG Control Center and the NVIDIA card's power settings ([laptop] in packages/system.conf)?" "$($asus_laptop && echo y || echo n)"; then
     groups+=(laptop)
 fi
+# The NVIDIA card's power settings (it powers off while unused): a package of Hyprdori's own,
+# asus-linux's nvidia-laptop-power-cfg, on an ASUS laptop with an NVIDIA card next to another GPU
+nvidia_power=false
+[[ " ${groups[*]} " == *" laptop "* ]] && "$hw" hybrid && nvidia_power=true
 # The NumberPad (number keys on the touchpad) of the one ASUS touchpad its driver is set up for
 numberpad=false
 if [[ " ${groups[*]} " == *" laptop "* ]] && "$hw" numberpad &&
@@ -424,14 +426,6 @@ conf=/etc/pacman.conf
 # multilib (Steam, lib32 drivers), colors, parallel downloads
 sudo sed -i -e '/^#\[multilib\]$/,/^#Include/ s/^#//' \
     -e 's/^#Color$/Color/' -e 's/^#ParallelDownloads.*/ParallelDownloads = 5/' "$conf"
-if [[ " ${groups[*]} " == *" laptop "* ]] && ! grep -q '^\[g14\]' "$conf"; then
-    # Signing keys from asus-linux.org/guides/arch-guide
-    for key in 8F654886F17D497FEFE3DB448B15A6B0E9A3FA35 F79100EF8C802DAB81C323BB8EEA5962FE510E19; do
-        sudo pacman-key --recv-keys "$key" || sudo pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key"
-        sudo pacman-key --lsign-key "$key"
-    done
-    printf '\n[g14]\nServer = https://arch.asus-linux.org\n' | sudo tee -a "$conf" >/dev/null
-fi
 echo "Done (the old one is $conf.bak)."
 
 # --- Mirrors ----------------------------------------------------------------------------------------
@@ -610,8 +604,13 @@ if systemctl --user enable --now hyprdori-update-check.timer &>/dev/null; then
 else
     note "Couldn't enable the weekly update check (systemctl --user enable --now hyprdori-update-check.timer)"
 fi
-# The NumberPad's driver: a package of Hyprdori's own, built from packages/asus-numberpad (recorded
-# with the other packages at the end)
+# The NVIDIA card's power settings and the NumberPad's driver: packages of Hyprdori's own, built
+# from packages/nvidia-laptop-power-cfg and packages/asus-numberpad (recorded with the other
+# packages at the end)
+if $nvidia_power; then
+    "$hyprdori/local/.local/bin/hyprdori-nvidia-power" install ||
+        note "The NVIDIA card's power settings weren't installed; hyprdori-nvidia-power install tries again."
+fi
 if $numberpad; then
     "$hyprdori/local/.local/bin/hyprdori-numberpad" install ||
         note "The NumberPad's driver wasn't installed; hyprdori-numberpad install tries again."

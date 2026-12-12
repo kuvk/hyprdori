@@ -8,9 +8,10 @@ or decodes images.
 
 - Ask `hyprdori-hw CHECK...` (its exit status; `hyprdori-hw -h` lists the checks), never `/sys`, DMI
   or `lspci` directly in a command. A new kind of check goes into `hyprdori-hw`.
-- ASUS code (asusd, asusctl, ROG Control Center, `asus::kbd_backlight`, platform profiles, the g14
-  repo) is tested only on a ROG Strix G16 G615LR (2025). Say so in the reply, and make it do
-  nothing, without errors or notifications, where the device or file isn't there.
+- ASUS code (asusd, asusctl, ROG Control Center, `asus::kbd_backlight`, platform profiles,
+  `hyprdori-ogc`, `hyprdori-nvidia-power`) is tested only on a ROG Strix G16 G615LR (2025). Say so
+  in the reply, and make it do nothing, without errors or notifications, where the device or file
+  isn't there.
 - The machines: that laptop (an Intel iGPU drives the internal screen at scale 2, an RTX 5070 Ti the
   HDMI port; backlight via `nvidia_wmi_ec_backlight`), an NVIDIA-only desktop, and the test VM. Code
   that only one of them can exercise says which in the reply, with how the user can test it.
