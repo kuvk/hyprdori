@@ -52,7 +52,7 @@ vim.api.nvim_create_autocmd("FileType", {
 -- Flash what was just copied
 vim.api.nvim_create_autocmd("TextYankPost", {
   callback = function()
-    vim.hl.on_yank({ higroup = "YankHighlight", timeout = 150 })
+    vim.hl.hl_op({ higroup = "YankHighlight", timeout = 150 })
   end,
 })
 
