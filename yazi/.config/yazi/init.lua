@@ -7,7 +7,7 @@
 
 -- Nerd Font glyphs by code point, so editors can't mangle them
 local sep = {
-  left = "\u{e0b6}",  -- rounded, opening to the right
+  left = "\u{e0b6}", -- rounded, opening to the right
   right = "\u{e0b4}", -- rounded, closing to the right
 }
 -- Square in Game mode or with the corner radius at 0 (theme-set --shape)

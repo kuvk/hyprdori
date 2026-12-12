@@ -20,10 +20,17 @@ local THEME = os.getenv("HOME") .. "/.config/theme/current/swayimg.lua"
 
 -- Catppuccin, used until hyprdori-theme-set has written the theme file
 local fallback = {
-  base = 0xff1e1e2e, mantle = 0xff181825, crust = 0xff11111b,
-  surface0 = 0xff313244, surface1 = 0xff45475a, surface2 = 0xff585b70,
-  overlay1 = 0xff7f849c, text = 0xffcdd6f4, subtext0 = 0xffa6adc8,
-  accent = 0xff89b4fa, overlay_bg = 0xcc181825,
+  base = 0xff1e1e2e,
+  mantle = 0xff181825,
+  crust = 0xff11111b,
+  surface0 = 0xff313244,
+  surface1 = 0xff45475a,
+  surface2 = 0xff585b70,
+  overlay1 = 0xff7f849c,
+  text = 0xffcdd6f4,
+  subtext0 = 0xffa6adc8,
+  accent = 0xff89b4fa,
+  overlay_bg = 0xcc181825,
 }
 
 local function apply_theme()
@@ -111,16 +118,28 @@ do
 
   mode.on_key({ "plus", "Shift+plus", "equal" }, zoom(1.25))
   mode.on_key("minus", zoom(0.8))
-  mode.on_key("0", function() swayimg.viewer.set_fix_scale("optimal") end)
-  mode.on_key("w", function() swayimg.viewer.set_fix_scale("width") end)
+  mode.on_key("0", function()
+    swayimg.viewer.set_fix_scale("optimal")
+  end)
+  mode.on_key("w", function()
+    swayimg.viewer.set_fix_scale("width")
+  end)
 
-  mode.on_key("r", function() swayimg.viewer.rotate(90) end)
-  mode.on_key("Shift+r", function() swayimg.viewer.rotate(270) end)
+  mode.on_key("r", function()
+    swayimg.viewer.rotate(90)
+  end)
+  mode.on_key("Shift+r", function()
+    swayimg.viewer.rotate(270)
+  end)
   mode.on_key("i", toggle_info)
-  mode.on_key("q", function() swayimg.exit() end)
+  mode.on_key("q", function()
+    swayimg.exit()
+  end)
 end
 
-swayimg.slideshow.on_key("q", function() swayimg.exit() end)
+swayimg.slideshow.on_key("q", function()
+  swayimg.exit()
+end)
 
 local function select(dir)
   return function()
@@ -143,7 +162,9 @@ swayimg.gallery.on_key("Shift+j", function()
   swayimg.gallery.thumb_size = math.max(60, swayimg.gallery.thumb_size - 20)
 end)
 swayimg.gallery.on_key("i", toggle_info)
-swayimg.gallery.on_key("q", function() swayimg.exit() end)
+swayimg.gallery.on_key("q", function()
+  swayimg.exit()
+end)
 
 --------------------------------------------------------------------------------
 -- Theme switches (hyprdori-theme-set sends SIGUSR1)

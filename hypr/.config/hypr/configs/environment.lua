@@ -77,4 +77,7 @@ hl.env("EDITOR", "nvim")
 hl.env("VISUAL", "nvim")
 hl.env("SYSTEMD_EDITOR", "nvim")
 hl.env("TERMINAL", "kitty")
-hl.env("LG_CONFIG_FILE", os.getenv("HOME") .. "/.config/lazygit/config.yml," .. os.getenv("HOME") .. "/.config/theme/current/lazygit.yml")
+hl.env(
+  "LG_CONFIG_FILE",
+  os.getenv("HOME") .. "/.config/lazygit/config.yml," .. os.getenv("HOME") .. "/.config/theme/current/lazygit.yml"
+)

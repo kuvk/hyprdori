@@ -26,7 +26,6 @@ hl.config({
     force_split = 2,
   },
 
-
   binds = {
     workspace_back_and_forth = false,
     allow_workspace_cycles = true,

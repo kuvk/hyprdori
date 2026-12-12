@@ -11,7 +11,7 @@ local function bar_highlights()
   local defaults = require("bufferline.config").get().highlights or {}
   local result = {}
   for name in pairs(defaults) do
-    result[name] = { bg = name:find("selected") and p.lighter_bg or normal}
+    result[name] = { bg = name:find("selected") and p.lighter_bg or normal }
     if name:find("separator") then
       result[name].fg = normal
     end

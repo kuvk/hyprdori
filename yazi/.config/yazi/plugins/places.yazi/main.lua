@@ -18,8 +18,16 @@ local KEYS = "1234567890abcdefhijklmnoprstuvwxyz" -- no g/q: they read like comm
 
 -- File systems shown under "network"
 local NETWORK = {
-  cifs = true, smb3 = true, nfs = true, nfs4 = true, ["fuse.sshfs"] = true, sshfs = true,
-  ["fuse.rclone"] = true, davfs = true, ["fuse.davfs2"] = true, ["fuse.gvfsd-fuse"] = true,
+  cifs = true,
+  smb3 = true,
+  nfs = true,
+  nfs4 = true,
+  ["fuse.sshfs"] = true,
+  sshfs = true,
+  ["fuse.rclone"] = true,
+  davfs = true,
+  ["fuse.davfs2"] = true,
+  ["fuse.gvfsd-fuse"] = true,
 }
 
 local ICON = { place = "\u{f015}", bookmark = "\u{f02e}", drive = "\u{f0a0}", network = "\u{f0ac}", eject = "\u{f052}" }
@@ -84,7 +92,9 @@ end
 
 -- /proc/mounts escapes spaces and such as \040
 local function unescape(s)
-  return (s:gsub("\\(%d%d%d)", function(o) return string.char(tonumber(o, 8)) end))
+  return (s:gsub("\\(%d%d%d)", function(o)
+    return string.char(tonumber(o, 8))
+  end))
 end
 
 local function mounts()
@@ -120,7 +130,9 @@ local function unmounted()
     -- values are \x20
     local cols = {}
     for col in (line .. " "):gmatch("(.-) ") do
-      cols[#cols + 1] = col:gsub("\\x(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+      cols[#cols + 1] = col:gsub("\\x(%x%x)", function(h)
+        return string.char(tonumber(h, 16))
+      end)
     end
     local name, kind, hotplug, fstype, mountpoint, label, size = table.unpack(cols)
     if kind == "part" and hotplug == "1" and (fstype or "") ~= "" and fstype ~= "swap" and (mountpoint or "") == "" then
@@ -177,10 +189,10 @@ local function pick(list, title)
     cands[#cands + 1] = { on = KEYS:sub(i, i), desc = ICON[p.kind] .. "  " .. p.label }
   end
   if #cands == 0 then
-    ya.notify { title = title, content = "Nothing here", timeout = 3 }
+    ya.notify({ title = title, content = "Nothing here", timeout = 3 })
     return nil
   end
-  local idx = ya.which { cands = cands }
+  local idx = ya.which({ cands = cands })
   return idx and list[idx] or nil
 end
 
@@ -189,7 +201,7 @@ local function go(place)
     local out = command("udisksctl", { "mount", "-b", place.device }):output()
     local path = out and out.stdout:match("at (.-)%.?\n") or nil
     if not path then
-      ya.notify { title = "Places", content = "Could not mount " .. place.device, timeout = 5, level = "error" }
+      ya.notify({ title = "Places", content = "Could not mount " .. place.device, timeout = 5, level = "error" })
       return
     end
     place.path = path
@@ -204,13 +216,13 @@ function M:entry(job)
     local marks = read_lines(BOOKMARKS)
     for _, m in ipairs(marks) do
       if m == dir then
-        ya.notify { title = "Bookmarks", content = short(dir) .. " is already bookmarked", timeout = 3 }
+        ya.notify({ title = "Bookmarks", content = short(dir) .. " is already bookmarked", timeout = 3 })
         return
       end
     end
     marks[#marks + 1] = dir
     write_lines(BOOKMARKS, marks)
-    ya.notify { title = "Bookmarks", content = "Added " .. short(dir), timeout = 3 }
+    ya.notify({ title = "Bookmarks", content = "Added " .. short(dir), timeout = 3 })
   elseif action == "remove" then
     local marks = read_lines(BOOKMARKS)
     local list = {}
@@ -226,7 +238,7 @@ function M:entry(job)
         end
       end
       write_lines(BOOKMARKS, keep)
-      ya.notify { title = "Bookmarks", content = "Removed " .. short(chosen.path), timeout = 3 }
+      ya.notify({ title = "Bookmarks", content = "Removed " .. short(chosen.path), timeout = 3 })
     end
   else
     local chosen = pick(places(), "Places")

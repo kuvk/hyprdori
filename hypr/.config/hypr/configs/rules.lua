@@ -245,7 +245,13 @@ hl.window_rule({
 -- Apps floating at a size relative to the screen
 local fitted = {
   { name = "zathura", class = "^org\\.pwmt\\.zathura$", fit = { 0.5, 1 } },
-  { name = "qBittorrent", class = "^org\\.qbittorrent\\.qBittorrent$", title = ".*qBittorrent v.*", fit = { 0.65, 0.7 }, min_height = 560 },
+  {
+    name = "qBittorrent",
+    class = "^org\\.qbittorrent\\.qBittorrent$",
+    title = ".*qBittorrent v.*",
+    fit = { 0.65, 0.7 },
+    min_height = 560,
+  },
   { name = "coolercontrol", class = "^org\\.coolercontrol\\.CoolerControl$", fit = { 0.65, 0.5 }, min_height = 560 },
   { name = "swayimg", class = "^swayimg$", fit = { 0.7, 0.8 } },
   { name = "openrgb", class = "^org\\.openrgb\\.OpenRGB$", fit = { 0.6, 0.6 } },
@@ -255,7 +261,12 @@ local fitted = {
   { name = "localsend", class = "^org\\.localsend\\.localsend_app$", fit = { 0.45, 0.5 } },
   { name = "virt-manager", class = "^virt-manager$", title = "^Virtual Machine Manager$", fit = { 0.6, 0.7 } },
   -- a virtual machine's window ("NAME on QEMU/KVM") and the rest
-  { name = "virt-manager-windows", class = "^virt-manager$", title = "negative:^Virtual Machine Manager$", fit = { 0.5, 0.6 } },
+  {
+    name = "virt-manager-windows",
+    class = "^virt-manager$",
+    title = "negative:^Virtual Machine Manager$",
+    fit = { 0.5, 0.6 },
+  },
   { name = "nvidia-settings", class = "^nvidia-settings$", fit = { 0.5, 0.6 } },
   { name = "nm-connection-editor", class = "^nm-connection-editor$", fit = { 0.5, 0.6 } },
   { name = "pavucontrol", class = "^org\\.pulseaudio\\.pavucontrol$", fit = { 0.4, 0.55 } },
@@ -265,7 +276,12 @@ local fitted = {
 }
 
 for _, app in ipairs(fitted) do
-  fit_rule({ name = app.name, match = { class = app.class, title = app.title }, fit = app.fit, min_height = app.min_height })
+  fit_rule({
+    name = app.name,
+    match = { class = app.class, title = app.title },
+    fit = app.fit,
+    min_height = app.min_height,
+  })
 end
 
 -- Apps floating at their own size, centered

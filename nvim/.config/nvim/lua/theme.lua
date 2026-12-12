@@ -258,13 +258,17 @@ function M.setup()
   local uv = vim.uv or vim.loop
   local watcher = uv.new_fs_event()
   -- theme-set replaces the file atomically, so watch the directory
-  watcher:start(dir, {}, vim.schedule_wrap(function(err, name)
-    if not err and name == "nvim.lua" then
-      M.apply()
-    elseif not err and name == "shape" then
-      vim.api.nvim_exec_autocmds("User", { pattern = "ThemeShape" })
-    end
-  end))
+  watcher:start(
+    dir,
+    {},
+    vim.schedule_wrap(function(err, name)
+      if not err and name == "nvim.lua" then
+        M.apply()
+      elseif not err and name == "shape" then
+        vim.api.nvim_exec_autocmds("User", { pattern = "ThemeShape" })
+      end
+    end)
+  )
 end
 
 return M

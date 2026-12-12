@@ -89,10 +89,10 @@ for key, dir in pairs(dirs) do
 end
 
 -- Resize
-hl.bind(mainMod .. " + CONTROL + h", hl.dsp.window.resize({ x = -20, y = 0, relative = true}), { repeating = true }) -- Shrink width
-hl.bind(mainMod .. " + CONTROL + j", hl.dsp.window.resize({ x = 0, y = -20, relative = true}), { repeating = true }) -- Shrink height
-hl.bind(mainMod .. " + CONTROL + k", hl.dsp.window.resize({ x = 0, y = 20, relative = true}), { repeating = true }) -- Grow height
-hl.bind(mainMod .. " + CONTROL + l", hl.dsp.window.resize({ x = 20, y = 0, relative = true}), { repeating = true }) -- Grow width
+hl.bind(mainMod .. " + CONTROL + h", hl.dsp.window.resize({ x = -20, y = 0, relative = true }), { repeating = true }) -- Shrink width
+hl.bind(mainMod .. " + CONTROL + j", hl.dsp.window.resize({ x = 0, y = -20, relative = true }), { repeating = true }) -- Shrink height
+hl.bind(mainMod .. " + CONTROL + k", hl.dsp.window.resize({ x = 0, y = 20, relative = true }), { repeating = true }) -- Grow height
+hl.bind(mainMod .. " + CONTROL + l", hl.dsp.window.resize({ x = 20, y = 0, relative = true }), { repeating = true }) -- Grow width
 
 -- Mouse bindings
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true }) -- Move window

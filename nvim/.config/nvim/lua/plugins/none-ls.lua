@@ -107,7 +107,6 @@ return {
           command = "/usr/lib/qt6/bin/qmlformat",
           extra_args = { "--indent-width", "4" },
         }),
-
       },
     })
   end,
