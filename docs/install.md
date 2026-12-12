@@ -98,8 +98,9 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    splash's kernel options; the initramfs is built again.
 3. **Login screen:** Hyprdori's theme and settings; the settings files it set aside come back, and
    the login screen it replaced is turned on again (otherwise SDDM stays, in its own look).
-4. **System files:** logind's lock delay, the browsers' color policy, `/var/lib/hyprdori`,
-   `/etc/hyprdori`; it asks whether to keep the snapshots.
+4. **System files:** logind's lock delay, the browsers' color policy, the services masked for an
+   ASUS laptop (power-profiles-daemon) unmasked, `/var/lib/hyprdori`, `/etc/hyprdori`; it asks
+   whether to keep the snapshots.
 5. **Home folder:** the update check's timer, the NumberPad's service, the theme files rendered
    outside the repo (while they're still what the theme made), Firefox's and Thunderbird's theme
    links and `user.js` block (`hyprdori-mozilla-theme --remove`), the links; the files moved out of
@@ -176,16 +177,17 @@ It runs these steps, in order:
    install stops here and names it: nothing after the packages is set up, and running `install.sh`
    again goes on from there. A failed package of the other sections is only named. Then the home
    folder's own folders (Documents, Downloads, Pictures, ...: `xdg-user-dirs-update`).
-7. **Services:** NetworkManager, bluetooth, power-profiles-daemon, fstrim.timer; sddm with
-   Hyprdori's login screen (another one it replaces turned off); NVIDIA's suspend services (and
-   nvidia-powerd on laptops); coolercontrold on a desktop; qemu-guest-agent and spice-vdagentd in a
-   VM; libvirtd and Docker's socket with VMs (and you in the `libvirt` group, its NAT network on at
-   boot); your weekly update check (`hyprdori-update-check.timer`). logind gets 15 s to wait for the
-   lock before a suspend. On an ASUS laptop with an NVIDIA card next to another GPU, the card's
-   power settings are built and installed (`hyprdori-nvidia-power install`: asus-linux's
-   `nvidia-laptop-power-cfg`, a package built from `packages/`). The NumberPad's driver, when
-   chosen, is built and installed (`hyprdori-numberpad install`): a package of Hyprdori's own with a
-   user service.
+7. **Services:** NetworkManager, bluetooth, power-profiles-daemon (masked on an ASUS laptop instead,
+   as the ASUS-Linux guide says: asusd sets the power mode there, and the two would fight),
+   fstrim.timer; sddm with Hyprdori's login screen (another one it replaces turned off); NVIDIA's
+   suspend services (and nvidia-powerd on laptops); coolercontrold on a desktop; qemu-guest-agent
+   and spice-vdagentd in a VM; libvirtd and Docker's socket with VMs (and you in the `libvirt`
+   group, its NAT network on at boot); your weekly update check (`hyprdori-update-check.timer`).
+   logind gets 15 s to wait for the lock before a suspend. On an ASUS laptop with an NVIDIA card
+   next to another GPU, the card's power settings are built and installed
+   (`hyprdori-nvidia-power install`: asus-linux's `nvidia-laptop-power-cfg`, a package built from
+   `packages/`). The NumberPad's driver, when chosen, is built and installed
+   (`hyprdori-numberpad install`): a package of Hyprdori's own with a user service.
 8. **Shell:** zsh as your login shell, its plugins (`hyprdori-zsh-plugins`), yazi's plugins
    (`ya pkg install` from `yazi/.config/yazi/package.toml`), herdr's navigation plugin, Neovim's
    plugins at `lazy-lock.json`'s versions (the lock file unchanged; `init.lua` checks out lazy.nvim
@@ -261,7 +263,7 @@ login screen's colors follow on their own (`/var/lib/hyprdori/theme.conf`).
 | `/etc/hyprdori/menu` | the boot menu is Hyprdori's (for `hyprdori-installed` where the ESP is mounted for root only) | `limine/install.sh` (`--plain` removes it) |
 | A Limine's own menu, `ESP/…/limine.conf.hyprdori-bak` and `/etc/default/limine.hyprdori-bak`, and the tools that wrote it (`limine-mkinitcpio-hook`, `limine-entry-tool`) removed | when Hyprdori's menu takes its place; `uninstall.sh` offers it all back, and then removes Hyprdori's `ESP/EFI/limine/` and its boot entry where they were added and don't read the own menu (archinstall's Limine in `EFI/BOOT/`, say: Hyprdori's, first in the boot order, would find no menu) | `install.sh` |
 | `/etc/hyprdori/limine-entries.conf` | other systems' boot menu entries, added below Arch Linux, and above them up to four menu options (timeout, quiet, remember_last_entry, default_entry) (`hyprdori-archinstall` writes the ones it finds: [arch-install.md](arch-install.md)); otherwise made with only comments and examples from `limine/limine-entries.conf` | `hyprdori-archinstall` or `install.sh` once, then you; read by `limine/install.sh` |
-| `/etc/hyprdori/install.log` | what `install.sh` changed outside the home folder and the packages and Flathub apps it added, a line each (`backup`, `file`, `enable`, `disable`, `hook`, `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`, `removed`, `limine-efi`: whether `ESP/EFI/limine/` and its boot entry were there before the menu's first install) | `install.sh`; read by `uninstall.sh` |
+| `/etc/hyprdori/install.log` | what `install.sh` changed outside the home folder and the packages and Flathub apps it added, a line each (`backup`, `file`, `enable`, `disable`, `mask`, `hook`, `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`, `removed`, `limine-efi`: whether `ESP/EFI/limine/` and its boot entry were there before the menu's first install) | `install.sh`; read by `uninstall.sh` |
 | `/etc/hyprdori/boot-theme` | what the boot splash and menu were last built from (a checksum) | `hyprdori-theme-boot` |
 | `/usr/share/plymouth/themes/hyprdori/`, `/etc/plymouth/plymouthd.conf` (`.bak` when another theme was set), `/etc/initcpio/install/luks-poweroff` and `/etc/initcpio/hooks/luks-poweroff` (and the hook in `HOOKS`), `/etc/systemd/system/plymouth-quit.service.d/hyprdori.conf` (the splash kept until the login screen or desktop shows) | the boot splash | `plymouth/install.sh` |
 | `/etc/sddm.conf.d/hyprdori.conf`, `/etc/sddm.conf.d/autologin.conf`, `/etc/sddm.conf` (yours), `/etc/sddm.hyprdori-backup/` (settings files set aside), `/usr/share/sddm/themes/hyprdori/`, `/usr/share/sddm/hypr/`, `/usr/share/sddm/faces/<you>.face.icon` | the login screen | `sddm/install.sh`, `hyprdori-theme-boot` |

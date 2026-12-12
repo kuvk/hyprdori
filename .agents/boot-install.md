@@ -53,9 +53,9 @@ log out, reboot or restart SDDM.
   the user to add (the splash's kernel options).
 - Every change `install.sh` makes outside the home folder, and every package it adds, gets a
   `record` line in `/etc/hyprdori/install.log` (`backup`, `file`, `enable`, `disable`, `hook`,
-  `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`), and `uninstall.sh` learns to undo
-  it, keeping the machine bootable. Machines installed before the record are undone by known names:
-  a new file of Hyprdori's has a name that says so.
+  `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`, `mask`), and `uninstall.sh` learns
+  to undo it, keeping the machine bootable. Machines installed before the record are undone by known
+  names: a new file of Hyprdori's has a name that says so.
 
 ## Kept in more than one place
 

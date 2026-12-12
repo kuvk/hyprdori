@@ -199,6 +199,9 @@ Singleton {
             if (profileFile.last !== "" && now !== profileFile.last)
                 root.show("power", now);
             profileFile.last = now;
+            // the battery dropdown's current mode where asusd sets it
+            if (Battery.kernelProfile !== now)
+                Battery.kernelProfile = now;
         }
     }
 

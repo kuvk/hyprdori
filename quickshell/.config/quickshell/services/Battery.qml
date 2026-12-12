@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.config
 
@@ -32,9 +33,22 @@ Singleton {
     }
     readonly property real health: battery?.healthSupported ? battery.healthPercentage : -1
 
-    // Power modes (power-profiles-daemon; on ASUS laptops asusd maps them to Quiet /
-    // Balanced / Performance), for the battery dropdown and the OSD. `kernel`: the names in
-    // /sys/firmware/acpi/platform_profile.
+    // Power modes, for the battery dropdown and the OSD. Where asusctl is installed (an ASUS
+    // laptop) asusd sets them, and power-profiles-daemon is masked (install.sh, as the ASUS-Linux
+    // guide says: the two would fight): the mode is the kernel's platform_profile, which the OSD
+    // reads anyway and passes on (`kernelProfile`, services/Osd.qml), and changes with asusctl.
+    // Elsewhere power-profiles-daemon's. `kernel`: the names in /sys/firmware/acpi/platform_profile;
+    // `label` is asusctl's name too.
+    property bool asusd: false
+    property string kernelProfile: ""
+
+    // once at startup
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v asusctl"]
+        onExited: code => root.asusd = code === 0
+    }
+
     readonly property var powerModes: [
         { label: "Quiet", profile: PowerProfile.PowerSaver, kernel: ["quiet", "low-power"], icon: Icons.moon },
         { label: "Balanced", profile: PowerProfile.Balanced, kernel: ["balanced"], icon: Icons.sliders },
@@ -53,10 +67,20 @@ Singleton {
     // the current one (index loop: var arrays don't take .find here)
     readonly property var powerMode: {
         for (let i = 0; i < powerModes.length; i++) {
-            if (powerModes[i].profile === PowerProfiles.profile)
+            if (asusd ? powerModes[i].kernel.includes(kernelProfile) : powerModes[i].profile === PowerProfiles.profile)
                 return powerModes[i];
         }
         return powerModes[1];
+    }
+
+    // whether Performance is offered (asusd has it on every ROG laptop)
+    readonly property bool hasPerformance: asusd || PowerProfiles.hasPerformanceProfile
+
+    function setPowerMode(mode: var): void {
+        if (asusd)
+            Quickshell.execDetached(["asusctl", "profile", "set", mode.label]);
+        else
+            PowerProfiles.profile = mode.profile;
     }
 
     readonly property string state: {

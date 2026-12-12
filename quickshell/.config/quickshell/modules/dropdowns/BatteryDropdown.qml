@@ -88,11 +88,11 @@ Dropdown {
 
                 // equal shares of the row
                 Layout.preferredWidth: 1
-                visible: modelData.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
+                visible: modelData.profile !== PowerProfile.Performance || Battery.hasPerformance
                 icon: modelData.icon
                 text: modelData.label
-                current: PowerProfiles.profile === modelData.profile
-                onClicked: PowerProfiles.profile = modelData.profile
+                current: Battery.powerMode.label === modelData.label
+                onClicked: Battery.setPowerMode(modelData)
             }
         }
     }

@@ -129,7 +129,9 @@ wanted_flatpaks() {
 }
 # The system services enabled for the chosen lists
 services_for() {
-    local services=(NetworkManager bluetooth power-profiles-daemon fstrim.timer)
+    local services=(NetworkManager bluetooth fstrim.timer)
+    # On an ASUS laptop asusd sets the power mode, and power-profiles-daemon is masked instead
+    [[ " ${groups[*]} " == *" laptop "* ]] || services+=(power-profiles-daemon)
     [[ $login == sddm ]] && services+=(sddm)
     if [[ " ${groups[*]} " == *" nvidia "* ]]; then
         services+=(nvidia-suspend nvidia-hibernate nvidia-resume)
@@ -179,6 +181,8 @@ dry_report() {
     step "Services"
     mapfile -t names < <(services_for)
     echo "Would enable: ${names[*]}, and the weekly update check"
+    [[ " ${groups[*]} " == *" laptop "* && $(systemctl is-enabled power-profiles-daemon 2>/dev/null) != masked ]] &&
+        echo "Would mask power-profiles-daemon (asusd sets the power mode)"
     $nvidia_power && echo "Would build and install the NVIDIA card's power settings (hyprdori-nvidia-power install)"
     $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
     [[ $login == sddm && -n $dm && $dm != sddm ]] && echo "Would turn off $dm (SDDM takes its place)"
@@ -597,6 +601,18 @@ for unit in "${services[@]}"; do
         note "Couldn't enable $unit"
     fi
 done
+# On an ASUS laptop asusd sets the power mode (the platform profile and the CPU's energy
+# preference) on its own; power-profiles-daemon would fight it, so it's masked, as the ASUS-Linux
+# guide says. The shell's power modes then go through asusctl
+if [[ " ${groups[*]} " == *" laptop "* && $(systemctl is-enabled power-profiles-daemon 2>/dev/null) != masked ]]; then
+    sudo systemctl disable --now power-profiles-daemon.service &>/dev/null
+    if sudo systemctl mask power-profiles-daemon.service &>/dev/null; then
+        echo "Masked power-profiles-daemon (asusd sets the power mode)"
+        record mask power-profiles-daemon.service
+    else
+        note "Couldn't mask power-profiles-daemon"
+    fi
+fi
 # Per user: the weekly update check (Saturdays; a notification when updates wait), linked from bin
 systemctl --user daemon-reload
 if systemctl --user enable --now hyprdori-update-check.timer &>/dev/null; then
