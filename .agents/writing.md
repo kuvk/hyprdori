@@ -22,7 +22,7 @@ any commit.
   `install.sh` has stowed `local` (`~/.src/hyprdori/install.sh`), a bash console before the login
   shell is zsh, and anything behind `sudo`. Scripts, units and timers always use full paths.
 - Documents (`README.md`, `docs/`, `AGENTS.md`, these guides) are committed with the change they
-  describe. Notes about one machine stay out of the repo, in `~/machine-mds/`.
+  describe. Notes about one machine stay out of the repo, in `~/.machine/`.
 - The repo is public: no e-mail addresses, IPs, network names, serial numbers or paths into the
   personal folders in any committed file.
 

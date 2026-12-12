@@ -7,7 +7,7 @@ doesn't boot or log in. `docs/install.md` covers the installers and every system
 ("What the installers change outside your home folder"); `docs/arch-install.md` covers
 `hyprdori-archinstall`, the optional Arch install before it. The maintainer's test notes (the VMs,
 the kinds of Arch install they cover, what has been tested) are kept outside the repo, in
-`~/machine-mds/testing.md` where it exists.
+`~/.machine/testing.md` where it exists.
 
 ## Plan, then wait
 
@@ -97,10 +97,10 @@ log out, reboot or restart SDDM.
 
 ## Testing
 
-The user tests in VMs (a clean state, then `boot.sh`; the notes in `~/machine-mds/testing.md`), then
-on the laptop. A change to the boot parts goes through the installs there it touches, each followed
-by `uninstall.sh` and a reboot; the notes' Coverage table is updated with what was run. Give the
-exact commands to run and what to look for.
+The user tests in VMs (a clean state, then `boot.sh`; the notes in `~/.machine/testing.md`), then on
+the laptop. A change to the boot parts goes through the installs there it touches, each followed by
+`uninstall.sh` and a reboot; the notes' Coverage table is updated with what was run. Give the exact
+commands to run and what to look for.
 
 Dual-booting with Windows isn't tested yet. A change to other systems' boot entries
 (`limine/install.sh --scan`, `limine-entries.conf`, `hyprdori-archinstall`'s other systems and its
