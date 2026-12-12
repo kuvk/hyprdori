@@ -101,10 +101,11 @@ return {
         -- Python formatting: isort, then Black. Ruff is a language server (lsp-config.lua)
         null_ls.builtins.formatting.isort,
         null_ls.builtins.formatting.black,
-        -- Qt 6's, as /usr/bin/qmlformat is Qt 5's and has no indent option
+        -- Qt 6's, as /usr/bin/qmlformat is Qt 5's and has no indent option. Four spaces, as the
+        -- shell is written (hyprdori-check finds its windows by "    title:")
         null_ls.builtins.formatting.qmlformat.with({
           command = "/usr/lib/qt6/bin/qmlformat",
-          extra_args = { "--indent-width", "2" },
+          extra_args = { "--indent-width", "4" },
         }),
 
       },
