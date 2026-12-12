@@ -12,6 +12,7 @@
 #                             vm          inside a virtual machine
 #                             nvidia intel amd   a GPU of that maker
 #                             hybrid      a laptop with an NVIDIA GPU next to another one
+#                             intel-wifi  an Intel Wi-Fi card (the iwlwifi driver has one)
 #                             battery     has a battery of its own (a mouse's doesn't count)
 #                             on-battery  running on it (not plugged in)
 #                             btrfs       the root file system is btrfs
@@ -64,6 +65,7 @@ check() {
         intel) has_gpu 0x8086 ;;
         amd) has_gpu 0x1002 ;;
         hybrid) check laptop && has_gpu 0x10de && (($(gpus | wc -l) >= 2)) ;;
+        intel-wifi) compgen -G '/sys/bus/pci/drivers/iwlwifi/0000:*' >/dev/null ;;
         battery) [[ -n $(batteries) ]] ;;
         on-battery)
             local supply
@@ -103,7 +105,7 @@ firmware() {
 
 case ${1:-} in
     "")
-        for name in laptop asus numberpad vm hybrid battery on-battery btrfs encrypted; do
+        for name in laptop asus numberpad vm hybrid intel-wifi battery on-battery btrfs encrypted; do
             check "$name" && answer=yes || answer=no
             printf '%-12s %s\n' "$name" "$answer"
         done

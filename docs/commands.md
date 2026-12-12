@@ -817,6 +817,7 @@ several checks all must hold. Nothing is cached; a check reads a few files under
 | `laptop` `asus` `vm` | a laptop's case; a laptop made by ASUS; inside a virtual machine |
 | `numberpad` | an ASUS touchpad with the NumberPad `hyprdori-numberpad` is set up for (`ASCF1400 2808:0242`, a ROG Strix G16 G615LR's) |
 | `nvidia` `intel` `amd` `hybrid` | a GPU of that maker; a laptop with NVIDIA next to another GPU |
+| `intel-wifi` | an Intel Wi-Fi card (the `iwlwifi` driver has one) |
 | `battery` `on-battery` | a battery of its own (a mouse's doesn't count); running on it |
 | `btrfs` `encrypted` | the root file system is btrfs; the initramfs unlocks encrypted drives |
 | `gpus` | every GPU's PCI vendor id |

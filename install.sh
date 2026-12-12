@@ -184,6 +184,8 @@ dry_report() {
     [[ " ${groups[*]} " == *" laptop "* && $(systemctl is-enabled power-profiles-daemon 2>/dev/null) != masked ]] &&
         echo "Would mask power-profiles-daemon (asusd sets the power mode)"
     $nvidia_power && echo "Would build and install the NVIDIA card's power settings (hyprdori-nvidia-power install)"
+    $laptop && "$hw" intel-wifi && [[ ! -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] &&
+        echo "Would turn on the Intel Wi-Fi's power saving (/etc/modprobe.d/hyprdori-iwlwifi.conf)"
     $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
     [[ $login == sddm && -n $dm && $dm != sddm ]] && echo "Would turn off $dm (SDDM takes its place)"
     step "Snapshots"
@@ -630,6 +632,13 @@ fi
 if $numberpad; then
     "$hyprdori/local/.local/bin/hyprdori-numberpad" install ||
         note "The NumberPad's driver wasn't installed; hyprdori-numberpad install tries again."
+fi
+# A laptop's Intel Wi-Fi saves power between packets (the ASUS-Linux guide's advice; the driver's
+# default is off). The driver reads it when it loads: from the next boot
+if $laptop && "$hw" intel-wifi && [[ ! -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]]; then
+    record file /etc/modprobe.d/hyprdori-iwlwifi.conf
+    echo 'options iwlwifi power_save=1' | sudo install -Dm644 /dev/stdin /etc/modprobe.d/hyprdori-iwlwifi.conf
+    echo "The Intel Wi-Fi saves power from the next boot (/etc/modprobe.d/hyprdori-iwlwifi.conf)"
 fi
 # The lock screen gets up to 15 s, not logind's 5, to come up before a suspend
 # (hyprdori-sleep-lock). logind reads it on reload.

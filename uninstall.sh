@@ -110,7 +110,7 @@ This removes Hyprdori from this machine:
   the boot menu's look$($menu && echo " (Limine: a plain menu, or removed if another boot loader boots this machine)")
   $($splash && echo "the boot splash (Plymouth's hook and theme), the initramfs built again" || echo "no boot splash of Hyprdori's here")
   $($login && echo "the login screen's look and settings (SDDM's own come back)" || echo "no login screen of Hyprdori's here")
-  Hyprdori's system files (logind's lock delay, a masked power-profiles-daemon, the browsers' color policy, /var/lib/hyprdori, /etc/hyprdori)
+  Hyprdori's system files (logind's lock delay, the Wi-Fi's power saving, a masked power-profiles-daemon, the browsers' color policy, /var/lib/hyprdori, /etc/hyprdori)
   then it offers to remove $($have_record && echo "the packages install.sh added" || echo "nothing more: no record of what install.sh added")$(pacman -Q hyprdori-asus-numberpad &>/dev/null && echo ", and the NumberPad's driver")
 MSG
     if $dry; then
@@ -235,6 +235,7 @@ MSG
     step "System files"
     grep -qs '^InhibitDelayMaxSec=15$' /etc/systemd/logind.conf.d/20-inhibit-delay.conf &&
         run sudo rm -f /etc/systemd/logind.conf.d/20-inhibit-delay.conf
+    [[ -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] && run sudo rm -f /etc/modprobe.d/hyprdori-iwlwifi.conf
     # the services masked for the hardware's own (power-profiles-daemon, for asusd), back as they were
     local masked
     while read -r masked; do
