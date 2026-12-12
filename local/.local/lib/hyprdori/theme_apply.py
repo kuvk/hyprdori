@@ -145,7 +145,8 @@ def spicetify_follows() -> bool:
         return False
     return (
         shutil.which("spicetify") is not None
-        and re.search(r"^current_theme\s*=\s*hyprdori\s*$", config, re.MULTILINE) is not None
+        and re.search(r"^current_theme\s*=\s*hyprdori\s*$", config, re.MULTILINE)
+        is not None
     )
 
 
@@ -185,7 +186,10 @@ def reload_apps(theme: dict) -> None:
     redraw_prompts()
     if (
         shutil.which("tmux")
-        and subprocess.run(["tmux", "info"], capture_output=True, check=False).returncode == 0
+        and subprocess.run(
+            ["tmux", "info"], capture_output=True, check=False
+        ).returncode
+        == 0
     ):
         run_quiet(["tmux", "source-file", str(HOME / ".tmux.conf")])
     # a running cliamp re-reads the theme file when told to switch to it
@@ -216,7 +220,10 @@ def reload_apps(theme: dict) -> None:
             path = theme["dir"] / path
         if path.exists():
             out = subprocess.run(
-                ["hyprctl", "monitors", "-j"], capture_output=True, text=True, check=False
+                ["hyprctl", "monitors", "-j"],
+                capture_output=True,
+                text=True,
+                check=False,
             )
             try:
                 monitors = [m["name"] for m in json.loads(out.stdout)]
@@ -334,7 +341,10 @@ def set_shape(shape: str) -> None:
     # templates that draw corners (lazygit)
     generate(current_theme())
     # nvim watches the file
-    if subprocess.run(["tmux", "info"], capture_output=True, check=False).returncode == 0:
+    if (
+        subprocess.run(["tmux", "info"], capture_output=True, check=False).returncode
+        == 0
+    ):
         run_quiet(["tmux", "source-file", str(HOME / ".tmux.conf")])
     restart_yazi()
     btop_corners(shape)
@@ -352,7 +362,9 @@ def btop_corners(shape: str) -> None:
             text = conf.read_text()
         except OSError:
             continue
-        new = re.sub(r"^rounded_corners\s*=.*$", line, text, count=1, flags=re.MULTILINE)
+        new = re.sub(
+            r"^rounded_corners\s*=.*$", line, text, count=1, flags=re.MULTILINE
+        )
         if new != text:
             conf.write_text(new)
             changed = True

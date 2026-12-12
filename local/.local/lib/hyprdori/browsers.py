@@ -30,7 +30,9 @@ def default_entry() -> str:
     """The default browser's launcher entry (chromium.desktop), or "" when none is set."""
     if not shutil.which("xdg-settings"):
         return ""
-    out = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True)
+    out = subprocess.run(
+        ["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True
+    )
     return out.stdout.strip()
 
 

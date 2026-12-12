@@ -30,7 +30,10 @@ OUTPUT = HERE / "templates/eza-theme.yml.tpl"
 def yazi_preset(argv: list[str]) -> dict:
     if argv:
         return tomllib.loads(Path(argv[0]).read_text())
-    version = re.search(r"Version:\s*([\d.]+)", subprocess.run(["yazi", "--version"], capture_output=True, text=True).stdout)
+    version = re.search(
+        r"Version:\s*([\d.]+)",
+        subprocess.run(["yazi", "--version"], capture_output=True, text=True).stdout,
+    )
     if not version:
         raise SystemExit("Can't tell yazi's version; pass its preset theme-dark.toml")
     url = f"https://raw.githubusercontent.com/sxyazi/yazi/v{version.group(1)}/yazi-config/preset/theme-dark.toml"
@@ -45,14 +48,32 @@ def color(value: str) -> str:
 
 def our_icons() -> tuple[dict, dict, dict]:
     icons = tomllib.loads(ICONS.read_text())
-    dirs = {n: (d["icon"], "{{ accent }}") for d in icons.get("dir", []) for n in d.get("names", [])}
-    files = {n: (f["icon"], color(f.get("color", "text"))) for f in icons.get("file", []) for n in f.get("names", [])}
-    exts = {n: (e["icon"], color(e.get("color", "text"))) for e in icons.get("ext", []) for n in e.get("names", [])}
+    dirs = {
+        n: (d["icon"], "{{ accent }}")
+        for d in icons.get("dir", [])
+        for n in d.get("names", [])
+    }
+    files = {
+        n: (f["icon"], color(f.get("color", "text")))
+        for f in icons.get("file", [])
+        for n in f.get("names", [])
+    }
+    exts = {
+        n: (e["icon"], color(e.get("color", "text")))
+        for e in icons.get("ext", [])
+        for n in e.get("names", [])
+    }
     return dirs, files, exts
 
 
 def entry(glyph: str, color: str) -> str:
-    return "{icon: {glyph: " + json.dumps(glyph, ensure_ascii=False) + ", style: {foreground: " + json.dumps(color) + "}}}"
+    return (
+        "{icon: {glyph: "
+        + json.dumps(glyph, ensure_ascii=False)
+        + ", style: {foreground: "
+        + json.dumps(color)
+        + "}}}"
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -61,7 +82,9 @@ def main(argv: list[str]) -> int:
 
     # eza matches folders and files by name in one list: yazi's, then ours on top
     filenames = {e["name"]: (e["text"], e["fg"]) for e in preset.get("files", [])}
-    filenames.update({e["name"]: (e["text"], "{{ accent }}") for e in preset.get("dirs", [])})
+    filenames.update(
+        {e["name"]: (e["text"], "{{ accent }}") for e in preset.get("dirs", [])}
+    )
     filenames.update(dirs)
     filenames.update(files)
     extensions = {e["name"]: (e["text"], e["fg"]) for e in preset.get("exts", [])}
@@ -72,9 +95,15 @@ def main(argv: list[str]) -> int:
         "# The template comes from yazi's icons and icons.toml (theme/.config/theme/eza-icons.py):",
         "# edit icons.toml and run that script instead.",
         "filenames:",
-        *(f"  {json.dumps(name, ensure_ascii=False)}: {entry(*v)}" for name, v in sorted(filenames.items())),
+        *(
+            f"  {json.dumps(name, ensure_ascii=False)}: {entry(*v)}"
+            for name, v in sorted(filenames.items())
+        ),
         "extensions:",
-        *(f"  {json.dumps(name, ensure_ascii=False)}: {entry(*v)}" for name, v in sorted(extensions.items())),
+        *(
+            f"  {json.dumps(name, ensure_ascii=False)}: {entry(*v)}"
+            for name, v in sorted(extensions.items())
+        ),
     ]
     OUTPUT.write_text("\n".join(out) + "\n")
     print(f"{OUTPUT}: {len(filenames)} file names, {len(extensions)} extensions")

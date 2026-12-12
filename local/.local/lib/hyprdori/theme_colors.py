@@ -57,7 +57,9 @@ HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def notify(body: str) -> None:
-    subprocess.run([str(HOME / ".local/bin/hyprdori-notify"), "theme", body], check=False)
+    subprocess.run(
+        [str(HOME / ".local/bin/hyprdori-notify"), "theme", body], check=False
+    )
 
 
 def run_quiet(cmd: list[str]) -> None:

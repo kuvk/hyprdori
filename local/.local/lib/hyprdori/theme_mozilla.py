@@ -37,12 +37,18 @@ def profiles_in_use() -> list[Path]:
         except configparser.Error:
             continue
         sections = [ini[name] for name in ini.sections()]
-        paths = [s["Default"] for s in sections if s.name.startswith("Install") and s.get("Default")]
+        paths = [
+            s["Default"]
+            for s in sections
+            if s.name.startswith("Install") and s.get("Default")
+        ]
         if not paths:
             paths = [
                 s["Path"]
                 for s in sections
-                if s.name.startswith("Profile") and s.get("Default") == "1" and s.get("Path")
+                if s.name.startswith("Profile")
+                and s.get("Default") == "1"
+                and s.get("Path")
             ]
         for path in paths:
             # a relative path (the usual) is under the root; Path drops the root for an absolute one
@@ -66,7 +72,10 @@ def without_block(text: str) -> str:
 
 def ours(sheet: Path) -> bool:
     """A link to Hyprdori's stylesheet, also one made under another home folder."""
-    return sheet.is_symlink() and Path(os.readlink(sheet)).parts[-3:] == STYLESHEET.parts[-3:]
+    return (
+        sheet.is_symlink()
+        and Path(os.readlink(sheet)).parts[-3:] == STYLESHEET.parts[-3:]
+    )
 
 
 def link(profile: Path) -> list[str]:
