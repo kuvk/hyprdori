@@ -60,7 +60,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter", "BufRead", "BufNewFile" }, {
   callback = function()
     local ft = vim.bo.filetype
-    local with_col80 = {
+    local with_col100 = {
       python = true,
       c = true,
       cpp = true,
@@ -68,8 +68,8 @@ vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter", "BufRead", "BufNewFile"
       lua = true,
     }
 
-    if with_col80[ft] then
-      vim.cmd("set colorcolumn=80")
+    if with_col100[ft] then
+      vim.cmd("set colorcolumn=100")
     else
       vim.cmd("set colorcolumn=0")
     end
