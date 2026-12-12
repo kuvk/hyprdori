@@ -26,6 +26,27 @@ any commit.
 - The repo is public: no e-mail addresses, IPs, network names, serial numbers or paths into the
   personal folders in any committed file.
 
+## Formatting
+
+Code is formatted as Neovim formats it (`<leader>gf`). The tools and their flags live in one place,
+`nvim/.config/nvim/lua/plugins/none-ls.lua`; the tools come from Mason
+(`~/.local/share/nvim/mason/bin`), qmlformat from Qt 6.
+
+- Shell and zsh: ShellCheck's own fixes, then `shfmt -i 4 -ci` (`-ln zsh` for zsh).
+- Lua: `stylua --indent-type Spaces --indent-width 2`. Not the themes' `neovim.lua`, kept as they
+  come.
+- Python: `isort`, then `black`. ruff (ignoring F403, F405, E402, as `lsp-config.lua` does) and
+  pyright find nothing.
+- QML: `qmlformat --indent-width 4`, on a file being changed. The shell's files aren't formatted as
+  a whole: it would expand their compact one-liners. qmllint and qmlls find the shell's own modules
+  only through `quickshell/.config/quickshell/.qmlls.ini`: an empty file there (gitignored, one per
+  machine) becomes a link to Quickshell's generated module tree on its next reload.
+
+Reformatting many files is a commit of its own, layout only, and proven so: each file's shfmt syntax
+tree without positions (`shfmt --to-json`) the same as before, `stylua --verify`, black's own check.
+A script that may be running is written to a new file and renamed over the old one: bash reads a
+running script as it goes.
+
 ## Commits
 
 Only when told to commit. Then:
