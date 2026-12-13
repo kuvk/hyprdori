@@ -308,7 +308,7 @@ fi
 if ask "Virtual machines and Docker ([vm] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(vm)
 fi
-ask "Flatpak apps: Obsidian, Flatseal ([flatpak] in packages/apps.conf)?" y && groups+=(flatpak)
+ask "Flatpak apps: Flatseal ([flatpak] in packages/apps.conf)?" y && groups+=(flatpak)
 # The boot menu, splash and login screen ([menu], [splash], [login] in packages/system.conf):
 # each only when chosen, and kept once set up (uninstall.sh removes them). What's there already
 # picks the defaults
