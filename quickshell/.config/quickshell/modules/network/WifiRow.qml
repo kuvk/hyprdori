@@ -50,7 +50,18 @@ ColumnLayout {
         enabled: !Network.busy || row.busyHere
         onClicked: dropdown.activate(row.net)
 
-        // Forget a known network (on hover for one with a password); a lock otherwise
+        // The bands it answers on: a router may name its bands apart ("home", "home 5GHz")
+        StyledText {
+            readonly property var bands: Network.networkBands[row.net.ssid] ?? []
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: bands.length > 0
+            text: `${bands.join(" · ")} GHz`
+            color: Theme.dimText
+            font.pixelSize: Theme.smallSize
+            rightPadding: 4
+        }
+
         IconButton {
             visible: row.canForget && (!row.net.secured || item.containsMouse)
             icon: Icons.close

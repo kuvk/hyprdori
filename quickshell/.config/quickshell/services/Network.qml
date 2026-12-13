@@ -621,6 +621,8 @@ Singleton {
     property string bandCurrent: "" // "2.4" | "5" | "6"
     property string bandSelected: "auto"
     property var bandAvailable: []
+    // each network in range: the bands it answers on, { "home 5GHz": ["5"] }
+    property var networkBands: ({})
     property string pendingBand: ""
     readonly property bool bandBusy: pendingBand !== ""
     readonly property string bandEffective: pendingBand || bandSelected
@@ -650,6 +652,7 @@ Singleton {
                     root.bandCurrent = b.band ?? "";
                     root.bandSelected = b.selected ?? "auto";
                     root.bandAvailable = b.available ?? [];
+                    root.networkBands = b.networks ?? {};
                 } catch (e) {}
             }
         }

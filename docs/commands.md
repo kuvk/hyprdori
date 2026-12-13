@@ -469,7 +469,7 @@ The Network dropdown's details and actions, through NetworkManager (nmcli).
 | `dns auto\|cloudflare\|google\|quad9`, `dns custom "1.1.1.1 9.9.9.9"` | DNS for the active connections. A provider only over TLS, the certificate checked by its name (systemd-resolved, `hyprdori-resolved`); custom servers too when each is written with its name (`1.1.1.1#cloudflare-dns.com`); Automatic leaves it to resolved (TLS where the server has it). `status` says whether the DNS is encrypted |
 | `speedtest` | JSON lines: ping, download, upload (Cloudflare's endpoints) |
 | `stats` | JSON: the default route's interface, addresses, byte counters, a ping to the router and 1.1.1.1 |
-| `band [auto\|2.4\|5\|6]` | the Wi-Fi band in use and available, or pin one |
+| `band [auto\|2.4\|5\|6]` | the Wi-Fi band in use and available, and the bands of each network in range; or pin one |
 | `qr [IFACE]` | the connected Wi-Fi as a QR matrix (qrencode) |
 | `password IFACE` | the connected Wi-Fi's password |
 | `eap SSID IDENTITY` | join a WPA-Enterprise network, the password on stdin |
