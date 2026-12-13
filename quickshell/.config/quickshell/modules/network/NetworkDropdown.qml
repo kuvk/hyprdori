@@ -177,14 +177,6 @@ Dropdown {
         }
     }
 
-    StyledText {
-        Layout.fillWidth: true
-        visible: Network.error !== ""
-        text: Network.error
-        color: Theme.red
-        wrapMode: Text.Wrap
-    }
-
     // Every row stays while waiting for numbers ("--"), so nothing moves when they arrive
     GridLayout {
         Layout.fillWidth: true
@@ -462,11 +454,6 @@ Dropdown {
         visible: Network.hasWifi && Network.wifiEnabled
     }
 
-    Caption {
-        visible: Network.hasWifi && Network.wifiEnabled && (Network.scanning || Network.networks.length === 0)
-        text: Network.scanning ? "SCANNING WI-FI…" : "NO NETWORKS FOUND"
-    }
-
     Item {
         Layout.fillWidth: true
         implicitHeight: Math.min(rows.implicitHeight, 300)
@@ -502,6 +489,15 @@ Dropdown {
     }
 
     FooterLink {
+        // the dropdown's status: what failed (wired, VPN, DNS, band), else what Wi-Fi is doing
+        status: {
+            if (Network.error !== "")
+                return Network.error;
+            if (!Network.hasWifi || !Network.wifiEnabled)
+                return "";
+            return Network.scanning ? "Scanning Wi-Fi…" : Network.networks.length === 0 ? "No networks found" : "";
+        }
+        statusColor: Network.error !== "" ? Theme.red : Theme.subtext
         text: "Connection editor"
         onClicked: {
             Panels.dropdown = "";
