@@ -108,6 +108,24 @@ link=$dir/DaVinci_Resolve_${version}_Linux.zip
 [[ -e $link ]] && fail "$link is in the way: a link to the zip goes there."
 ln -s "$zip" "$link" || exit 1
 
+# makepkg's settings: the system's and the user's, as makepkg reads them, then pacman through
+# plain sudo, which uses the password hyprdori-sudo-hold keeps (makepkg's own default, sudo -k,
+# asks again for every pacman run). A file given with --config replaces all of them, so it reads
+# them itself
+conf=$dir/.makepkg.conf
+cat >"$conf" <<'CONF' || exit 1
+source /etc/makepkg.conf
+for file in /etc/makepkg.conf.d/*.conf; do
+    [[ -r $file ]] && source "$file"
+done
+if [[ -r ${XDG_CONFIG_HOME:-$HOME/.config}/pacman/makepkg.conf ]]; then
+    source "${XDG_CONFIG_HOME:-$HOME/.config}/pacman/makepkg.conf"
+elif [[ -r $HOME/.makepkg.conf ]]; then
+    source "$HOME/.makepkg.conf"
+fi
+((${#PACMAN_AUTH[@]})) || PACMAN_AUTH=(sudo)
+CONF
+
 # The built packages, newest version first
 packages() {
     local file
@@ -122,7 +140,7 @@ started=$dir/.started
 touch "$started"
 worked=false
 clean_up() {
-    rm -f "$link"
+    rm -f "$link" "$conf"
     rm -rf "$dir/build"
     if ! $worked; then
         local file
@@ -144,7 +162,7 @@ step "Building DaVinci Resolve $version"
 cd "$dir" || exit 1
 # The work folders (BUILDDIR) and the package (PKGDEST) here, whatever makepkg.conf says; built
 # again even when a package of this version is here (--force), so it always follows the PKGBUILD
-if ! BUILDDIR=$dir/build PKGDEST=$dir makepkg --syncdeps --install --force --cleanbuild --clean; then
+if ! BUILDDIR=$dir/build PKGDEST=$dir makepkg --config "$conf" --syncdeps --install --force --cleanbuild --clean; then
     fail "DaVinci Resolve wasn't installed (makepkg's error is above)."
 fi
 worked=true
