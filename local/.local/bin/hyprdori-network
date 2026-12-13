@@ -10,8 +10,10 @@ library only.
   hyprdori-network wired on|off IFACE         connect / disconnect a wired device
   hyprdori-network vpn up|down|delete NAME    WireGuard or other VPN connections
   hyprdori-network vpn import FILE.conf       import a WireGuard config
-  hyprdori-network dns auto|cloudflare|google|quad9   DNS for the active connections
-  hyprdori-network dns custom "1.1.1.1 9.9.9.9"
+  hyprdori-network dns auto|cloudflare|google|quad9   DNS for the active connections; a provider
+                                        only over TLS (through systemd-resolved, hyprdori-resolved)
+  hyprdori-network dns custom "1.1.1.1 9.9.9.9"   only over TLS when every server has its name:
+                                        "1.1.1.1#cloudflare-dns.com"
   hyprdori-network speedtest                  JSON lines: ping, download, upload
   hyprdori-network stats                      JSON: the default route's interface, addresses,
                                         byte counters and one ping to the router and 1.1.1.1
@@ -37,10 +39,11 @@ from pathlib import Path
 HOME = Path.home()
 WIREGUARD_DIRS = [HOME / ".config/wireguard", HOME / "Downloads"]
 
+# IPv4, IPv6, and the name their TLS certificate is checked against
 DNS_PROVIDERS = {
-    "cloudflare": ("1.1.1.1 1.0.0.1", "2606:4700:4700::1111 2606:4700:4700::1001"),
-    "google": ("8.8.8.8 8.8.4.4", "2001:4860:4860::8888 2001:4860:4860::8844"),
-    "quad9": ("9.9.9.9 149.112.112.112", "2620:fe::fe 2620:fe::9"),
+    "cloudflare": ("1.1.1.1 1.0.0.1", "2606:4700:4700::1111 2606:4700:4700::1001", "cloudflare-dns.com"),
+    "google": ("8.8.8.8 8.8.4.4", "2001:4860:4860::8888 2001:4860:4860::8844", "dns.google"),
+    "quad9": ("9.9.9.9 149.112.112.112", "2620:fe::fe 2620:fe::9", "dns.quad9.net"),
 }
 
 VPN_TYPES = {"wireguard", "vpn"}
@@ -100,16 +103,25 @@ def device_details(iface: str) -> dict:
     return info
 
 
+def resolved_in_use() -> bool:
+    return os.path.realpath("/etc/resolv.conf").startswith("/run/systemd/resolve/")
+
+
 def dns_mode(connection: str) -> dict:
-    values = {r[0]: r[1] for r in rows("-f", "ipv4.ignore-auto-dns,ipv4.dns", "connection", "show", connection) if len(r) >= 2}
-    servers = values.get("ipv4.dns", "").replace(",", " ").split()
+    """The connection's DNS choice; encrypted when it requires TLS and systemd-resolved does it."""
+    fields = "ipv4.ignore-auto-dns,ipv4.dns,connection.dns-over-tls"
+    values = {r[0]: r[1] for r in rows("-f", fields, "connection", "show", connection) if len(r) >= 2}
+    # "1.1.1.1#cloudflare-dns.com": the address, without the name its certificate is checked by
+    servers = [s.split("#")[0] for s in values.get("ipv4.dns", "").replace(",", " ").split()]
+    tls = values.get("connection.dns-over-tls", "").split(" ")[0]
+    encrypted = tls in ("yes", "2") and resolved_in_use()
     if values.get("ipv4.ignore-auto-dns") != "yes" or not servers:
-        return {"mode": "auto", "servers": servers}
+        return {"mode": "auto", "servers": servers, "encrypted": encrypted}
     joined = " ".join(servers)
-    for name, (v4, _) in DNS_PROVIDERS.items():
+    for name, (v4, _, _) in DNS_PROVIDERS.items():
         if joined == v4:
-            return {"mode": name, "servers": servers}
-    return {"mode": "custom", "servers": servers}
+            return {"mode": name, "servers": servers, "encrypted": encrypted}
+    return {"mode": "custom", "servers": servers, "encrypted": encrypted}
 
 
 def status() -> dict:
@@ -149,7 +161,7 @@ def status() -> dict:
                     pass
 
     result = {"wired": wired, "vpns": vpns, "wireguardFiles": files, "route": route, "active": None,
-              "dns": {"mode": "auto", "servers": []}}
+              "dns": {"mode": "auto", "servers": [], "encrypted": False}}
     if active:
         details = device_details(active["iface"])
         result["active"] = {**active, **details}
@@ -169,13 +181,20 @@ def set_dns(mode: str, custom: str = "") -> int:
         print("no active connection", file=sys.stderr)
         return 1
     for name, iface in conns:
+        # DNS over TLS: -1 leaves it to systemd-resolved (tried, plain where the server has none);
+        # yes requires it, the certificate checked by the server's name (a provider, or custom
+        # servers all written as 1.2.3.4#name)
         if mode == "auto":
             args = ["ipv4.ignore-auto-dns", "no", "ipv4.dns", "", "ipv6.ignore-auto-dns", "no", "ipv6.dns", ""]
+            tls = "-1"
         else:
-            v4, v6 = DNS_PROVIDERS.get(mode, (custom, ""))
-            v4s = " ".join(s for s in v4.replace(",", " ").split() if ":" not in s)
-            v6s = " ".join(s for s in (v6 + " " + v4).replace(",", " ").split() if ":" in s)
+            v4, v6, sni = DNS_PROVIDERS.get(mode, (custom, "", ""))
+            servers = [f"{s}#{sni}" if sni else s for s in (v4 + " " + v6).replace(",", " ").split()]
+            v4s = " ".join(s for s in servers if ":" not in s.split("#")[0])
+            v6s = " ".join(s for s in servers if ":" in s.split("#")[0])
             args = ["ipv4.ignore-auto-dns", "yes", "ipv4.dns", v4s, "ipv6.ignore-auto-dns", "yes" if v6s else "no", "ipv6.dns", v6s]
+            tls = "yes" if servers and all("#" in s for s in servers) else "-1"
+        args += ["connection.dns-over-tls", tls]
         code, _, err = nmcli("connection", "modify", name, *args)
         if code != 0:
             print(err, file=sys.stderr)

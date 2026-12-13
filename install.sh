@@ -187,6 +187,8 @@ dry_report() {
     $laptop && "$hw" intel-wifi && [[ ! -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] &&
         echo "Would turn on the Intel Wi-Fi's power saving (/etc/modprobe.d/hyprdori-iwlwifi.conf)"
     $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
+    "$hyprdori/local/.local/bin/hyprdori-resolved" status &>/dev/null ||
+        echo "Would send DNS through systemd-resolved, encrypted where the server has it (hyprdori-resolved on)"
     [[ $login == sddm && -n $dm && $dm != sddm ]] && echo "Would turn off $dm (SDDM takes its place)"
     step "Snapshots"
     if $snapshots; then
@@ -652,6 +654,21 @@ if $laptop && "$hw" intel-wifi && [[ ! -e /etc/modprobe.d/hyprdori-iwlwifi.conf 
     record file /etc/modprobe.d/hyprdori-iwlwifi.conf
     echo 'options iwlwifi power_save=1' | sudo install -Dm644 /dev/stdin /etc/modprobe.d/hyprdori-iwlwifi.conf
     echo "The Intel Wi-Fi saves power from the next boot (/etc/modprobe.d/hyprdori-iwlwifi.conf)"
+fi
+# DNS through systemd-resolved: encrypted where the server has it, and required for a connection
+# set to a provider in the network dropdown (hyprdori-resolved -h). Put back as it was when names
+# don't resolve after it
+if ! "$hyprdori/local/.local/bin/hyprdori-resolved" status &>/dev/null; then
+    resolved_enabled=false
+    systemctl is-enabled -q systemd-resolved 2>/dev/null && resolved_enabled=true
+    if "$hyprdori/local/.local/bin/hyprdori-resolved" on; then
+        record file /etc/systemd/resolved.conf.d/hyprdori-dns.conf
+        $resolved_enabled || record enable systemd-resolved.service
+        [[ -e /etc/resolv.conf.hyprdori-dns-bak ]] && record backup /etc/resolv.conf /etc/resolv.conf.hyprdori-dns-bak
+        echo "DNS goes through systemd-resolved, encrypted where the server has it"
+    else
+        note "DNS stays as it was; hyprdori-resolved on tries again"
+    fi
 fi
 # The lock screen gets up to 15 s, not logind's 5, to come up before a suspend
 # (hyprdori-sleep-lock). logind reads it on reload.

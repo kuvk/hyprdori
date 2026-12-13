@@ -304,7 +304,8 @@ Dropdown {
     Separator {}
 
     Caption {
-        text: "DNS"
+        // as the band's header names the band in use
+        text: Network.dnsEncrypted ? "DNS: ENCRYPTED" : "DNS"
     }
 
     RowLayout {

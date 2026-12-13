@@ -466,7 +466,7 @@ The Network dropdown's details and actions, through NetworkManager (nmcli).
 | `status` | JSON: wired devices, VPNs, details, DNS |
 | `wired on\|off IFACE` | connect or disconnect a wired device |
 | `vpn up\|down\|delete NAME`, `vpn import FILE.conf` | VPNs; WireGuard configs from `~/.config/wireguard` or `~/Downloads` |
-| `dns auto\|cloudflare\|google\|quad9`, `dns custom "1.1.1.1 9.9.9.9"` | DNS for the active connections |
+| `dns auto\|cloudflare\|google\|quad9`, `dns custom "1.1.1.1 9.9.9.9"` | DNS for the active connections. A provider only over TLS, the certificate checked by its name (systemd-resolved, `hyprdori-resolved`); custom servers too when each is written with its name (`1.1.1.1#cloudflare-dns.com`); Automatic leaves it to resolved (TLS where the server has it). `status` says whether the DNS is encrypted |
 | `speedtest` | JSON lines: ping, download, upload (Cloudflare's endpoints) |
 | `stats` | JSON: the default route's interface, addresses, byte counters, a ping to the router and 1.1.1.1 |
 | `band [auto\|2.4\|5\|6]` | the Wi-Fi band in use and available, or pin one |
@@ -488,6 +488,21 @@ up to 60 s, connecting 30 s; a failure is a notification.
 `hyprdori-bluetooth pair ADDRESS`. Called by the shell (`services/Bluetooth.qml`) for a device that
 isn't paired; a paired one is trusted and connected by the shell itself. Needs `python-dbus` and
 `python-gobject`.
+
+### `hyprdori-resolved`
+
+DNS through systemd-resolved, encrypted (DNS over TLS) where the server has it. `on` writes
+`/etc/systemd/resolved.conf.d/hyprdori-dns.conf` (TLS tried with every server, plain where it has
+none; Quad9 and Cloudflare when no connection has DNS servers; mDNS and LLMNR left to Avahi), turns
+resolved on, links `/etc/resolv.conf` to its stub (the old file kept as
+`/etc/resolv.conf.hyprdori-dns-bak`) and reloads NetworkManager, which then hands resolved each
+connection's servers. When names don't resolve after that, everything is put back and it exits 1.
+`off [--disable]` puts NetworkManager's own `/etc/resolv.conf` back (or the machine's own file from
+before) and removes the settings file; `--disable` also turns resolved off. `status` prints on or
+off. Root through sudo.
+
+Called by `install.sh` (which records the changes), a migration for machines installed earlier, and
+`uninstall.sh` (`--disable` when the record shows Hyprdori turned resolved on).
 
 ### `hyprdori-yazi-live`
 
@@ -922,6 +937,7 @@ rebuilt as needed.
 | `/tmp/cliphist-<uid>/` | clipboard history | `hyprdori-autostart` |
 | `/var/lib/hyprdori/` | for the login screen, which can't read your home: `theme.conf`, `cursor.conf`, `wallpaper`, `monitors.conf`, once `sddm/install.sh` has made it | `hyprdori-theme-set`, `hyprdori-wallpaper`, `hyprdori-monitors` |
 | `/etc/hyprdori/` | `boot-theme` (what the boot splash and menu were built from), `install.log` (what `install.sh` changed and added, for `uninstall.sh`), `limine-entries.conf` (other systems' boot menu entries) | `hyprdori-theme-boot`, `install.sh`, by hand |
+| `/etc/systemd/resolved.conf.d/hyprdori-dns.conf`, `/etc/resolv.conf` (a link; `/etc/resolv.conf.hyprdori-dns-bak`) | DNS through systemd-resolved, over TLS where the server has it | `hyprdori-resolved` |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
 | `<profile>/chrome/userChrome.css`, `userContent.css`, the Hyprdori block in `<profile>/user.js`, in Firefox's and Thunderbird's profiles in use | Firefox's and Thunderbird's colors (links to `current/mozilla.css`) | `hyprdori-theme-set`, `hyprdori-mozilla-theme` |
 

@@ -463,6 +463,8 @@ Singleton {
     // The pill shows the choice at once; it falls back if setting it fails
     property string pendingDns: ""
     readonly property string dnsMode: pendingDns || (details.dns?.mode ?? "auto")
+    // the connection requires DNS over TLS and systemd-resolved does it (a provider chosen)
+    readonly property bool dnsEncrypted: !pendingDns && (details.dns?.encrypted ?? false)
 
     function setDns(mode: string, servers: string): void {
         pendingDns = mode;

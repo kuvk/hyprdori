@@ -251,6 +251,15 @@ MSG
     grep -qs '^InhibitDelayMaxSec=15$' /etc/systemd/logind.conf.d/20-inhibit-delay.conf &&
         run sudo rm -f /etc/systemd/logind.conf.d/20-inhibit-delay.conf
     [[ -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] && run sudo rm -f /etc/modprobe.d/hyprdori-iwlwifi.conf
+    # DNS: NetworkManager writes /etc/resolv.conf again; systemd-resolved off where Hyprdori turned
+    # it on
+    if [[ -e /etc/systemd/resolved.conf.d/hyprdori-dns.conf || -e /etc/resolv.conf.hyprdori-dns-bak ]]; then
+        if grep -qx systemd-resolved.service < <(logged enable); then
+            run "$bin/hyprdori-resolved" off --disable
+        else
+            run "$bin/hyprdori-resolved" off
+        fi
+    fi
     # the services masked for the hardware's own (power-profiles-daemon, for asusd), back as they were
     local masked
     while read -r masked; do

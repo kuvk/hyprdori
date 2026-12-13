@@ -98,9 +98,10 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    splash's kernel options; the initramfs is built again.
 3. **Login screen:** Hyprdori's theme and settings; the settings files it set aside come back, and
    the login screen it replaced is turned on again (otherwise SDDM stays, in its own look).
-4. **System files:** logind's lock delay, the Wi-Fi's power saving, the browsers' color policy, the
-   services masked for an ASUS laptop (power-profiles-daemon) unmasked, `/var/lib/hyprdori`,
-   `/etc/hyprdori`; it asks whether to keep the snapshots.
+4. **System files:** logind's lock delay, the Wi-Fi's power saving, the DNS through systemd-resolved
+   (NetworkManager writes `/etc/resolv.conf` again; resolved off where Hyprdori turned it on), the
+   browsers' color policy, the services masked for an ASUS laptop (power-profiles-daemon) unmasked,
+   `/var/lib/hyprdori`, `/etc/hyprdori`; it asks whether to keep the snapshots.
 5. **Home folder:** the update check's timer, the NumberPad's service, the theme files rendered
    outside the repo (while they're still what the theme made), Firefox's and Thunderbird's theme
    links and `user.js` block (`hyprdori-mozilla-theme --remove`), the links; the files moved out of
@@ -188,7 +189,12 @@ It runs these steps, in order:
    NVIDIA card next to another GPU, the card's power settings are built and installed
    (`hyprdori-nvidia-power install`: asus-linux's `nvidia-laptop-power-cfg`, a package built from
    `packages/`). The NumberPad's driver, when chosen, is built and installed
-   (`hyprdori-numberpad install`): a package of Hyprdori's own with a user service.
+   (`hyprdori-numberpad install`): a package of Hyprdori's own with a user service. DNS goes through
+   systemd-resolved (`hyprdori-resolved on`): `/etc/resolv.conf` links to its stub, and
+   NetworkManager hands it each connection's servers. It tries DNS over TLS with every server and
+   falls back to plain where a server has none (most routers); a connection set to a provider in the
+   network dropdown requires TLS, the certificate checked. With no DNS from any connection it asks
+   Quad9 or Cloudflare. When names don't resolve after the switch, it's put back as it was.
 8. **Shell:** zsh as your login shell, its plugins (`hyprdori-zsh-plugins`), yazi's plugins
    (`ya pkg install` from `yazi/.config/yazi/package.toml`), herdr's navigation plugin, Neovim's
    plugins at `lazy-lock.json`'s versions (the lock file unchanged; `init.lua` checks out lazy.nvim
@@ -257,6 +263,7 @@ login screen's colors follow on their own (`/var/lib/hyprdori/theme.conf`).
 | `/etc/pacman.conf` (`.bak`), `/etc/pacman.d/mirrorlist` (`.bak`), `/etc/xdg/reflector/reflector.conf` | repos, mirrors | `install.sh` |
 | `/etc/systemd/logind.conf.d/20-inhibit-delay.conf` | 15 s for the lock before a suspend | `install.sh` |
 | `/etc/modprobe.d/hyprdori-iwlwifi.conf` | a laptop's Intel Wi-Fi saves power | `install.sh` |
+| `/etc/systemd/resolved.conf.d/hyprdori-dns.conf`, `/etc/resolv.conf` (a link to resolved's stub; the old one as `/etc/resolv.conf.hyprdori-dns-bak`), `systemd-resolved.service` | DNS through systemd-resolved, over TLS where the server has it | `install.sh` (`hyprdori-resolved`) |
 | `/etc/mkinitcpio.conf` (`.bak`), `/etc/mkinitcpio.conf.d/nvidia.conf`, `/etc/mkinitcpio.d/*.preset` (`.bak`) | GPU modules, the plymouth hook, images to the ESP's `arch/` (with the ESP at `/boot`, only a preset that built a unified kernel image: a kernel and image in `/boot`) | `install.sh` |
 | `/etc/snapper/configs/root`, `/etc/default/limine`, `/etc/mkinitcpio.conf.d/snapshots.conf`, snapper's cleanup timer and `limine-snapper-sync.service`, `chattr +C` on `/var/lib/libvirt/images` and `/var/lib/docker` | snapshots (a btrfs root) | `install.sh` |
 | `/etc/kernel/cmdline` | kernel options | `install.sh` |
