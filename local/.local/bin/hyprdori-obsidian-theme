@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Sets up Obsidian's vaults for the theme's colors and fonts, now. Each vault Obsidian has
+opened gets ~/.config/theme/current/obsidian.css as the theme "Hyprdori"
+(.obsidian/themes/Hyprdori/), chosen once in Settings > Appearance > Themes. hyprdori-theme-set
+does the same on every run (also at login), so this is only needed right after a vault is made.
+
+  hyprdori-obsidian-theme            set up the vaults, and say what changed
+  hyprdori-obsidian-theme --remove   take the theme out of them again (until hyprdori-theme-set
+                                     runs next: at the next theme switch or login)
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib/hyprdori"))
+
+from theme_obsidian import STYLESHEET, install_vaults, remove_vaults, vaults
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] in ("-h", "--help"):
+        print((__doc__ or "").strip())
+        return 0
+    if argv and argv[0] != "--remove":
+        print(f"Unknown argument: {argv[0]} (hyprdori-obsidian-theme -h)", file=sys.stderr)
+        return 1
+    if not vaults():
+        print("No Obsidian vault yet: Obsidian lists one once it has opened it.")
+        return 0
+    if not argv and not STYLESHEET.is_file():
+        print(f"No {STYLESHEET} yet: hyprdori-theme-set writes it (at the next theme switch or login).")
+        return 1
+    said = remove_vaults() if argv else install_vaults()
+    print("\n".join(said) if said else "Nothing to change.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,6 +1,7 @@
 """Templates into files: the placeholders, where each rendered file goes, and the files made
 without a template (the shell's colors, starship, fastfetch, LS_COLORS)."""
 
+import colorsys
 import json
 import os
 import re
@@ -109,6 +110,12 @@ def render(text: str, theme: dict, source: str) -> str:
             return value[1:]
         if fmt == "rgb":
             return ", ".join(str(int(value[i : i + 2], 16)) for i in (1, 3, 5))
+        # "258, 88%, 66%": hue, saturation, lightness, for CSS that builds colors from them
+        if fmt == "hsl":
+            h, l, s = colorsys.rgb_to_hls(
+                *(int(value[i : i + 2], 16) / 255 for i in (1, 3, 5))
+            )
+            return f"{round(h * 360)}, {round(s * 100, 1):g}%, {round(l * 100, 1):g}%"
         if fmt == "ansi":  # 24-bit SGR foreground code, e.g. for fastfetch
             return "38;2;" + ";".join(str(int(value[i : i + 2], 16)) for i in (1, 3, 5))
         if fmt == "ansi_bg":  # the same as a background

@@ -110,8 +110,8 @@ plus this file, made by `theme/.config/theme/eza-icons.py` (run it after changin
 updating yazi).
 
 **Highlight:** yazi's hovered file has a bar in neo-tree's cursor line color (`cursorline`), the
-text keeping its color; rounded ends, square in Game mode. Files from exFAT or NTFS drives and
-from Windows are often executable, so their names show green until their executable bit is removed.
+text keeping its color; rounded ends, square in Game mode. Files from exFAT or NTFS drives and from
+Windows are often executable, so their names show green until their executable bit is removed.
 
 **zsh while typing:** commands green, `sudo` and the like magenta, paths accent, options cyan,
 quoted text yellow, redirections and separators dimmed, unknown commands red. **eza's long
@@ -143,15 +143,16 @@ hyprdori-theme-set              # re-apply the current one (after editing a temp
 5. **Tells running apps:** Quickshell (IPC), Hyprland borders (`hyprctl eval`), kitty, btop, cava,
    swayimg (signals), tmux (`source-file`), yazi, cliamp, herdr, the GTK file dialog portal, the
    Chromium-based browsers (managed policy: Chromium, Brave, Chrome), Firefox's and Thunderbird's
-   profiles (linked to `current/mozilla.css`, shown at their next start), GTK's light or dark mode,
-   and the theme's wallpaper if it names one.
+   profiles (linked to `current/mozilla.css`, shown at their next start), Obsidian's vaults (a copy
+   of `current/obsidian.css` as their Hyprdori theme), GTK's light or dark mode, and the theme's
+   wallpaper if it names one.
 
 ### Template placeholders
 
 - `{{ background }}` gives `#1e1e2e`; `{{ background.hex }}` or `{{ background_strip }}` give
   `1e1e2e`.
-- `{{ background.rgb }}` gives `30, 30, 46`; `{{ accent.ansi }}` gives a 24-bit terminal color code
-  (`38;2;r;g;b`).
+- `{{ background.rgb }}` gives `30, 30, 46`; `{{ background.hsl }}` gives `240, 21.1%, 14.9%` (hue,
+  saturation, lightness); `{{ accent.ansi }}` gives a 24-bit terminal color code (`38;2;r;g;b`).
 - `{{ mix foreground background 30% }}` mixes two colors (also `mix_strip`, `mix_rgb`, `mix.ansi`).
 - `{{ hypr_gradient hyprland_active_border accent }}` and `{{ shell_gradient ... }}` for borders:
   the theme's gradient, or the fallback color.
@@ -211,6 +212,7 @@ Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn
 | cava | `~/.config/cava/themes/current` | live (SIGUSR2) |
 | Chromium, Brave, Chrome | managed policy `BrowserThemeColor` (one-time `hyprdori-browser-theme-setup`) | live |
 | Firefox, Thunderbird | `current/mozilla.css` as each profile's `userChrome.css` and `userContent.css`: Mozilla's palette (its grey scale, white, black, the hues; Firefox's violet is the accent) swapped for the theme's colors, so the apps keep their own layout of light and dark parts; on their own pages only (`chrome:`, `about:`), not websites or mail; the window frame from `gtk.css`, the title bar keeping its focused color without focus. `hyprdori-theme-set` links the profiles in use on every run (`hyprdori-mozilla-theme`); the theme must be "System theme — auto" | when the app next starts |
+| Obsidian | `current/obsidian.css`, copied into each vault in Obsidian's `obsidian.json` as `.obsidian/themes/Hyprdori/theme.css` (`hyprdori-obsidian-theme`): Obsidian's palette (its grey scale, the hues, the accent) swapped for the theme's, so it keeps its own layout; the display font for text, the terminals' for code. A copy, not a link, so a synced vault keeps it; a same-named theme Hyprdori didn't write is left alone. Chosen once in Settings > Appearance > Themes; "Adapt to system" follows the theme's mode | the copy is rewritten on every run |
 | cliamp | `~/.config/cliamp/themes/system.toml` | live (`cliamp theme system`) |
 | Spotify | `~/.config/spicetify/Themes/hyprdori/color.ini` and `user.css` (Spicetify's "hyprdori" theme), once Spicetify's folder exists; `hyprdori-spicetify` sets it up after Spotify has run with you logged in | `spicetify refresh` on the switch; an open Spotify when restarted |
 | ls, eza, zsh completion | `current/ls_colors.zsh` (`dircolors` output of `current/dir_colors`): names in text, folders accent, links cyan, executables green | live in open shells (SIGUSR1) |

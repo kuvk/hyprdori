@@ -72,6 +72,24 @@ see-through steps, the hues) for the theme's colors; `theme_mozilla.py` links it
 - Not testable here: how the apps look. They read the files when they start, and are the user's open
   windows; ask for a restart and a screenshot of each.
 
+## Obsidian
+
+`templates/obsidian.css.tpl` swaps Obsidian's palette (`--color-base-00` to `-100`, the hues and
+their `-rgb`, the accent) as the Mozilla template does; `theme_obsidian.py` copies it into each
+vault (`docs/commands.md`, `hyprdori-obsidian-theme`).
+
+- Its defaults are in `app.css` inside `/usr/lib/obsidian/obsidian.asar`. An asar is a JSON header
+  (its length at bytes 12 to 16), then the files at the offsets it lists: a few lines of Python read
+  `app.css` out into the scratch directory. `.theme-dark` and `.theme-light` hold the palette.
+- The accent is built from `--accent-h`, `-s` and `-l`; the template sets the four colors made from
+  them (`--color-accent`, `-1`, `-2`, `--color-accent-hsl`), so a theme's accent needs no HSL parts
+  of its own. `{{ accent.hsl }}` gives the last.
+- The vault is the user's: the theme is a copy (it may be synced elsewhere), and a theme folder
+  named Hyprdori that Hyprdori didn't write is never touched. Test with `XDG_CONFIG_HOME` pointing
+  at an `obsidian/obsidian.json` in the scratch directory that lists vaults there.
+- Not testable here: how it looks. Obsidian is the user's window; ask them to choose the theme and
+  send a screenshot.
+
 ## A theme
 
 `docs/theming.md`, "Adding a theme": `colors.toml` with the color names, a `neovim.lua` (its plugin

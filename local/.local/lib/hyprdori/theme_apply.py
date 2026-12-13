@@ -11,6 +11,7 @@ from pathlib import Path
 
 from theme_colors import CURRENT_DIR, HOME, current_theme, notify, run_quiet
 from theme_mozilla import link_profiles
+from theme_obsidian import install_vaults
 from theme_render import EXTRA_DESTINATIONS, SPICETIFY_DIR, generate, write_if_changed
 
 import browsers as browser_table
@@ -210,6 +211,8 @@ def reload_apps(theme: dict) -> None:
     # Firefox and Thunderbird read current/mozilla.css when they start; a profile made since
     # the last run is set up now
     link_profiles()
+    # Obsidian's vaults: a copy of current/obsidian.css as their Hyprdori theme
+    install_vaults()
 
     set_gtk_theme(strings)
 

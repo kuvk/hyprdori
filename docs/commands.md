@@ -86,7 +86,8 @@ commands that draw them, so a changed logo or color is drawn again),
 made that folder); the browsers' color through `/usr/local/bin/browser-theme-policy` (once
 `hyprdori-browser-theme-setup` has run); Firefox's and Thunderbird's profiles in use (links to
 `current/mozilla.css` and a block in `user.js`, as `hyprdori-mozilla-theme` makes them, on every
-run); `gsettings`. Signals: kitty (USR1), btop and cava (USR2), swayimg (USR1), zsh shells
+run); Obsidian's vaults (a copy of `current/obsidian.css`, as `hyprdori-obsidian-theme` makes it, on
+every run); `gsettings`. Signals: kitty (USR1), btop and cava (USR2), swayimg (USR1), zsh shells
 registered in `$XDG_RUNTIME_DIR/zsh-prompt/` (USR1), yazi windows registered in
 `$XDG_RUNTIME_DIR/yazi-live/`; open zathura windows get `source` over D-Bus
 (`org.pwmt.zathura.PID-<pid>`), also after `--fonts` and `--text-size`.
@@ -203,6 +204,21 @@ start; both apps' theme must be "System theme — auto".
 is set up at the next login or theme switch. `hyprdori-mozilla-theme` does it now and says what
 changed; `--remove` takes the links and the block out (the prefs stay in `prefs.js`), until
 `hyprdori-theme-set` runs next. `uninstall.sh` runs `--remove`.
+
+### `hyprdori-obsidian-theme`
+
+Sets up Obsidian's vaults for the theme's colors and fonts
+(`local/.local/lib/hyprdori/theme_obsidian.py`). Each vault in Obsidian's
+`~/.config/obsidian/obsidian.json` gets `~/.config/theme/current/obsidian.css` copied as the theme
+"Hyprdori" (`.obsidian/themes/Hyprdori/theme.css`, with its `manifest.json`): a copy, not a link, so
+a vault synced to another machine keeps it. A theme of that name that Hyprdori didn't write (its
+manifest names another author) is left alone. The theme is chosen once in Obsidian: Settings >
+Appearance > Themes > Hyprdori.
+
+`hyprdori-theme-set` does the same on every run (also at login), so a vault opened after the install
+is set up at the next login or theme switch. `hyprdori-obsidian-theme` does it now and says what
+changed; `--remove` takes the theme out of the vaults, until `hyprdori-theme-set` runs next.
+`uninstall.sh` runs `--remove`.
 
 ## Wallpapers
 
@@ -940,6 +956,7 @@ rebuilt as needed.
 | `/etc/systemd/resolved.conf.d/hyprdori-dns.conf`, `/etc/resolv.conf` (a link; `/etc/resolv.conf.hyprdori-dns-bak`) | DNS through systemd-resolved, over TLS where the server has it | `hyprdori-resolved` |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
 | `<profile>/chrome/userChrome.css`, `userContent.css`, the Hyprdori block in `<profile>/user.js`, in Firefox's and Thunderbird's profiles in use | Firefox's and Thunderbird's colors (links to `current/mozilla.css`) | `hyprdori-theme-set`, `hyprdori-mozilla-theme` |
+| `<vault>/.obsidian/themes/Hyprdori/` (`theme.css`, `manifest.json`), in each vault Obsidian has opened | Obsidian's colors and fonts (a copy of `current/obsidian.css`) | `hyprdori-theme-set`, `hyprdori-obsidian-theme` |
 
 The installers' own system files (login screen, splash, boot menu, initramfs, logind, pacman) are in
 [install.md](install.md#what-the-installers-change-outside-your-home-folder).
