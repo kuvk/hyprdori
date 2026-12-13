@@ -349,8 +349,8 @@ running, a notification. Called by `hyprdori-mode`, `hyprdori-single-window`,
 
 A notification from one of the commands, with the sender's name and icon kept in one place, so every
 notification of a kind looks the same. The shell knows the senders by these names
-(`services/Notifs.qml` gives Theme and Wallpapers the bar's own icons). Without `notify-send`
-installed nothing happens.
+(`services/Notifs.qml` gives Theme, Wallpapers, Screenshot, Screen recording and Bluetooth the bar's
+own icons). Without `notify-send` installed nothing happens.
 
 `hyprdori-notify SENDER TITLE [BODY] [notify-send's options...]`. What follows SENDER goes to
 `notify-send` as it is (`-u critical`, `-A update=Update` for a button, `-c x-hyprdori.hint` for a
@@ -371,6 +371,7 @@ smaller key hint as the body), and the button clicked is printed.
 | `hyprland` | Hyprland | `hyprland.lua`, when `~/.config/hypr/user/hyprdori-default.lua` or `hyprdori-game.lua` has a mistake |
 | `screenshot` | Screenshot | `hyprdori-screenshot`: saved and copied, with an Edit button (satty) |
 | `record` | Screen recording | `hyprdori-record`: saved (a frame, its length and size, an Open button), or failed |
+| `bluetooth` | Bluetooth | `hyprdori-bluetooth`: a pairing to confirm (Confirm, Deny), a code to type on the device, or a failed pairing |
 
 ### `hyprdori-nightlight`
 
@@ -474,6 +475,19 @@ The Network dropdown's details and actions, through NetworkManager (nmcli).
 | `eap SSID IDENTITY` | join a WPA-Enterprise network, the password on stdin |
 
 Called by the shell (`services/Network.qml`, `modules/network/`).
+
+### `hyprdori-bluetooth`
+
+Pairs a Bluetooth device for the Bluetooth dropdown: pair, trust, connect. BlueZ asks a pairing
+agent to confirm a pairing or to show a code, and Quickshell has none, so this command is the agent
+while it pairs, and only then (the D-Bus path `/org/hyprdori/bluetooth/agent`, KeyboardDisplay). A
+confirmation is a notification with Confirm and Deny; a code to type on a keyboard is a notification
+that shows it; a device that wants a PIN typed on this side is refused with a message. Pairing waits
+up to 60 s, connecting 30 s; a failure is a notification.
+
+`hyprdori-bluetooth pair ADDRESS`. Called by the shell (`services/Bluetooth.qml`) for a device that
+isn't paired; a paired one is trusted and connected by the shell itself. Needs `python-dbus` and
+`python-gobject`.
 
 ### `hyprdori-yazi-live`
 

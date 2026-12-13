@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Pairs a Bluetooth device for the shell's Bluetooth dropdown: pair, trust, connect.
+
+BlueZ asks a pairing agent to confirm a pairing or to show a code, and the shell has none (neither
+has Quickshell), so a device that asks paired with nothing to answer it, and failed. This command is
+that agent, only while it pairs: a confirmation is a notification with Confirm and Deny, a code to
+type on a keyboard is a notification that shows it. A failure is a notification too.
+
+  hyprdori-bluetooth pair ADDRESS     pair the device (AA:BB:CC:DD:EE:FF), trust and connect it
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+try:
+    import dbus
+    import dbus.mainloop.glib
+    import dbus.service
+    from gi.repository import GLib
+except ImportError:
+    dbus = None
+
+NOTIFY = str(Path.home() / ".local/bin/hyprdori-notify")
+AGENT_PATH = "/org/hyprdori/bluetooth/agent"
+# the agent can show a code and take a yes or no; a keyboard is asked to type the code
+CAPABILITY = "KeyboardDisplay"
+PAIR_TIMEOUT = 60
+CONNECT_TIMEOUT = 30
+
+
+def notify(title: str, body: str = "", *options: str) -> str:
+    """Shows a notification; with buttons, waits and returns the one clicked ("" when closed)."""
+    out = subprocess.run(
+        [NOTIFY, "bluetooth", title, body, *options],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return out.stdout.strip()
+
+
+def error_text(e: Exception) -> str:
+    name = e.get_dbus_name() if isinstance(e, dbus.DBusException) else ""
+    known = {
+        "org.bluez.Error.AuthenticationFailed": "the device refused the pairing",
+        "org.bluez.Error.AuthenticationCanceled": "the pairing was canceled",
+        "org.bluez.Error.AuthenticationRejected": "the pairing was denied",
+        "org.bluez.Error.AuthenticationTimeout": "the device didn't answer in time",
+        "org.bluez.Error.ConnectionAttemptFailed": "the device couldn't be reached",
+        "org.bluez.Error.AlreadyExists": "it is paired already",
+        "org.freedesktop.DBus.Error.NoReply": "the device didn't answer in time",
+    }
+    if name in known:
+        return known[name]
+    return e.get_dbus_message() if isinstance(e, dbus.DBusException) else str(e)
+
+
+def pair(address: str) -> int:
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus = dbus.SystemBus()
+    manager = dbus.Interface(
+        bus.get_object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager"
+    )
+    path, name = None, address
+    for obj, ifaces in manager.GetManagedObjects().items():
+        dev = ifaces.get("org.bluez.Device1")
+        if dev and str(dev.get("Address", "")).upper() == address.upper():
+            path, name = obj, str(dev.get("Alias") or dev.get("Name") or address)
+            break
+    if path is None:
+        notify("Couldn't pair", f"{address}: no such device nearby")
+        return 1
+
+    loop = GLib.MainLoop()
+    result = {"code": 1}
+
+    class Rejected(dbus.DBusException):
+        _dbus_error_name = "org.bluez.Error.Rejected"
+
+    def ask(title: str, body: str, ok, err) -> None:
+        # the notification waits for a click, so it waits in a thread of its own; the answer goes
+        # back to BlueZ from the main loop
+        def run() -> None:
+            choice = notify(title, body, "-A", "confirm=Confirm", "-A", "deny=Deny")
+
+            def answer() -> bool:
+                if choice == "confirm":
+                    ok()
+                else:
+                    err(Rejected("Denied"))
+                return False
+
+            GLib.idle_add(answer)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    class Agent(dbus.service.Object):
+        @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
+        def Release(self):
+            pass
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="")
+        def Cancel(self):
+            pass
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
+        def AuthorizeService(self, device, uuid):
+            if device != path:
+                raise Rejected("Not the device being paired")
+
+        @dbus.service.method(
+            "org.bluez.Agent1",
+            in_signature="o",
+            out_signature="",
+            async_callbacks=("ok", "err"),
+        )
+        def RequestAuthorization(self, device, ok, err):
+            ask("Pairing request", name, ok, err)
+
+        @dbus.service.method(
+            "org.bluez.Agent1",
+            in_signature="ou",
+            out_signature="",
+            async_callbacks=("ok", "err"),
+        )
+        def RequestConfirmation(self, device, passkey, ok, err):
+            ask("Pairing request", f"{name}\nCode {passkey:06d}", ok, err)
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="ouq", out_signature="")
+        def DisplayPasskey(self, device, passkey, entered):
+            # called again for every key typed; shown once
+            if entered == 0:
+                threading.Thread(
+                    target=notify,
+                    args=("Pairing", f"Type {passkey:06d} on {name}, then Enter"),
+                    daemon=True,
+                ).start()
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
+        def DisplayPinCode(self, device, pincode):
+            threading.Thread(
+                target=notify,
+                args=("Pairing", f"Type {pincode} on {name}, then Enter"),
+                daemon=True,
+            ).start()
+
+        # old devices that want a PIN typed here: not asked, the pairing fails with a message
+        @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="s")
+        def RequestPinCode(self, device):
+            raise Rejected("A PIN isn't asked for")
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="u")
+        def RequestPasskey(self, device):
+            raise Rejected("A passkey isn't asked for")
+
+    Agent(bus, AGENT_PATH)
+    agents = dbus.Interface(
+        bus.get_object("org.bluez", "/org/bluez"), "org.bluez.AgentManager1"
+    )
+    agents.RegisterAgent(AGENT_PATH, CAPABILITY)
+    agents.RequestDefaultAgent(AGENT_PATH)
+    device = dbus.Interface(bus.get_object("org.bluez", path), "org.bluez.Device1")
+    props = dbus.Interface(
+        bus.get_object("org.bluez", path), "org.freedesktop.DBus.Properties"
+    )
+
+    def failed(what: str, e: Exception) -> None:
+        notify(f"Couldn't {what} {name}", error_text(e))
+        loop.quit()
+
+    def connected() -> None:
+        result["code"] = 0
+        loop.quit()
+
+    def paired() -> None:
+        props.Set("org.bluez.Device1", "Trusted", dbus.Boolean(True))
+        device.Connect(
+            reply_handler=connected,
+            error_handler=lambda e: failed("connect", e),
+            timeout=CONNECT_TIMEOUT,
+        )
+
+    if props.Get("org.bluez.Device1", "Paired"):
+        paired()
+    else:
+        device.Pair(
+            reply_handler=paired,
+            error_handler=lambda e: failed("pair with", e),
+            timeout=PAIR_TIMEOUT,
+        )
+    try:
+        loop.run()
+    finally:
+        try:
+            agents.UnregisterAgent(AGENT_PATH)
+        except dbus.DBusException:
+            pass
+    return result["code"]
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if argv[0] == "pair" and len(argv) == 2:
+        if dbus is None:
+            print(
+                "hyprdori-bluetooth: needs python-dbus and python-gobject",
+                file=sys.stderr,
+            )
+            return 1
+        return pair(argv[1])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

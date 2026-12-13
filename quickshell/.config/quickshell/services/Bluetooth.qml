@@ -27,14 +27,16 @@ Singleton {
             adapter.discovering = on;
     }
 
+    // Pairing goes through hyprdori-bluetooth: BlueZ asks a pairing agent to confirm it, which
+    // Quickshell doesn't have, and the command connects the device after pairing it
     function activate(device: BT.BluetoothDevice): void {
         if (device.connected) {
             device.disconnect();
         } else if (device.paired) {
+            device.trusted = true;
             device.connect();
         } else {
-            device.trusted = true;
-            device.pair();
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-bluetooth", "pair", device.address]);
         }
     }
 

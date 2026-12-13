@@ -30,7 +30,7 @@ name.
 | Clock and calendar (week numbers, scroll for months) | `modules/dropdowns/CalendarDropdown.qml` | click the clock |
 | Weather (wttr.in) | `modules/dropdowns/WeatherDropdown.qml` | click the temperature |
 | Network: the connection with ping, packet loss, throughput, IP and gateway (click to copy); Wi-Fi band (Automatic or pinned); DNS; VPNs (import WireGuard `.conf` from `~/.config/wireguard` or `~/Downloads`); wired ports with a cable; Wi-Fi networks as Connected, Known and Other, filled in live while it's open. Buttons for the Wi-Fi QR code (with the password on request) and the speed test (download and upload dials) | `modules/network/NetworkDropdown.qml`, `modules/network/` + `services/Network.qml` (Quickshell.Networking) + `hyprdori-network` | click the network icon |
-| Bluetooth devices, pair, connect | `modules/dropdowns/BluetoothDropdown.qml` | click; right-click toggles power |
+| Bluetooth devices, pair (confirmed in a notification), connect | `modules/dropdowns/BluetoothDropdown.qml` + `services/Bluetooth.qml` + `hyprdori-bluetooth` (the pairing agent) | click; right-click toggles power |
 | Volume, output and input device, per-app volume | `modules/audio/AudioDropdown.qml` | click; right-click mutes, scroll changes volume |
 | Now playing; with several players a card each, switched with the arrows or Left/Right (also in the Control Center) | `components/MediaCard.qml`, `modules/dropdowns/MediaDropdown.qml` | click the track; middle-click play/pause, right-click next player |
 | System tray, themed right-click menus | `modules/bar/Tray.qml`, `modules/dropdowns/TrayMenu.qml` | hover the arrow; right-click an icon |

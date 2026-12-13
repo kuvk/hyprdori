@@ -73,7 +73,8 @@ Singleton {
             "Theme": Icons.palette,
             "Wallpapers": Icons.image,
             "Screenshot": Icons.camera,
-            "Screen recording": Icons.video
+            "Screen recording": Icons.video,
+            "Bluetooth": Icons.bluetooth
         })
 
     function bodyOf(n: Notification): string {
