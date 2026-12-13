@@ -84,11 +84,17 @@ vault (`docs/commands.md`, `hyprdori-obsidian-theme`).
 - The accent is built from `--accent-h`, `-s` and `-l`; the template sets the four colors made from
   them (`--color-accent`, `-1`, `-2`, `--color-accent-hsl`), so a theme's accent needs no HSL parts
   of its own. `{{ accent.hsl }}` gives the last.
+- Fonts go in the `--font-*-theme` variables. Obsidian puts each Appearance font first in its list,
+  `"??"` when empty; the theme's comes after it, so it depends on fontconfig leaving a missing name
+  missing ("Fonts" below).
+- Fonts and layout can be measured without Obsidian's window: the Electron that `/usr/bin/obsidian`
+  starts, run with `--ozone-platform=headless` on a page with `app.css` and the theme, code in
+  `.cm-s-obsidian .HyperMD-codeblock`; ten `i` as wide as ten `M` is a monospace font.
 - The vault is the user's: the theme is a copy (it may be synced elsewhere), and a theme folder
   named Hyprdori that Hyprdori didn't write is never touched. Test with `XDG_CONFIG_HOME` pointing
   at an `obsidian/obsidian.json` in the scratch directory that lists vaults there.
-- Not testable here: how it looks. Obsidian is the user's window; ask them to choose the theme and
-  send a screenshot.
+- Not testable here: how it looks in Obsidian itself. Obsidian is the user's window; ask them to
+  choose the theme and send a screenshot.
 
 ## A theme
 
@@ -103,6 +109,24 @@ icons.
    that use it.
 3. The Settings row calls the matching `hyprdori-theme-set` flag after a short delay, so the shell
    has saved the file first.
+
+## Fonts
+
+Settings > Fonts gives the display and monospace fonts as defaults, which an app's own font setting
+overrides: in the app's config where Hyprdori writes one (a template), else through GTK
+(`gsettings`, `settings.ini`), qt5ct and qt6ct, and fontconfig.
+
+- fontconfig's rules put each font just before `sans-serif` or `monospace` in the request
+  (`mode="prepend"`), never first (`prepend_first`). First replaces fonts that are installed and
+  named by an app or a document (Liberation Sans, DejaVu Sans Mono, Symbols Nerd Font), and
+  Chromium-based apps then take a missing font as found and stop there in their CSS font lists
+  (Obsidian's code came out in the display font).
+- Checking a rule without changing the live one: a copy of `~/.config/fontconfig/fonts.conf` in the
+  scratch directory whose `include` names the rendered rule there, and `fc-match` run with
+  `XDG_CONFIG_HOME` pointing at it, before and after. `sans-serif`, `monospace` and a name that
+  isn't installed give the Settings fonts; an installed font asked for by name stays itself (Arial
+  its metric twin, Liberation Sans). The same `XDG_CONFIG_HOME` works for a headless Electron
+  (Obsidian, above).
 
 ## Checking it
 

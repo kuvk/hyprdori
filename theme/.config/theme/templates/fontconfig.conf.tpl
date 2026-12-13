@@ -9,24 +9,27 @@
     <edit mode="assign" name="rgba"><const>{{ fc_rgba }}</const></edit>
     <edit mode="assign" name="lcdfilter"><const>{{ fc_lcdfilter }}</const></edit>
   </match>
-  <!-- The monospace font: first for "monospace", which terminals and code editors ask for; not in
-       browsers, where pages keep the browser's own fonts -->
+  <!-- The monospace font: what an app gets when it asks for "monospace" (terminals, code editors)
+       or for a monospace font that isn't installed. Put just before "monospace" in the request, so
+       a font named in an app or a document that is installed stays itself, and Chromium-based apps
+       (Obsidian) see a missing font as missing and go on down their own list. Not in browsers,
+       where pages keep the browser's own fonts -->
   <match target="pattern">
     <test name="family" qual="any"><string>monospace</string></test>
     <test name="prgname" compare="not_eq"><string>chromium</string></test>
     <test name="prgname" compare="not_eq"><string>brave</string></test>
     <test name="prgname" compare="not_eq"><string>firefox</string></test>
     <test name="prgname" compare="not_eq"><string>zen</string></test>
-    <edit name="family" mode="prepend_first" binding="strong"><string>{{ nerd_font }}</string></edit>
+    <edit name="family" mode="prepend" binding="strong"><string>{{ nerd_font }}</string></edit>
   </match>
-  <!-- The display font: first for "sans-serif", which apps ask for when they want ordinary
-       text (mail, documents, dialogs); not in browsers, where pages keep the browser's own fonts -->
+  <!-- The display font: the same for "sans-serif", which apps ask for when they want ordinary
+       text (mail, documents, dialogs), and for a sans font that isn't installed -->
   <match target="pattern">
     <test name="family" qual="any"><string>sans-serif</string></test>
     <test name="prgname" compare="not_eq"><string>chromium</string></test>
     <test name="prgname" compare="not_eq"><string>brave</string></test>
     <test name="prgname" compare="not_eq"><string>firefox</string></test>
     <test name="prgname" compare="not_eq"><string>zen</string></test>
-    <edit name="family" mode="prepend_first" binding="strong"><string>{{ text_font }}</string></edit>
+    <edit name="family" mode="prepend" binding="strong"><string>{{ text_font }}</string></edit>
   </match>
 </fontconfig>

@@ -1,6 +1,6 @@
 -- ~/.config/swayimg/init.lua (swayimg 5.x)
 --
--- Colors follow the system theme (~/.config/theme/current/swayimg.lua, written
+-- Colors and the font follow the system theme (~/.config/theme/current/swayimg.lua, written
 -- by hyprdori-theme-set, which also tells running swayimg windows to reload them).
 -- swayimg's own defaults stay; the bindings below are added on top.
 --
@@ -31,6 +31,7 @@ local fallback = {
   subtext0 = 0xffa6adc8,
   accent = 0xff89b4fa,
   overlay_bg = 0xcc181825,
+  font = "JetBrainsMono Nerd Font",
 }
 
 local function apply_theme()
@@ -39,6 +40,7 @@ local function apply_theme()
     c = fallback
   end
 
+  swayimg.text.font = c.font or fallback.font
   swayimg.text.color = c.text
   swayimg.text.background = c.overlay_bg
   swayimg.text.shadow = 0x00000000
@@ -64,7 +66,6 @@ swayimg.decoration = false
 swayimg.imagelist.adjacent = true
 swayimg.imagelist.order = "alpha"
 
-swayimg.text.font = "JetBrainsMono Nerd Font"
 swayimg.text.size = 16
 swayimg.text.padding = 12
 swayimg.text.timeout = 3

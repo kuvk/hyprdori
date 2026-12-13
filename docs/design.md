@@ -103,14 +103,19 @@ its own in `~/.config/hypr/monitors.json`. It drives:
 
 **Fonts:** Settings > Fonts.
 
-- **Monospace font:** the terminals' (`current/kitty-font.conf`, bold from the family's Bold face)
-  and first for `monospace` in `current/fontconfig.conf`, except in browsers, whose pages keep their
-  own fonts.
-- **Display font:** apps' text (GTK, Qt, the browsers' tabs and menus) and first for `sans-serif` in
-  `current/fontconfig.conf` (mail, documents; not browser pages, which keep the browser's fonts),
-  and the shell's, Hyprland's (its messages, group bars, its dialogs through hyprtoolkit) and the
-  login screen's text. Adwaita Sans (`adwaita-fonts`) to start with; any installed family can be
-  picked.
+Both are defaults: a font chosen in an app, or named by a document, that is installed stays itself.
+
+- **Monospace font:** the terminals' (`current/kitty-font.conf`, bold from the family's Bold face),
+  zathura's and swayimg's, GTK's and Qt's fixed-width font, and what `current/fontconfig.conf` gives
+  for `monospace` and for a monospace font that isn't installed, except in browsers, whose pages
+  keep their own fonts.
+- **Display font:** apps' text (GTK, Qt, the browsers' tabs and menus), what
+  `current/fontconfig.conf` gives for `sans-serif` and for a sans font that isn't installed (mail,
+  documents; not browser pages, which keep the browser's fonts), and the shell's, Hyprland's (its
+  messages, group bars, its dialogs through hyprtoolkit) and the login screen's text. Adwaita Sans
+  (`adwaita-fonts`) to start with; any installed family can be picked.
+- **Not reached:** apps that bring their own fonts (Spotify, Steam, Heroic, Flutter apps such as
+  LocalSend, DaVinci Resolve).
 - **Monospace only** (Style > System, "Applied to shell and Hyprland"): the monospace font in the
   shell, Hyprland and the login screen instead; apps keep the display font, and use the monospace
   font wherever they ask for monospace.
