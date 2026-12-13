@@ -55,8 +55,9 @@ style_root = "red"
 format = '[ $user]($style)'
 
 [hostname]
+style = "orange"
 ssh_only = true 
-ssh_symbol = "🌐 "
+ssh_symbol = " 🌐 "
 
 [directory]
 style = "accent"
