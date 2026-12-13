@@ -467,7 +467,7 @@ The Network dropdown's details and actions, through NetworkManager (nmcli).
 | `wired on\|off IFACE` | connect or disconnect a wired device |
 | `vpn up\|down\|delete NAME`, `vpn import FILE.conf` | VPNs; WireGuard configs from `~/.config/wireguard` or `~/Downloads` |
 | `dns auto\|cloudflare\|google\|quad9`, `dns custom "1.1.1.1 9.9.9.9"` | DNS for the active connections. A provider only over TLS, the certificate checked by its name (systemd-resolved, `hyprdori-resolved`); custom servers too when each is written with its name (`1.1.1.1#cloudflare-dns.com`); Automatic leaves it to resolved (TLS where the server has it). `status` says whether the DNS is encrypted |
-| `speedtest` | JSON lines: ping, download, upload (Cloudflare's endpoints) |
+| `speedtest` | JSON lines: ping, download, upload (Cloudflare's endpoints). Measured as omarchy-speedtest does: 8 connections, connecting and warm-up left out of a 5 s window, downloads from the first byte, uploads by what the server's TCP acknowledged (`TCP_INFO`). A connection that fails while measured fails the test; Cloudflare's limit on tests per address (HTTP 429) says so |
 | `stats` | JSON: the default route's interface, addresses, byte counters, a ping to the router and 1.1.1.1 |
 | `band [auto\|2.4\|5\|6]` | the Wi-Fi band in use and available, and the bands of each network in range; or pin one |
 | `qr [IFACE]` | the connected Wi-Fi as a QR matrix (qrencode) |

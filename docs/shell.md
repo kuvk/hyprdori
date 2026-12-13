@@ -138,7 +138,8 @@ switch go through it too, and a wrong or missing password opens the network's pa
 `hyprdori-network` covers the rest: wired, VPN and DNS (`status`), the live stats with a ping to the
 router and 1.1.1.1 every 1.5 s (`stats`), the Wi-Fi band (`band`), the QR code (`qr`, needs
 `qrencode`), the password (`password`), WPA-Enterprise sign-in (`eap`, the password on stdin) and
-the speed test against Cloudflare (`speedtest`).
+the speed test against Cloudflare (`speedtest`, 8 connections and a 5 s window, after
+omarchy-speedtest).
 
 The dropdown's header shows what the traffic goes through (the default route, so a cable and a phone
 both connected show the one in use): the Wi-Fi network, or `Ethernet` with its link speed, or

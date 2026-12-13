@@ -27,13 +27,17 @@ library only.
 
 from __future__ import annotations
 
+import ctypes
 import http.client
 import json
 import os
+import signal
+import socket
 import ssl
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -210,6 +214,20 @@ def set_dns(mode: str, custom: str = "") -> int:
 
 
 HOST = "speed.cloudflare.com"
+# The method follows omarchy-speedtest (github.com/omacom/omarchy-speedtest, MIT): eight
+# connections, connecting and warm-up outside a five-second window, downloads counted from the
+# first byte, uploads by what the server's TCP acknowledged. Cloudflare limits requests per
+# address (HTTP 429), so each connection streams large requests rather than many small ones
+CONNECTIONS = 8
+CONNECT = 6.0  # seconds for every connection to connect
+WINDOW = 5.0  # the measured seconds
+FIRST_BYTE = 3.0  # seconds the first download byte may take
+UPLOAD_WARMUP = 1.0  # seconds of upload before the window, for TCP to reach its pace
+DOWNLOAD_SIZE = 25_000_000
+UPLOAD_SIZE = 8 << 20
+CHUNK = 64 << 10
+# TLS 1.3 adds 22 bytes to every 16 KiB record: taken off what TCP acknowledged
+TLS_PAYLOAD = 16384 / (16384 + 22)
 
 
 def emit(**data) -> None:
@@ -220,58 +238,182 @@ def connection() -> http.client.HTTPSConnection:
     return http.client.HTTPSConnection(HOST, timeout=15, context=ssl.create_default_context())
 
 
+def refused(what: str, resp: http.client.HTTPResponse) -> str:
+    # Cloudflare limits large transfers per address, for up to an hour (Retry-After)
+    if resp.status == 429:
+        wait = resp.getheader("Retry-After", "")
+        minutes = f"in {max(1, round(int(wait) / 60))} min" if wait.isdigit() else "later"
+        return f"Cloudflare is limiting speed tests from this address; try again {minutes}"
+    return f"{what} refused (HTTP {resp.status})"
+
+
+def bytes_acked(conn: http.client.HTTPSConnection) -> int | None:
+    """What the server acknowledged on the connection: tcpi_bytes_acked (Linux 4.1+)."""
+    try:
+        info = conn.sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 256)
+    except (OSError, AttributeError):
+        return None
+    return int.from_bytes(info[120:128], sys.byteorder) if len(info) >= 128 else None
+
+
+class Transfer:
+    """One direction over CONNECTIONS connections, all connected first, then measured in one window."""
+
+    def __init__(self, upload: bool):
+        self.upload = upload
+        self.go = threading.Event()
+        self.stop = threading.Event()
+        self.lock = threading.Lock()
+        self.ready: list[http.client.HTTPSConnection] = []
+        self.failed: list[str] = []  # a connection that didn't connect
+        self.errors: list[str] = []  # one that failed once started
+        self.moved = [0] * CONNECTIONS  # body bytes received, or written for an upload
+        self.first_byte = 0.0
+        self.payload = memoryview(os.urandom(CHUNK))
+
+    def receive(self, conn: http.client.HTTPSConnection, slot: int) -> None:
+        conn.request("GET", f"/__down?bytes={DOWNLOAD_SIZE}")
+        resp = conn.getresponse()
+        if resp.status != 200:
+            raise OSError(refused("download", resp))
+        while not self.stop.is_set():
+            chunk = resp.read1(256 << 10)
+            if not chunk:
+                return
+            if not self.first_byte:
+                with self.lock:
+                    self.first_byte = self.first_byte or time.perf_counter()
+            self.moved[slot] += len(chunk)
+
+    def send(self, conn: http.client.HTTPSConnection, slot: int) -> None:
+        conn.putrequest("POST", "/__up")
+        conn.putheader("Content-Type", "application/octet-stream")
+        conn.putheader("Content-Length", str(UPLOAD_SIZE))
+        conn.endheaders()
+        for _ in range(UPLOAD_SIZE // CHUNK):
+            if self.stop.is_set():
+                return
+            conn.send(self.payload)
+            self.moved[slot] += CHUNK
+        resp = conn.getresponse()
+        resp.read()
+        if resp.status != 200:
+            raise OSError(refused("upload", resp))
+
+    def worker(self, slot: int) -> None:
+        try:
+            conn = connection()
+            conn.connect()
+        except OSError as e:
+            with self.lock:
+                self.failed.append(str(e))
+            return
+        with self.lock:
+            self.ready.append(conn)
+        self.go.wait()
+        try:
+            while not self.stop.is_set():
+                (self.send if self.upload else self.receive)(conn, slot)
+        except (OSError, http.client.HTTPException) as e:
+            # one connection less would read as a slower link: the test fails instead
+            if not self.stop.is_set():
+                with self.lock:
+                    self.errors.append(str(e) or type(e).__name__)
+        finally:
+            conn.close()
+
+    def check(self) -> None:
+        if self.errors:
+            raise OSError(self.errors[0])
+
+    def acked(self) -> int | None:
+        counts = [bytes_acked(conn) for conn in self.ready]
+        if any(n is None for n in counts):
+            return None
+        return sum(n for n in counts if n is not None)
+
+    def run(self, phase: str) -> float:
+        deadline = time.perf_counter() + CONNECT
+        for i in range(CONNECTIONS):
+            threading.Thread(target=self.worker, args=(i,), daemon=True).start()
+        while len(self.ready) + len(self.failed) < CONNECTIONS and time.perf_counter() < deadline:
+            time.sleep(0.05)
+        with self.lock:
+            # from here on only the connections that came up count
+            self.ready = list(self.ready)
+        if not self.ready:
+            raise OSError(self.failed[0] if self.failed else "no connection to the speed test came up")
+        self.go.set()
+        try:
+            return self.measure_upload(phase) if self.upload else self.measure_download(phase)
+        finally:
+            self.stop.set()
+
+    def measure_download(self, phase: str) -> float:
+        # the window opens at the first byte on any connection
+        due = time.perf_counter() + FIRST_BYTE
+        while not self.first_byte:
+            self.check()
+            if time.perf_counter() > due:
+                raise OSError("no data arrived from the speed test")
+            time.sleep(0.02)
+        closes = self.first_byte + WINDOW
+        while (now := time.perf_counter()) < closes:
+            self.check()
+            emit(phase=phase, download=round(sum(self.moved) * 8 / (now - self.first_byte) / 1e6, 1))
+            time.sleep(min(0.25, closes - now))
+        total = sum(self.moved)
+        self.stop.set()
+        self.check()
+        return total * 8 / WINDOW / 1e6
+
+    def uploaded(self) -> float:
+        # what the server's TCP acknowledged, without TLS's framing; else what was written
+        acked = self.acked()
+        return acked * TLS_PAYLOAD if acked is not None else float(sum(self.moved))
+
+    def measure_upload(self, phase: str) -> float:
+        time.sleep(UPLOAD_WARMUP)
+        self.check()
+        opened, start = self.uploaded(), time.perf_counter()
+        closes = start + WINDOW
+        while (now := time.perf_counter()) < closes:
+            time.sleep(min(0.25, closes - now))
+            self.check()
+            emit(phase=phase, upload=round((self.uploaded() - opened) * 8 / (time.perf_counter() - start) / 1e6, 1))
+        total = self.uploaded() - opened
+        self.stop.set()
+        self.check()
+        return total * 8 / WINDOW / 1e6
+
+
 def speedtest() -> int:
     try:
+        # Stop with the shell that started it, so no transfer outlives the window
+        try:
+            ctypes.CDLL(None).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+        except (OSError, AttributeError):
+            pass
         conn = connection()
         # Latency: time to first byte of empty downloads on a warm connection
         samples = []
         for i in range(8):
             start = time.perf_counter()
             conn.request("GET", "/__down?bytes=0")
-            conn.getresponse().read()
+            resp = conn.getresponse()
+            resp.read()
+            if resp.status != 200:
+                raise OSError(refused("latency check", resp))
             if i > 0:
                 samples.append((time.perf_counter() - start) * 1000)
+        conn.close()
         ping = statistics.median(samples)
         jitter = statistics.mean(abs(a - b) for a, b in zip(samples, samples[1:]))
         emit(phase="ping", ping=round(ping, 1), jitter=round(jitter, 1))
 
-        # Download: 25 MB requests back to back for ~8 s
-        total, start, last = 0, time.perf_counter(), 0.0
-        while time.perf_counter() - start < 8:
-            conn.request("GET", f"/__down?bytes={25_000_000}")
-            resp = conn.getresponse()
-            if resp.status != 200:
-                raise OSError(f"download refused (HTTP {resp.status})")
-            while True:
-                chunk = resp.read(256 * 1024)
-                if not chunk:
-                    break
-                total += len(chunk)
-                elapsed = time.perf_counter() - start
-                if elapsed - last > 0.4:
-                    last = elapsed
-                    emit(phase="download", download=round(total * 8 / elapsed / 1e6, 1), progress=min(1, elapsed / 8))
-                if elapsed > 8:
-                    break
-        conn.close()
-        down = total * 8 / (time.perf_counter() - start) / 1e6
-        emit(phase="download", download=round(down, 1), progress=1)
-
-        # Upload: a few rounds, growing until a round takes ~2 s or 8 s pass
-        conn = connection()
-        size, sent, start = 1_000_000, 0, time.perf_counter()
-        payload = os.urandom(1_000_000)
-        while time.perf_counter() - start < 8:
-            body = payload * (size // len(payload))
-            t0 = time.perf_counter()
-            conn.request("POST", "/__up", body=body, headers={"Content-Type": "application/octet-stream"})
-            conn.getresponse().read()
-            sent += len(body)
-            elapsed = time.perf_counter() - start
-            emit(phase="upload", upload=round(sent * 8 / elapsed / 1e6, 1), progress=min(1, elapsed / 8))
-            if time.perf_counter() - t0 < 2 and size < 32_000_000:
-                size *= 2
-        up = sent * 8 / (time.perf_counter() - start) / 1e6
+        down = Transfer(upload=False).run("download")
+        emit(phase="download", download=round(down, 1))
+        up = Transfer(upload=True).run("upload")
         emit(phase="done", ping=round(ping, 1), jitter=round(jitter, 1), download=round(down, 1), upload=round(up, 1))
         return 0
     except (OSError, http.client.HTTPException, statistics.StatisticsError) as e:
