@@ -16,7 +16,14 @@ or decodes images.
   HDMI port; backlight via `nvidia_wmi_ec_backlight`), an NVIDIA-only desktop, and the test VM. Code
   that only one of them can exercise says which in the reply, with how the user can test it.
 - On hybrid laptops nothing wakes the NVIDIA card without need: the `btop` wrapper exists because
-  btop's NVIDIA support kept the card on.
+  btop's NVIDIA support kept the card on. What wakes it: Vulkan listing the GPUs through NVIDIA's
+  driver (`vulkaninfo`, the Chromium browsers, satty), OpenCL through NVIDIA's (LibreOffice at
+  start), NVML, and reading its PCI config space (`lspci`); EGL and an open `/dev/nvidia0` don't,
+  with fine-grained power management. A short wake (about 20 s) when such an app starts or quits
+  is accepted: hiding NVIDIA's Vulkan driver from apps was tried and dropped, since it is
+  per-app or else takes games off the card. To find what wakes it, wait until
+  `/sys/bus/pci/devices/<card>/power/runtime_status` says `suspended` (reading it doesn't wake
+  the card), run the one thing, and read it again.
 
 ## Cost
 
