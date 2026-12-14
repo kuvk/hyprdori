@@ -2,7 +2,8 @@
 # The boot splash (Plymouth) and boot menu (Limine) in the current theme. Runs their
 # installers with one password prompt, for the ones this machine has (hyprdori-installed), and
 # copies the login screen's theme (sddm/hyprdori) where SDDM reads it. They read the theme and
-# logo when they run, so a theme or accent change shows at boot only after this; the login
+# logo when they run, and the splash the monospace font (Settings > Fonts) for the lines under its
+# password field, so a theme, accent or font change shows at boot only after this; the login
 # screen's colors follow on their own. With the boot menu, a kernel installed since
 # (linux-lts, ...) goes on the ESP and the menu first (hyprdori-kernel-preset).
 #
@@ -20,7 +21,7 @@
 # dialog (pkexec). Plymouth rebuilds every initramfs, which takes a while.
 #
 # What they were last built from is kept as a checksum in /etc/hyprdori/boot-theme: the
-# theme's colors, the logo and the installers themselves.
+# theme's colors, the monospace font, the logo and the installers themselves.
 
 # -h, --help: the comment above, then nothing else runs
 case ${1:-} in -h | --help)
@@ -46,7 +47,7 @@ note() {
 # Checksum of everything the two installers draw from (run as the user whose theme it is)
 fingerprint() {
     local home=$1
-    cat "$home/.config/theme/current/colors.sh" "$home"/.config/theme/logo/dori-{logo,text} \
+    cat "$home"/.config/theme/current/{colors.sh,kitty-font.conf} "$home"/.config/theme/logo/dori-{logo,text} \
         "$hyprdori"/plymouth/* "$hyprdori/limine/install.sh" "$scripts/hyprdori-logo-render" \
         "$hyprdori"/sddm/hyprdori/* 2>/dev/null |
         sha256sum | cut -d' ' -f1
@@ -63,7 +64,7 @@ if [[ ${1:-} == --as-root ]]; then
     if installed menu; then
         "$scripts/hyprdori-kernel-preset" || echo "A kernel isn't on the boot menu: see above (hyprdori-kernel-preset)."
     fi
-    installed splash && "$hyprdori/plymouth/install.sh" "$@"
+    installed splash && "$hyprdori/plymouth/install.sh" --monospace "$@"
     # Limine with the options it was installed with (hyprdori-update does the same)
     if installed menu; then
         options=()

@@ -221,7 +221,7 @@ everything else here.
 | Neovim dashboard | `dori-logo` read from the file under two empty rows (`nvim/lua/plugins/alpha.lua`) |
 | Update windows | `dori-text` on top (`hyprdori-present header`) |
 | Wallpapers | `hyprdori-logo-wallpaper`: the middle left clear for the lock and login screens' password field: `dori-logo` ending 6 % of the height above it, `dori-text` starting 12 % below, centered across on the same grid, both together 30 % of the height; with that space at most 50 % of the height and 60 % of the width; each its own color (`--fg`, `--text-fg`). The lock and login screens show this background unless you choose another |
-| Boot splash | 24 px rows, magenta: the field centered, `dori-logo` 40 px above it, `dori-text` 60 px from the bottom, either scaled down where the screen is too small; the progress bar 14 px high in the field's place, rounded or square as the field (`plymouth/`) |
+| Boot splash | magenta, everything given for 1920×1080 and scaled with the screen as the lock screen's field (`max(width / 1920, height / 1200)`), so each shape of screen shows the same picture: 18 px rows (24 on 2560×1600 and 2560×1440; drawn at 18, 24, 27 and 36, the others scaled from the next larger), the field centered, `dori-logo` 40 px above it, `dori-text` 45 px from the bottom, either drawn smaller where the screen is too small; the progress bar 14 px high in the field's place, rounded or square as the field (`plymouth/`) |
 | Boot menu background | 12 px rows (24 on 2560×1440 and up), magenta: `dori-logo` ending 2 rows above the kernel tree (which Limine centers), `dori-text` 4 rows from the bottom, a row clear of the countdown; no branding line (`limine/install.sh`) |
 
 `hyprdori-logo-render --color '#rrggbb' --cell-height PX --out FILE [--logo FILE]` gives a
@@ -240,14 +240,14 @@ theme and Settings > Style > Lock screen:
 
 - **Background:** the theme's, or an image you choose.
 - **Avatar:** `~/.face`, in an accent ring; on or off.
-- **Password field:** 338 × 38 (the logo's width on the boot splash); on the lock and login screens
-  that's on a 1920×1080 screen, the field and avatar scaled with each screen as the default
-  background is (`max(width / 1920, height / 1200)`), so they keep their size against the logos on
-  every monitor; the background with 5% of the text color at the field opacity, a 2 px accent
+- **Password field:** 338 × 38 on a 1920×1080 screen, the field and avatar scaled with each screen
+  as the default background is (`max(width / 1920, height / 1200)`), so they keep their size
+  against the logos on every monitor (450 × 51 on 2560×1600 and 2560×1440); the boot splash's
+  field, dots, lines and progress bar scale the same way; the background with 5% of the text color at the field opacity, a 2 px accent
   outline (red on a wrong password), no text in it; its corners the windows' corner radius (square
   at 0), the same on the lock and login screens at once and on the boot splash after its update
   (`hyprdori-theme-boot --radius PX` sets another). The login screen and boot splash draw the same
-  field; the splash's, and its progress bar, grow with a logo wider than 338 px.
+  field.
 - **Caps Lock:** a line under the field in yellow.
 
 ## Boot and login
@@ -256,7 +256,8 @@ Each of the three is Hyprdori's only when chosen at install ([install.md](instal
 `hyprdori-installed` says which a machine has, and what follows is for those. These read your theme
 when their installer runs, not live. After a theme or accent change, the theme notification adds
 "Click Update for the bootloader and Plymouth to follow the new theme." (with a splash or menu of
-Hyprdori's); its **Update** button runs `hyprdori-theme-boot` in a kitty window, which asks for your
+Hyprdori's), and a change of the monospace font (Settings > Fonts) a notification of its own, only
+while the splash is out of date; the **Update** button runs `hyprdori-theme-boot` in a kitty window, which asks for your
 password and runs their installers. From a terminal:
 
 ```sh
@@ -265,8 +266,8 @@ hyprdori-theme-boot --force                  # update anyway; --check says wheth
 sudo <repo>/sddm/install.sh          # login screen files (only after the sddm/ folder changes)
 ```
 
-`hyprdori-theme-boot` keeps a checksum of what they were built from (the theme's colors, the logo,
-the installers) in `/etc/hyprdori/boot-theme`, and skips the work when nothing changed: Plymouth
+`hyprdori-theme-boot` keeps a checksum of what they were built from (the theme's colors, the
+monospace font, the logo, the installers) in `/etc/hyprdori/boot-theme`, and skips the work when nothing changed: Plymouth
 rebuilds every initramfs, which takes about a minute. It never runs without a password: the
 installers live in your home folder, so a password-free rule for them would hand root to anything
 running as you.
@@ -274,7 +275,10 @@ running as you.
 - **Plymouth** (`plymouth/`):
   - **Images:** built from `current/colors.sh` (your theme and accents; Catppuccin Mocha before
     `hyprdori-theme-set` has ever run): the logo, the password field, dots, hint lines, the progress
-    bar and the farewell.
+    bar and the farewell. The lines under the field and the farewell are in the system's monospace
+    font (`--monospace`, which `hyprdori-theme-boot` always passes; JetBrains Mono without it), drawn
+    at twice their size and scaled to the screen by the script, as the lock screen's field is.
+    `plymouth/install.sh --preview FILE --size WxH` draws the password step for a given screen.
   - **Behavior** (`hyprdori.script`):
     - with encrypted drives, the password field shows first, then the progress bar;
     - with unencrypted drives, the progress bar shows from the start;

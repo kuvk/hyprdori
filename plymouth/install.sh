@@ -11,6 +11,15 @@
 #   plymouth/install.sh --preview-farewell FILE   the same for the farewell before powering off
 #   --radius PX                            with any of these: the password field's and progress
 #                                          bar's corners (0 square) instead of Settings > Style's
+#   --monospace                            with any of these: the lines under the field in the
+#                                          system's monospace font (Settings > Fonts) instead of
+#                                          JetBrains Mono; hyprdori-theme-boot always passes it
+#   --size WxH                             with a preview: the screen it's drawn for (1920x1080)
+#
+# Everything is sized with the screen as the lock and login screens are: given for 1920x1080,
+# multiplied by the larger of width / 1920 and height / 1200, so every screen of a shape shows the
+# same picture (2560x1600 and 2560x1440 alike: a field 450 px wide, the logos in 24 px rows). The
+# password field, its dots and the lines under it are the lock screen's.
 #
 # The progress bar fills in the time this boot took from the drives unlocking (or the splash
 # starting, without encryption) to its end, read from the journal (3 to 20 s; 8 s without one),
@@ -33,6 +42,8 @@ mode=install
 use_theme=false
 preview=
 radius=
+monospace=false
+size=1920x1080
 while (($#)); do
     case $1 in
         --theme) use_theme=true ;;
@@ -55,8 +66,16 @@ while (($#)); do
             radius=$2
             shift
             ;;
+        --monospace) monospace=true ;;
+        --size)
+            [[ ${2:-} =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || {
+                echo "--size takes the screen's pixels, e.g. 2560x1600" >&2; exit 1
+            }
+            size=$2
+            shift
+            ;;
         *)
-            echo "usage: $0 [--theme] [--radius PX] [--preview FILE | --preview-progress FILE | --preview-farewell FILE]" >&2; exit 1
+            echo "usage: $0 [--theme] [--radius PX] [--monospace] [--preview FILE | --preview-progress FILE | --preview-farewell FILE] [--size WxH]" >&2; exit 1
             ;;
     esac
     shift
@@ -88,7 +107,19 @@ fi
 
 logo_text="$home/.config/theme/logo/dori-logo"
 words_text="$home/.config/theme/logo/dori-text"
-font=$(fc-match -f '%{file}' "JetBrainsMono Nerd Font")
+# The lines' font: JetBrains Mono, or with --monospace what fontconfig gives the user for
+# monospace (Settings > Fonts, through the theme's fontconfig.conf), asked as the user: root's
+# fontconfig doesn't read their settings
+font=
+if $monospace; then
+    if ((EUID == 0)) && [[ -n ${SUDO_USER:-} && $SUDO_USER != root ]]; then
+        font=$(runuser -u "$SUDO_USER" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            XDG_CACHE_HOME="$home/.cache" fc-match -f '%{file}' 'monospace:style=Regular' 2>/dev/null) || font=
+    else
+        font=$(fc-match -f '%{file}' 'monospace:style=Regular' 2>/dev/null) || font=
+    fi
+fi
+[[ -r $font ]] || font=$(fc-match -f '%{file}' "JetBrainsMono Nerd Font")
 [[ -r $logo_text ]] || {
     echo "No logo at $logo_text" >&2; exit 1
 }
@@ -104,36 +135,39 @@ trap 'rm -rf "$build"' EXIT
 # text color; the hint under the field in the secondary text color (yellow, then red after wrong
 # passwords); the progress bar in the accent on a faint track; the farewell line in red,
 # large, alone on the screen
-# The logos drawn like kitty draws them, in 24px rows (local/.local/bin/hyprdori-logo-render); no
+# The logos drawn like kitty draws them (local/.local/bin/hyprdori-logo-render), in 18 px rows on
+# 1920x1080: drawn in the rows common screens need, so they show as drawn there, not scaled
+# (hyprdori.script's cells: 24 on 2560x1440 and 2560x1600, 27 on 2880x1800, 36 on 3840x2160); no
 # text logo, an empty image
-"$here/../local/.local/bin/hyprdori-logo-render" --logo "$logo_text" --color "$magenta" --cell-height 24 --out "$build/logo.png"
-if [[ -r $words_text ]]; then
-    "$here/../local/.local/bin/hyprdori-logo-render" --logo "$words_text" --color "$magenta" --cell-height 24 --out "$build/text.png"
-else
-    magick -size 1x1 xc:none "$build/text.png"
-fi
-# The password field and progress bar are 338 px wide (the logo's width), or as wide as a wider
-# logo; the field 38 px high, as the lock and login screens' field: a box with a 2 px outline and
-# their corners (Settings > Style > Corner radius). Plymouth draws them larger on a screen it
-# scales.
-ew=$(magick identify -format %w "$build/logo.png")
-((ew < 338)) && ew=338
-eh=38
+cells=(18 24 27 36)
+for cell in "${cells[@]}"; do
+    "$here/../local/.local/bin/hyprdori-logo-render" --logo "$logo_text" --color "$magenta" --cell-height "$cell" --out "$build/logo-$cell.png"
+    if [[ -r $words_text ]]; then
+        "$here/../local/.local/bin/hyprdori-logo-render" --logo "$words_text" --color "$magenta" --cell-height "$cell" --out "$build/text-$cell.png"
+    else
+        magick -size 1x1 xc:none "$build/text-$cell.png"
+    fi
+done
+# The field, its dots, the lines under it and the progress bar, drawn at twice their size on a
+# 1920x1080 screen; the script scales them to the screen (hyprdori.script, screen_scale), so they
+# stay sharp. The field is the lock screen's: 338 by 38 with a 2 px outline and the windows'
+# corners (Settings > Style > Corner radius); the lines 16 pt, the farewell 60.
+ew=$((2 * 338)) eh=$((2 * 38)) er=$((2 * field_radius))
 if ((field_radius > 0)); then
-    field_shape="roundrectangle 1,1 $((ew - 2)),$((eh - 2)) $field_radius,$field_radius"
+    field_shape="roundrectangle 2,2 $((ew - 3)),$((eh - 3)) $er,$er"
 else
-    field_shape="rectangle 1,1 $((ew - 2)),$((eh - 2))"
+    field_shape="rectangle 2,2 $((ew - 3)),$((eh - 3))"
 fi
-magick -size "${ew}x$eh" xc:none -fill "$field" -stroke "$accent" -strokewidth 2 \
+magick -size "${ew}x$eh" xc:none -fill "$field" -stroke "$accent" -strokewidth 4 \
     -draw "$field_shape" "$build/entry.png"
-magick -background none -fill "$subtext" -font "$font" -pointsize 16 label:"Speak, friend, and enter!" "$build/hint.png"
-magick -background none -fill "$yellow" -font "$font" -pointsize 16 label:"Tell me, friend, when did you abandon reason for madness?" "$build/wrong1.png"
-magick -background none -fill "$red" -font "$font" -pointsize 16 label:"You shall not pass!" "$build/wrong2.png"
-magick -background none -fill "$magenta" -font "$font" -pointsize 60 label:"Go back to the Shadow!" "$build/farewell.png"
-magick -size 14x14 xc:none -fill "$foreground" -draw "circle 7,7 7,1" "$build/bullet.png"
+magick -background none -fill "$subtext" -font "$font" -pointsize 32 label:"Speak, friend, and enter!" "$build/hint.png"
+magick -background none -fill "$yellow" -font "$font" -pointsize 32 label:"Tell me, friend, when did you abandon reason for madness?" "$build/wrong1.png"
+magick -background none -fill "$red" -font "$font" -pointsize 32 label:"You shall not pass!" "$build/wrong2.png"
+magick -background none -fill "$magenta" -font "$font" -pointsize 120 label:"Go back to the Shadow!" "$build/farewell.png"
+magick -size 36x36 xc:none -fill "$foreground" -draw "circle 18,18 18,2" "$build/bullet.png"
 # The progress bar 14 px high, rounded (fully) or square as the field: its track, and the bar in
 # three parts, its ends and a middle the script stretches, so the ends keep their shape
-ph=14 pr=7
+ph=$((2 * 14)) pr=14
 if ((field_radius > 0)); then
     track_shape="roundrectangle 0,0 $((ew - 1)),$((ph - 1)) $pr,$pr" end_shape="circle $pr,$pr $pr,0"
 else
@@ -168,41 +202,76 @@ sed -e "s/@BG_RGB@/$(rgb "$background")/" -e "s/@TEXT_RGB@/$(rgb "$subtext")/" -
     -e "s/@BOOT_SECONDS@/$boot_seconds/" "$here/hyprdori.script" >"$build/hyprdori.script"
 sed -e "s/@BG@/${background#\#}/" "$here/hyprdori.plymouth" >"$build/hyprdori.plymouth"
 
-if [[ $mode == preview-farewell ]]; then
-    # 1920x1080: the line alone, centered
-    magick -size 1920x1080 "xc:$background" "$build/farewell.png" -gravity center -composite "$preview"
-    echo "Preview: $preview"
-    exit 0
-fi
 if [[ $mode == preview* ]]; then
-    # 1920x1080, laid out like the script does it: the field centered, the logo 40 px above it,
-    # the text logo 60 px from the bottom
-    lw=$(magick identify -format %w "$build/logo.png")
-    lh=$(magick identify -format %h "$build/logo.png")
-    tw=$(magick identify -format %w "$build/text.png")
-    th=$(magick identify -format %h "$build/text.png")
-    ex=$((960 - ew / 2))
-    ey=$((540 - eh / 2))
-    ly=$((ey - 40 - lh))
-    logos=("$build/logo.png" -geometry +$((960 - lw / 2))+$ly -composite
-        "$build/text.png" -geometry +$((960 - tw / 2))+$((1080 - 60 - th)) -composite)
+    # Laid out as hyprdori.script does it, on a screen of --size: everything scaled by the larger
+    # of width / 1920 and height / 1200, the field centered, the logo 40 px above it, the line
+    # 16 px under it, the text logo 45 px from the bottom (all scaled); either logo smaller where it
+    # doesn't fit
+    sw=${size%x*} sh=${size#*x}
+    f=$(awk -v w="$sw" -v h="$sh" 'BEGIN { s = w / 1920; if (h / 1200 > s) s = h / 1200; print s }')
+    shown="$build/shown"
+    mkdir "$shown"
+    # each image drawn at twice the size, at this screen's: as the script's scaled()
+    for name in entry hint farewell bullet progress_box progress_left progress_right progress_middle; do
+        dims=$(magick identify -format '%w %h' "$build/$name.png" |
+            awk -v f="$f" '{ w = int($1 * f / 2 + 0.5); h = int($2 * f / 2 + 0.5); printf "%dx%d", (w < 1 ? 1 : w), (h < 1 ? 1 : h) }')
+        magick "$build/$name.png" -resize "$dims!" "$shown/$name.png"
+    done
+    width() { magick identify -format %w "$1"; }
+    height() { magick identify -format %h "$1"; }
+    scaled() { awk -v v="$1" -v f="$f" 'BEGIN { printf "%d", v * f + 0.5 }'; }
+    # A logo at most MAX_W by MAX_H, the same shape (the script's fit_image): its new size WxH
+    fit() {
+        magick identify -format '%w %h' "$1" | awk -v mw="$2" -v mh="$3" '{
+            r = 1; if ($1 > mw) r = mw / $1; if ($2 * r > mh) r = mh / $2; if (r <= 0) r = 0.01
+            printf "%dx%d", int($1 * r), int($2 * r) }'
+    }
+    if [[ $mode == preview-farewell ]]; then
+        magick -size "${sw}x$sh" "xc:$background" "$shown/farewell.png" -gravity center -composite "$preview"
+        echo "Preview: $preview"
+        exit 0
+    fi
+    ew=$(width "$shown/entry.png") eh=$(height "$shown/entry.png")
+    ex=$(((sw - ew) / 2)) ey=$(((sh - eh) / 2))
+    above=$(scaled 40) below=$(scaled 16) bottom=$(scaled 45) spare=$(scaled 30) hh=$(height "$shown/hint.png")
+    # the logos in rows of 18 px scaled: as drawn, or the next larger drawing scaled (the script's at_cell)
+    cell=$(scaled 18) from=${cells[-1]}
+    for ((i = ${#cells[@]} - 1; i >= 0; i--)); do
+        ((cells[i] >= cell)) && from=${cells[i]}
+    done
+    for name in logo text; do
+        dims=$(magick identify -format '%w %h' "$build/$name-$from.png" |
+            awk -v r="$cell / $from" 'BEGIN { split(r, p, " / "); r = p[1] / p[2] } { printf "%dx%d", int($1 * r + 0.5), int($2 * r + 0.5) }')
+        magick "$build/$name-$from.png" -resize "$dims!" "$shown/$name.png"
+    done
+    magick "$shown/logo.png" -resize "$(fit "$shown/logo.png" $((sw * 8 / 10)) $((ey - above - spare)))!" "$shown/logo.png"
+    magick "$shown/text.png" -resize "$(fit "$shown/text.png" $((sw * 8 / 10)) $((sh - bottom - (ey + eh + below + hh + spare))))!" "$shown/text.png"
+    lw=$(width "$shown/logo.png") lh=$(height "$shown/logo.png")
+    tw=$(width "$shown/text.png") th=$(height "$shown/text.png")
+    logos=("$shown/logo.png" -geometry +$(((sw - lw) / 2))+$((ey - above - lh)) -composite
+        "$shown/text.png" -geometry +$(((sw - tw) / 2))+$((sh - bottom - th)) -composite)
     if [[ $mode == preview-progress ]]; then
-        py=$((ey + eh / 2 - ph / 2)) bw=$((ew * 6 / 10))
-        magick -size 1920x1080 "xc:$background" "${logos[@]}" \
-            "$build/progress_box.png" -geometry +$ex+$py -composite \
-            "$build/progress_left.png" -geometry +$ex+$py -composite \
-            \( "$build/progress_middle.png" -resize "$((bw - 2 * pr))x$ph!" \) -geometry +$((ex + pr))+$py -composite \
-            "$build/progress_right.png" -geometry +$((ex + bw - pr))+$py -composite \
+        bh=$(height "$shown/progress_box.png") lw=$(width "$shown/progress_left.png") rw=$(width "$shown/progress_right.png")
+        py=$((ey + eh / 2 - bh / 2)) bw=$((ew * 6 / 10))
+        magick -size "${sw}x$sh" "xc:$background" "${logos[@]}" \
+            "$shown/progress_box.png" -geometry +$ex+$py -composite \
+            "$shown/progress_left.png" -geometry +$ex+$py -composite \
+            \( "$shown/progress_middle.png" -resize "$((bw - lw - rw))x$bh!" \) -geometry +$((ex + lw))+$py -composite \
+            "$shown/progress_right.png" -geometry +$((ex + bw - rw))+$py -composite \
             "$preview"
         echo "Preview: $preview"
         exit 0
     fi
-    magick -size 1920x1080 "xc:$background" "${logos[@]}" \
-        "$build/entry.png" -geometry +$ex+$ey -composite \
-        \( "$build/bullet.png" -resize 9x9 \) -geometry +$((ex + ew / 2 - 17))+$((ey + eh / 2 - 5)) -composite \
-        \( "$build/bullet.png" -resize 9x9 \) -geometry +$((ex + ew / 2 - 4))+$((ey + eh / 2 - 5)) -composite \
-        \( "$build/bullet.png" -resize 9x9 \) -geometry +$((ex + ew / 2 + 9))+$((ey + eh / 2 - 5)) -composite \
-        "$build/hint.png" -geometry +$((960 - $(magick identify -format %w "$build/hint.png") / 2))+$((ey + eh + 16)) -composite \
+    # three dots, 9 px with 4 px gaps (scaled), centered in the field
+    dot=$(scaled 9) gap=$(scaled 4)
+    dx=$((ex + ew / 2 - (3 * (dot + gap) - gap) / 2)) dy=$((ey + eh / 2 - dot / 2))
+    dots=()
+    for i in 0 1 2; do
+        dots+=(\( "$build/bullet.png" -resize "${dot}x$dot!" \) -geometry +$((dx + i * (dot + gap)))+$dy -composite)
+    done
+    magick -size "${sw}x$sh" "xc:$background" "${logos[@]}" \
+        "$shown/entry.png" -geometry +$ex+$ey -composite "${dots[@]}" \
+        "$shown/hint.png" -geometry +$(((sw - $(width "$shown/hint.png")) / 2))+$((ey + eh + below)) -composite \
         "$preview"
     echo "Preview: $preview"
     exit 0

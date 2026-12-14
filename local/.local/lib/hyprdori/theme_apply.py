@@ -375,10 +375,15 @@ def btop_corners(shape: str) -> None:
         run_quiet(["pkill", "-USR2", "-x", "btop"])
 
 
-def notify_switch(summary: str) -> None:
-    """The theme notification. When the boot menu and splash still have other colors
-    (hyprdori-theme-boot --check), it says so, and its Update button runs hyprdori-theme-boot in a
-    kitty window (password prompt and output)."""
+def notify_switch(
+    summary: str,
+    body: str = "Click Update for the bootloader and Plymouth to follow the new theme.",
+    only_if_stale: bool = False,
+) -> None:
+    """The theme notification. When the boot menu and splash were built from something else
+    (hyprdori-theme-boot --check), it says so with body, and its Update button runs
+    hyprdori-theme-boot in a kitty window (password prompt and output). only_if_stale: nothing
+    at all when they're up to date (a font change, which most apps take silently)."""
     script = HOME / ".local/bin/hyprdori-theme-boot"
     stale = (
         script.exists()
@@ -391,13 +396,13 @@ def notify_switch(summary: str) -> None:
         == 0
     )
     if not stale or not shutil.which("notify-send"):
-        notify(summary)
+        if not only_if_stale:
+            notify(summary)
         return
     ask = (
         'a=$("$HOME/.local/bin/hyprdori-notify" theme -c x-hyprdori.hint -A update=Update "$1" "$2"); '
         '[ "$a" = update ] && exec "$0" --window'
     )
-    body = "Click Update for the bootloader and Plymouth to follow the new theme."
     subprocess.Popen(
         ["bash", "-c", ask, str(script), summary, body],
         stdout=subprocess.DEVNULL,

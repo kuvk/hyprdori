@@ -63,7 +63,8 @@ returns, so the switch animation can reveal it; the rest goes on in a background
 cava, swayimg, zathura, bat, yazi, zsh prompts, tmux, cliamp, the file dialogs' portal, browsers,
 GTK settings), and ends with the theme notification. When the boot screens were built from other
 colors (`hyprdori-theme-boot --check`), the notification has an **Update** button that runs
-`hyprdori-theme-boot --window`.
+`hyprdori-theme-boot --window`. A change of the monospace font (`--fonts`) sends the same
+notification, and only then: the splash draws its lines in that font.
 
 Reads: `~/.config/theme/themes/<name>/colors.toml` and `neovim.lua`, `~/.config/theme/overrides/`,
 `~/.config/theme/icons.toml`, the shell's settings
@@ -115,7 +116,7 @@ The boot splash (Plymouth) and boot menu (Limine) in the current theme, for the 
 has (`hyprdori-installed`), and the login screen's QML copied where SDDM reads it. With the boot
 menu it first runs `hyprdori-kernel-preset`, so a kernel installed since (`linux-lts`, ...) goes on
 the ESP and the menu (one that doesn't fit is named and the rest goes on). Then it runs
-`plymouth/install.sh`, then `limine/install.sh` with the options it was installed with (kept in
+`plymouth/install.sh --monospace` (the splash's lines in the system's monospace font), then `limine/install.sh` with the options it was installed with (kept in
 `limine.conf`), with one password prompt (sudo in a terminal, pkexec from the desktop). On battery
 it first asks whether to go on, and it keeps the machine awake while it runs (`hyprdori-awake`).
 

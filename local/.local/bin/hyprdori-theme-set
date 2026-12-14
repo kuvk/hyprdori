@@ -107,10 +107,16 @@ def main(argv: list[str]) -> int:
             return 1
         SETTINGS_OVERRIDE.update(font=font, displayFont=display, monoOnly=mono_only == "on",
                                  fontHinting=hinting, fontAntialiasing=antialiasing)
+        # the monospace font as kitty-font.conf names it, before and after: the boot splash's
+        # lines are drawn in it (hyprdori-theme-boot)
+        kitty_font = CURRENT_DIR / "kitty-font.conf"
+        before = kitty_font.read_text() if kitty_font.exists() else ""
         apply_fonts(generate(current_theme())["strings"])
         # kitty rereads kitty-font.conf, zathura its config
         run_quiet(["pkill", "-USR1", "-x", "kitty"])
         reload_zathura()
+        if kitty_font.exists() and kitty_font.read_text() != before:
+            notify_switch("Monospace font changed", "Click Update for the boot splash to follow it.", only_if_stale=True)
         return 0
     if argv == ["--text-size"]:
         # Displays > Text size changed (hyprdori-monitors): GTK's font size, and zathura's
