@@ -5,8 +5,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// Network: the connection with its live stats, the Wi-Fi band, DNS, VPNs, wired ports and
-// the Wi-Fi networks (connected, known, other), with buttons for the Wi-Fi QR code and the
+// Network: the connection with its live stats, DNS, VPNs, wired ports and the Wi-Fi networks
+// (connected, with its band, then known and other), with buttons for the Wi-Fi QR code and the
 // speed test.
 Dropdown {
     id: root
@@ -44,7 +44,7 @@ Dropdown {
 
     // what's wrong behind the connection, from NetworkManager's connectivity check; empty when
     // it's fine, unknown or not checked
-    readonly property string problem: Network.type === "none" ? "" : ({ portal: "SIGN-IN REQUIRED", limited: "NO INTERNET", none: "LOCAL NETWORK ONLY" })[Network.connectivity] ?? ""
+    readonly property string problem: Network.type === "none" ? "" : ({ portal: "Sign-in required", limited: "No internet", none: "Local network only" })[Network.connectivity] ?? ""
 
     readonly property bool canShareWifi: Network.type === "wifi" && Network.connectedWifi !== null && !Network.isEnterprise(Network.connectedWifi.security)
 
@@ -136,12 +136,8 @@ Dropdown {
         // which kind, and what NetworkManager's check finds behind it: a login page, no internet
         // (the check failed), or no route out at all. The switch is Wi-Fi's alone, so a wired
         // connection stays with Wi-Fi off
-        status: {
-            const kind = Network.type === "ethernet" ? "WIRED" : Network.type === "wifi" ? "WI-FI" : "";
-            if (kind !== "")
-                return root.problem !== "" ? `${kind}: ${root.problem}` : kind;
-            return Network.hasWifi && !Network.wifiEnabled ? "WI-FI: OFF" : "NOT CONNECTED";
-        }
+        status: Network.type === "ethernet" ? "Wired" : Network.type === "wifi" || (Network.hasWifi && !Network.wifiEnabled) ? "Wi-Fi" : "Not connected"
+        statusDetail: Network.type === "ethernet" || Network.type === "wifi" ? root.problem : (Network.hasWifi && !Network.wifiEnabled ? "Off" : "")
         statusColor: root.problem !== "" ? Theme.red : Theme.subtext
 
         IconButton {
@@ -254,58 +250,13 @@ Dropdown {
         }
     }
 
-    // ---------------------------------------------------------------- Wi-Fi band
-
-    Separator {
-        visible: Network.canSelectBand
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        visible: Network.canSelectBand
-
-        Caption {
-            Layout.fillWidth: true
-            // under Automatic the header names the band in use; a pin shows in the buttons
-            text: !Network.bandPinned && Network.bandCurrent ? `WI-FI BAND: ${Network.bandCurrent} GHZ` : "WI-FI BAND"
-        }
-
-        Caption {
-            text: "AUTOMATIC"
-        }
-
-        Switch {
-            checked: !Network.bandPinned
-            opacity: Network.bandBusy ? 0.5 : 1
-            onToggled: Network.setBand(Network.bandPinned ? "auto" : (Network.bandCurrent || Network.bandAvailable[0]))
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        visible: Network.canSelectBand && Network.bandPinned
-        spacing: 6
-
-        Repeater {
-            model: Network.bandAvailable
-
-            Chip {
-                required property string modelData
-
-                text: `${modelData} GHz`
-                current: Network.bandEffective === modelData
-                onClicked: Network.setBand(modelData)
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- DNS
 
     Separator {}
 
     Caption {
-        // as the band's header names the band in use
-        text: Network.dnsEncrypted ? "DNS: ENCRYPTED" : "DNS"
+        text: "DNS"
+        detail: Network.dnsEncrypted ? "Encrypted" : ""
     }
 
     RowLayout {

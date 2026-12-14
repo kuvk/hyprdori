@@ -78,6 +78,7 @@ is the bar alone.
 | `Stepper` | every "‹ value ›" carousel; its value a step smaller than option labels' text (`Theme.smallSize`) |
 | `InputField` | a one-line text field, in dropdowns and Settings (`edited` when typing ends) |
 | `FontDropdown` | Settings > Fonts' font lists: the current family in its own font; unfolded, each family in its font, typing narrows the list (shown at its top in a darker well, as wide and tall as an entry: "Search..." until then), Backspace takes a letter back, Esc empties what was typed, then folds it |
+| `Caption` | a section's label in small capitals; a state the section is in after a colon, as written (`detail`: "DNS: Encrypted", the network's "WI-FI: No internet" through `Hero`'s `statusDetail`) |
 | `SettingRow` | every option: label in small capitals (`Caption`), the control on the right; a hint below only where it tells something the label can't (accent's theme, background state, restart notes, notification timeout, lock background and avatar) |
 | `SettingSlider` | an option set by dragging: the label and value above (`SectionLabel`), a `SliderRow` below, no hint; the fill shows the value itself (90% fills 90%), and dragging stops at `from`; Displays' text size snaps to its steps through it |
 | `StyledSlider` | every slider's look: a bar in the text color on a faint track, no knob |

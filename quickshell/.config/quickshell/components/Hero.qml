@@ -4,7 +4,8 @@ import qs.config
 import qs.services
 
 // The top of a dropdown, after the network one: a large icon, a bold title, a status line
-// in small capitals under it, and the dropdown's controls on the right (its children)
+// in small capitals under it (a detail after it as written: "WI-FI: No internet"), and the
+// dropdown's controls on the right (its children)
 RowLayout {
     id: hero
 
@@ -12,6 +13,7 @@ RowLayout {
     property color iconColor: Theme.accent
     property string title
     property string status
+    property string statusDetail: ""
     property color statusColor: Theme.labelText
     default property alias controls: controlsRow.data
 
@@ -42,6 +44,7 @@ RowLayout {
             Layout.fillWidth: true
             visible: text !== ""
             text: hero.status
+            detail: hero.statusDetail
             color: hero.statusColor
             font.capitalization: Font.AllUppercase
         }

@@ -5,7 +5,8 @@ import qs.components
 import qs.services
 
 // A Wi-Fi network under its section's title (connected, known, other), with its password
-// field.
+// field; the connected one with its band in use, and under it, for a network on more than one
+// band, the choice of band.
 ColumnLayout {
     id: row
 
@@ -22,6 +23,8 @@ ColumnLayout {
     readonly property bool passwordOpen: dropdown.passwordSsid === net.ssid
     readonly property bool enterprise: Network.isEnterprise(net.security)
     readonly property bool canForget: net.known && !net.connected
+    // the band choice under the connected network, kept while a change reconnects it
+    readonly property bool showsBand: Network.canSelectBand && (net.connected || (Network.bandBusy && Network.bandSsid === net.ssid))
 
     Layout.fillWidth: true
     spacing: 4
@@ -29,7 +32,7 @@ ColumnLayout {
     Caption {
         visible: row.group !== row.previousGroup
         Layout.topMargin: row.index > 0 ? 6 : 0
-        text: ({ connected: "CONNECTED", known: "KNOWN NETWORKS", other: "OTHER NETWORKS" })[row.group]
+        text: ({ connected: "CONNECTED", known: "KNOWN", other: "OTHER" })[row.group]
     }
 
     ListItem {
@@ -50,9 +53,10 @@ ColumnLayout {
         enabled: !Network.busy || row.busyHere
         onClicked: dropdown.activate(row.net)
 
-        // The bands it answers on: a router may name its bands apart ("home", "home 5GHz")
+        // The band in use on the connected network; on the others, the bands each answers on (a
+        // router may name its bands apart: "home", "home 5GHz")
         StyledText {
-            readonly property var bands: Network.networkBands[row.net.ssid] ?? []
+            readonly property var bands: row.net.connected && Network.bandCurrent !== "" ? [Network.bandCurrent] : (Network.networkBands[row.net.ssid] ?? [])
 
             anchors.verticalCenter: parent.verticalCenter
             visible: bands.length > 0
@@ -78,6 +82,28 @@ ColumnLayout {
             font.pixelSize: Theme.iconSize - 2
             width: 26
             height: 30
+        }
+    }
+
+    // The band: Automatic (a new connection's), or one the network answers on, pinned to the
+    // connection (hyprdori-network band); as wide as the network's row, the buttons alike
+    RowLayout {
+        Layout.fillWidth: true
+        visible: row.showsBand
+        opacity: Network.bandBusy ? 0.5 : 1
+        spacing: 6
+
+        Repeater {
+            model: ["auto", ...Network.bandAvailable]
+
+            Chip {
+                required property string modelData
+
+                Layout.preferredWidth: 1
+                text: modelData === "auto" ? "Auto" : `${modelData} GHz`
+                current: Network.bandEffective === modelData
+                onClicked: Network.setBand(modelData)
+            }
         }
     }
 

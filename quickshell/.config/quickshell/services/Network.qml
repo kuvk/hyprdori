@@ -624,16 +624,20 @@ Singleton {
     // each network in range: the bands it answers on, { "home 5GHz": ["5"] }
     property var networkBands: ({})
     property string pendingBand: ""
+    // the network a band change is for: it drops while it reconnects, and its row keeps the choice
+    property string bandSsid: ""
     readonly property bool bandBusy: pendingBand !== ""
     readonly property string bandEffective: pendingBand || bandSelected
     readonly property bool bandPinned: bandEffective !== "auto"
-    // Worth showing with a real choice, or with a pin in force (so it can be cleared)
-    readonly property bool canSelectBand: (type === "wifi" || bandBusy) && (bandAvailable.length > 1 || bandPinned)
+    // Worth showing only with a real choice: the connected network answers on more than one band
+    // (kept while a change reconnects)
+    readonly property bool canSelectBand: bandBusy || (type === "wifi" && bandAvailable.length > 1)
 
     function setBand(band: string): void {
         if (bandBusy || band === bandEffective)
             return;
         pendingBand = band;
+        bandSsid = connection;
         bandSetProc.command = [script, "band", band];
         bandSetProc.running = true;
     }
