@@ -34,9 +34,9 @@ screen even in SDR, and some screens (the Samsung Odyssey G50F) reconnect on it.
 Color depth: 10-bit by default where the screen takes it (its EDID: the color depth, or an
 HDMI screen's deep color flags), else 8.
 
-Text size is in px (9-20, default 12): it
+Text size is in px (9-20, default 14): it
 sets the shell font, GTK's font size (hyprdori-theme-set --text-size) and kitty's
-font size.
+font size (0.75 pt a px, to the half point: 14 px is 10.5 pt).
 """
 
 from __future__ import annotations

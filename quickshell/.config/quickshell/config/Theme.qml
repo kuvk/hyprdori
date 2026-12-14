@@ -94,10 +94,10 @@ Singleton {
         return families.includes(propo) ? propo : monoFont;
     }
 
-    // Text size in px from Displays (~/.config/hypr/monitors.json): the body text, 12 by
-    // default. The other sizes scale with it; at 12: caption 10, small 11,
+    // Text size in px from Displays (~/.config/hypr/monitors.json): the body text, 14 by
+    // default. The other sizes scale with it from 12: at 12, caption 10, small 11,
     // subtitle 13, title 14, heading 16, display 24 and 28, icons 14 (18 large; the bar's at the text size).
-    property int textSize: 12
+    property int textSize: 14
     readonly property real textScale: textSize / 12
     readonly property int fontSize: textSize
     readonly property int captionSize: Math.round(10 * textScale)
@@ -191,7 +191,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                root.textSize = JSON.parse(text()).text_size ?? 12;
+                root.textSize = JSON.parse(text()).text_size ?? 14;
             } catch (e) {}
         }
     }

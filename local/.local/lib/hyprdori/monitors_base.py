@@ -30,8 +30,9 @@ VRR_MODES = (0, 1, 2, 3)  # off, always, fullscreen, games and video
 COLOR_MODES = ("srgb", "edid")
 
 # Text size anchors: 12 px is the shell's body text, a 9 pt kitty font and an
-# 11 pt GTK font
-TEXT_SIZE_DEFAULT = 12  # px, for a setup with no saved size
+# 11 pt GTK font. A setup with no saved size gets 14 px (10.5 pt in kitty);
+# hyprdori-check compares it with the shell's and hyprdori-theme-set's fallbacks
+TEXT_SIZE_DEFAULT = 14  # px, for a setup with no saved size
 TEXT_SIZE_BASE = 12
 KITTY_FONT_DEFAULT = 9  # pt at 12 px
 KITTY_TEXT_SIZE_FILE = HOME / ".config/kitty/text-size.conf"

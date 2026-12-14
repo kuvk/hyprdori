@@ -93,11 +93,11 @@ is the bar alone.
 
 ## 2. Text size and fonts
 
-**Text size:** Displays > Text size, in px (9–20, 12 by default). Each combination of monitors keeps
+**Text size:** Displays > Text size, in px (9–20, 14 by default). Each combination of monitors keeps
 its own in `~/.config/hypr/monitors.json`. It drives:
 
 - **Quickshell:** every font size (`Theme.qml`'s scale).
-- **kitty:** `~/.config/kitty/text-size.conf`, 0.75 pt a px (12 px = 9 pt), reloaded live.
+- **kitty:** `~/.config/kitty/text-size.conf`, 0.75 pt a px to the half point (14 px = 10.5 pt), reloaded live.
 - **GTK and Qt:** the same points (14 px = 10.5 pt) in `gsettings`, `settings.ini`, qt5ct and qt6ct;
   GTK's text scaling stays 1.0 (Electron apps on Wayland leave an empty strip otherwise). Browsers
   take it for their own interface.

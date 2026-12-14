@@ -330,10 +330,10 @@ edge), turn them on or off, pick the primary, change resolution and scale (only 
 accepts for that mode), set brightness (laptop backlight, or DDC/CI with `ddcutil`), set variable
 refresh rate (off, always, fullscreen, fullscreen games and video; only where the screen supports
 it) and the color mode (sRGB, or Built-in: the panel's own colors from its EDID; no HDR, see
-`hyprdori-monitors`), assign workspaces, and set the text size in px (12 by default, on steps from 9
+`hyprdori-monitors`), assign workspaces, and set the text size in px (14 by default, on steps from 9
 to 20, kept per combination of monitors like the rest, so plugging a setup in brings its size back).
-Text size sets the shell font, the GTK and Qt font size and kitty's in points (0.75 pt a px: 12 px
-is 9 pt). Apply writes `~/.config/hypr/configs/generated/monitors.lua` and reloads Hyprland; Revert
+Text size sets the shell font, the GTK and Qt font size and kitty's in points (0.75 pt a px, to the half
+point: 12 px is 9 pt, 14 px 10.5 pt). Apply writes `~/.config/hypr/configs/generated/monitors.lua` and reloads Hyprland; Revert
 drops what isn't applied; Reset treats the setup as new (`hyprdori-monitors reset`): Hyprland places
 the monitors itself (preferred mode, automatic position and scale) and the workspaces are split
 again. The workspaces' own Defaults only splits them again. The options run: on or off, primary and

@@ -98,13 +98,14 @@ def profile_text_size(profile: dict) -> int:
 
 
 def apply_text_size(size: int) -> None:
-    """GTK and kitty font sizes for a text size in px (12 = default). hyprdori-theme-set reads
-    the size from monitors.json and sets GTK's font in points."""
+    """GTK and kitty font sizes for a text size in px (14 = default). hyprdori-theme-set reads
+    the size from monitors.json and sets GTK's font in points; kitty's is the same, to the
+    half point (14 px = 10.5 pt)."""
     if THEME_SET.exists():
         run([str(THEME_SET), "--text-size"])
 
-    kitty_pt = round(size * KITTY_FONT_DEFAULT / TEXT_SIZE_BASE)
-    content = f"# Written by hyprdori-monitors (Displays > Text size)\nfont_size {kitty_pt}.0\n"
+    kitty_pt = round(size * KITTY_FONT_DEFAULT / TEXT_SIZE_BASE * 2) / 2
+    content = f"# Written by hyprdori-monitors (Displays > Text size)\nfont_size {kitty_pt:.1f}\n"
     try:
         current = KITTY_TEXT_SIZE_FILE.read_text()
     except FileNotFoundError:

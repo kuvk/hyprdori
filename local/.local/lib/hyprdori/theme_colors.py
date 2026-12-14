@@ -422,11 +422,11 @@ def gtk_font_pt() -> str:
     try:
         size = int(
             json.loads((HOME / ".config/hypr/monitors.json").read_text()).get(
-                "text_size", 12
+                "text_size", 14
             )
         )
     except (OSError, ValueError, TypeError, AttributeError):
-        size = 12
+        size = 14
     return f"{max(6.0, round(size * 0.75 * 2) / 2):g}"
 
 

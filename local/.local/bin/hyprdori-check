@@ -62,6 +62,17 @@ presets_install=$(preset_lines install.sh)
 [[ $presets_install == "$(preset_lines hyprdori-archinstall)" ]] ||
     fail "the kernel preset differs between install.sh and hyprdori-archinstall"
 
+# The text size of a setup with none saved: hyprdori-monitors', hyprdori-theme-set's fallback,
+# the shell's and Displays' (seven places, one value)
+mapfile -t text_size_defaults < <(
+    grep -oP '^TEXT_SIZE_DEFAULT = \K\d+' local/.local/lib/hyprdori/monitors_base.py
+    grep -oP '"text_size", \K\d+|^\s+size = \K\d+$' local/.local/lib/hyprdori/theme_colors.py
+    grep -ohP 'property int textSize: \K\d+|text_size \?\? \K\d+' quickshell/.config/quickshell/config/Theme.qml \
+        quickshell/.config/quickshell/modules/displays/DisplaysEditor.qml
+)
+[[ ${#text_size_defaults[@]} -eq 7 && $(printf '%s\n' "${text_size_defaults[@]}" | sort -u | wc -l) -eq 1 ]] ||
+    fail "the default text size differs, or wasn't found, among monitors_base.py, theme_colors.py, Theme.qml and DisplaysEditor.qml: ${text_size_defaults[*]}"
+
 # Files by kind, from their first line or extension
 shell=() python=() lua=() data=() qml=()
 for file in "${tracked[@]}"; do

@@ -24,7 +24,7 @@ ColumnLayout {
     // Editable copy of Displays.info
     property var mons: []
     property var workspaces: ({})
-    property int textSize: 12
+    property int textSize: 14
     property string primary: ""
     property int selected: 0
     property bool dirty: false
@@ -44,7 +44,7 @@ ColumnLayout {
         const s = Displays.info;
         mons = (s.monitors ?? []).map(m => Object.assign({}, m));
         workspaces = Object.assign({}, s.workspaces ?? {});
-        textSize = s.text_size ?? 12;
+        textSize = s.text_size ?? 14;
         primary = s.primary ?? "";
         selected = Math.min(selected, Math.max(0, mons.length - 1));
         dirty = false;
