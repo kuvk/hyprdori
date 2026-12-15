@@ -35,7 +35,8 @@ done < <(jq -r '.[].address' <<<"$clients")
 # Until every window is gone, 5 seconds at most
 open=
 for _ in {1..25}; do
-    open=$(hyprctl clients -j 2>/dev/null | jq -r '[.[].class] | unique | join(", ")')
+    # escaped: the body is markup to the shell, and an app names its own class
+    open=$(hyprctl clients -j 2>/dev/null | jq -r '[.[].class] | unique | join(", ") | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
     [[ -z $open ]] && break
     sleep 0.2
 done

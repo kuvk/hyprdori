@@ -157,6 +157,13 @@ The shell is the notification daemon. These come from Hyprdori, every one throug
 in `services/Notifs.qml`. What a key switches on or off (the mode, Single window, live wallpapers
 paused) shows on the on-screen display instead and leaves no notification.
 
+The title is plain text; the body is markup (bold, italics, links, line breaks), as the notification
+spec has it, with pictures only from a local file: an `<img>` pointing anywhere else (http, another
+host, a relative path) is dropped (`Notifs.bodyOf`), since Qt would load a picture from wherever it
+points. Browsers write a page's picture to a file and point there, so a site's picture (a show's
+artwork) still shows. A script of Hyprdori's that puts others' text in a body (a Bluetooth device's
+name, a window's class) escapes it.
+
 <!-- prettier-ignore -->
 | App name | Sent by | When |
 |---|---|---|

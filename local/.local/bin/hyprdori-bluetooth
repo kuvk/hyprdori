@@ -11,6 +11,7 @@ type on a keyboard is a notification that shows it. A failure is a notification 
 
 from __future__ import annotations
 
+import html
 import subprocess
 import sys
 import threading
@@ -33,9 +34,11 @@ CONNECT_TIMEOUT = 30
 
 
 def notify(title: str, body: str = "", *options: str) -> str:
-    """Shows a notification; with buttons, waits and returns the one clicked ("" when closed)."""
+    """Shows a notification; with buttons, waits and returns the one clicked ("" when closed).
+    The body is escaped: it's markup to the shell, and a device names itself (anything nearby can
+    take a name that draws as a fake pairing code)."""
     out = subprocess.run(
-        [NOTIFY, "bluetooth", title, body, *options],
+        [NOTIFY, "bluetooth", title, html.escape(body, quote=False), *options],
         capture_output=True,
         text=True,
         check=False,

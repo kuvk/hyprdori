@@ -64,7 +64,9 @@ PanelWindow {
             id: label
 
             anchors.centerIn: parent
-            text: root.text.replace(/\n/g, "<br>")
+            // markup only for the line breaks: the text is escaped first, as it carries others'
+            // names and titles (media, Bluetooth, Wi-Fi, tray apps)
+            text: root.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")
             textFormat: Text.StyledText
             lineHeight: 1.15
         }

@@ -96,6 +96,12 @@ of these that fits:
   itself (`Theme.panelBg`) showed as fully transparent in Settings; painted in both places, the two
   layers made it more opaque than Shell opacity says.
 - **No shadows** anywhere.
+- **Text from others is never markup.** `StyledText` is plain text; Qt's default would draw a Wi-Fi
+  name, window title or notification that looks like HTML as HTML, and load an `<img>` from the
+  network. Where markup is wanted (`textFormat: Text.StyledText`), escape what others wrote first,
+  as `BarTooltip.qml` does, or keep only pictures from local files, as `Notifs.bodyOf` does. A
+  script putting such text in a notification body escapes it (`hyprdori-bluetooth`,
+  `hyprdori-session`).
 - **`qmllint`** is `/usr/lib/qt6/bin/qmllint` (`/usr/bin/qmllint` is Qt 5). Beyond syntax it can't
   resolve `qs.*` imports and reports wrong things (an import in use called unused): trust only its
   `[syntax]` lines, which `hyprdori-check` runs.

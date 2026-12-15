@@ -85,6 +85,7 @@ is the bar alone.
 | `SliderRow` | a slider framed while hovered, in dropdowns and Displays |
 | `Dropdown` | every bar dropdown: at most `Theme.popupHeight(screen)` tall (the Control Center's height), its content scrolling past that; Settings is never taller than the smallest of those across the screens |
 | `ScrollBar` | every list's scroll bar; finds the bordered surface around it and sits 1 px inside its right border, in the padding |
+| `StyledText` | every text in the shell, plain: markup only where it's set, in a notification's body and the bar's tooltips (escaped there, then the line breaks as `<br>`). Names and titles come from others (Wi-Fi, Bluetooth, windows, media), and Qt draws text that looks like HTML as HTML, loading the pictures it names |
 | `BarText` | every text in the bar: semibold at the text size; workspace dots and the tray's arrow a step smaller (`Theme.barSmallIconSize`). No shadows anywhere: Hyprland's are off, the shell draws none |
 | `TextButton`, `Switch`, `Stepper`, `IconButton`, `ListItem` | controls: hairline border while idle, lighter under the cursor, the selected fill when chosen |
 | A Background choice | hint "Theme's default active" with a **Choose** button, or "User's choice active" with **Theme's** (Style > Background and Style > Lock screen) |

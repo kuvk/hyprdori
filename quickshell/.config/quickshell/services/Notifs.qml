@@ -77,8 +77,22 @@ Singleton {
             "Bluetooth": Icons.bluetooth
         })
 
+    // The body is markup (the notification spec's), and its pictures are kept only from a local
+    // file: Qt loads a picture from wherever it points, so a website or a nearby device's name
+    // could otherwise make the shell fetch an address of its choosing. Browsers write a page's
+    // picture to a file of their own and point there. A picture with no src, more than one, or any
+    // other (http, a host, a relative or encoded one) is dropped.
+    function localPicture(tag: string): bool {
+        const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+        const found = [];
+        for (let m = src.exec(tag); m; m = src.exec(tag))
+            found.push(m[1] ?? m[2] ?? m[3]);
+        return found.length === 1 && /^(file:\/\/\/|\/(?!\/))/i.test(found[0]);
+    }
+
     function bodyOf(n: Notification): string {
-        return webAppOf(n) ? n.body.replace(siteLine, "").trim() : n.body;
+        const body = n.body.replace(/<img\b[^>]*>/gi, tag => localPicture(tag) ? tag : "");
+        return webAppOf(n) ? body.replace(siteLine, "").trim() : body;
     }
 
     function dismissPopup(n: Notification): void {
