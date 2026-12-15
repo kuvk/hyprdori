@@ -499,8 +499,15 @@ Pairs a Bluetooth device for the Bluetooth dropdown: pair, trust, connect. BlueZ
 agent to confirm a pairing or to show a code, and Quickshell has none, so this command is the agent
 while it pairs, and only then (the D-Bus path `/org/hyprdori/bluetooth/agent`, KeyboardDisplay). A
 confirmation is a notification with Confirm and Deny; a code to type on a keyboard is a notification
-that shows it; a device that wants a PIN typed on this side is refused with a message. Pairing waits
-up to 60 s, connecting 30 s; a failure is a notification.
+that shows it; a device that wants a PIN typed on this side is refused with a message. The code is
+in the notification's title, and the device's name in its body is one line of at most 40 characters,
+without control or text-direction marks: a device names itself, and a name with a line break, a
+length that pushes the code out of the popup, or U+202E (which draws what follows backwards) could
+otherwise show a code of its choosing. A device without a screen accepts the code on its own, so the
+confirmation asks only to check the code where the device shows one. Pairing waits up to 60 s,
+connecting 30 s; a failure is a notification. Each step goes to the journal (`journalctl -t
+hyprdori-bluetooth`): the device's name as it gave it, what BlueZ asked, the answer (Confirm, Deny,
+or closed), and the pairing's and connection's result.
 
 `hyprdori-bluetooth pair ADDRESS`. Called by the shell (`services/Bluetooth.qml`) for a device that
 isn't paired; a paired one is trusted and connected by the shell itself. Needs `python-dbus` and

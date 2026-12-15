@@ -4,7 +4,8 @@
 BlueZ asks a pairing agent to confirm a pairing or to show a code, and the shell has none (neither
 has Quickshell), so a device that asks paired with nothing to answer it, and failed. This command is
 that agent, only while it pairs: a confirmation is a notification with Confirm and Deny, a code to
-type on a keyboard is a notification that shows it. A failure is a notification too.
+type on a keyboard is a notification that shows it. A failure is a notification too. Each step (what
+BlueZ asked, the answer, the result) goes to the journal: journalctl -t hyprdori-bluetooth.
 
   hyprdori-bluetooth pair ADDRESS     pair the device (AA:BB:CC:DD:EE:FF), trust and connect it
 """
@@ -14,7 +15,9 @@ from __future__ import annotations
 import html
 import subprocess
 import sys
+import syslog
 import threading
+import unicodedata
 from pathlib import Path
 
 try:
@@ -31,6 +34,27 @@ AGENT_PATH = "/org/hyprdori/bluetooth/agent"
 CAPABILITY = "KeyboardDisplay"
 PAIR_TIMEOUT = 60
 CONNECT_TIMEOUT = 30
+NAME_LENGTH = 40
+
+
+def log(message: str) -> None:
+    """One line in the journal (journalctl -t hyprdori-bluetooth)."""
+    syslog.syslog(syslog.LOG_INFO, message)
+
+
+def shown(name: str) -> str:
+    """A device's name as notifications show it. A device names itself (up to 248 bytes, anything
+    nearby can), so it's one line of at most NAME_LENGTH characters: no line breaks to add a fake
+    code line, no length to push the real code out of the popup, no control or direction marks
+    (U+202E would draw the code after it backwards)."""
+
+    def hidden(c: str) -> bool:
+        kind = unicodedata.category(c)
+        return kind[0] == "C" or kind in ("Zl", "Zp")
+
+    text = "".join(" " if hidden(c) else c for c in name)
+    text = " ".join(text.split())
+    return text if len(text) <= NAME_LENGTH else text[: NAME_LENGTH - 1].rstrip() + "…"
 
 
 def notify(title: str, body: str = "", *options: str) -> str:
@@ -44,6 +68,10 @@ def notify(title: str, body: str = "", *options: str) -> str:
         check=False,
     )
     return out.stdout.strip()
+
+
+def error_name(e: Exception) -> str:
+    return (e.get_dbus_name() if isinstance(e, dbus.DBusException) else "") or type(e).__name__
 
 
 def error_text(e: Exception) -> str:
@@ -72,9 +100,13 @@ def pair(address: str) -> int:
     for obj, ifaces in manager.GetManagedObjects().items():
         dev = ifaces.get("org.bluez.Device1")
         if dev and str(dev.get("Address", "")).upper() == address.upper():
-            path, name = obj, str(dev.get("Alias") or dev.get("Name") or address)
+            raw = str(dev.get("Alias") or dev.get("Name") or "")
+            path, name = obj, shown(raw) or address
+            # the name as the device gave it: repr, so it stays one line in the journal
+            log(f"pairing {address}, named {raw!r}")
             break
     if path is None:
+        log(f"pairing {address}: no such device")
         notify("Couldn't pair", f"{address}: no such device nearby")
         return 1
 
@@ -89,6 +121,7 @@ def pair(address: str) -> int:
         # back to BlueZ from the main loop
         def run() -> None:
             choice = notify(title, body, "-A", "confirm=Confirm", "-A", "deny=Deny")
+            log(f"answered: {choice or 'closed without an answer'}")
 
             def answer() -> bool:
                 if choice == "confirm":
@@ -104,16 +137,18 @@ def pair(address: str) -> int:
     class Agent(dbus.service.Object):
         @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
         def Release(self):
-            pass
+            log("BlueZ released the agent")
 
         @dbus.service.method("org.bluez.Agent1", in_signature="")
         def Cancel(self):
-            pass
+            log("BlueZ canceled its request")
 
         @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
         def AuthorizeService(self, device, uuid):
             if device != path:
+                log(f"service {uuid} for another device: refused")
                 raise Rejected("Not the device being paired")
+            log(f"service {uuid}: allowed")
 
         @dbus.service.method(
             "org.bluez.Agent1",
@@ -122,7 +157,8 @@ def pair(address: str) -> int:
             async_callbacks=("ok", "err"),
         )
         def RequestAuthorization(self, device, ok, err):
-            ask("Pairing request", name, ok, err)
+            log("asked to allow the pairing (no code)")
+            ask("Pairing request", f"Pair with {name}?", ok, err)
 
         @dbus.service.method(
             "org.bluez.Agent1",
@@ -131,33 +167,45 @@ def pair(address: str) -> int:
             async_callbacks=("ok", "err"),
         )
         def RequestConfirmation(self, device, passkey, ok, err):
-            ask("Pairing request", f"{name}\nCode {passkey:06d}", ok, err)
+            log("asked to confirm a code")
+            # the code in the title, which no name reaches; a device without a screen accepts on
+            # its own, and is confirmed here alone
+            ask(
+                f"Pairing code {passkey:06d}",
+                f"Pair with {name}? If it shows a code, confirm only when it's this one.",
+                ok,
+                err,
+            )
 
         @dbus.service.method("org.bluez.Agent1", in_signature="ouq", out_signature="")
         def DisplayPasskey(self, device, passkey, entered):
             # called again for every key typed; shown once
             if entered == 0:
+                log("asked to show a code to type on the device")
                 threading.Thread(
                     target=notify,
-                    args=("Pairing", f"Type {passkey:06d} on {name}, then Enter"),
+                    args=(f"Pairing code {passkey:06d}", f"Type it on {name}, then Enter"),
                     daemon=True,
                 ).start()
 
         @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
         def DisplayPinCode(self, device, pincode):
+            log("asked to show a PIN to type on the device")
             threading.Thread(
                 target=notify,
-                args=("Pairing", f"Type {pincode} on {name}, then Enter"),
+                args=(f"Pairing code {pincode}", f"Type it on {name}, then Enter"),
                 daemon=True,
             ).start()
 
         # old devices that want a PIN typed here: not asked, the pairing fails with a message
         @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="s")
         def RequestPinCode(self, device):
+            log("asked for a PIN typed here: refused")
             raise Rejected("A PIN isn't asked for")
 
         @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="u")
         def RequestPasskey(self, device):
+            log("asked for a passkey typed here: refused")
             raise Rejected("A passkey isn't asked for")
 
     Agent(bus, AGENT_PATH)
@@ -166,20 +214,24 @@ def pair(address: str) -> int:
     )
     agents.RegisterAgent(AGENT_PATH, CAPABILITY)
     agents.RequestDefaultAgent(AGENT_PATH)
+    log(f"agent registered ({CAPABILITY})")
     device = dbus.Interface(bus.get_object("org.bluez", path), "org.bluez.Device1")
     props = dbus.Interface(
         bus.get_object("org.bluez", path), "org.freedesktop.DBus.Properties"
     )
 
     def failed(what: str, e: Exception) -> None:
+        log(f"{what} failed: {error_name(e)}: {error_text(e)}")
         notify(f"Couldn't {what} {name}", error_text(e))
         loop.quit()
 
     def connected() -> None:
+        log("connected")
         result["code"] = 0
         loop.quit()
 
     def paired() -> None:
+        log("paired; trusting and connecting")
         props.Set("org.bluez.Device1", "Trusted", dbus.Boolean(True))
         device.Connect(
             reply_handler=connected,
@@ -188,6 +240,7 @@ def pair(address: str) -> int:
         )
 
     if props.Get("org.bluez.Device1", "Paired"):
+        log("paired already")
         paired()
     else:
         device.Pair(
@@ -202,6 +255,7 @@ def pair(address: str) -> int:
             agents.UnregisterAgent(AGENT_PATH)
         except dbus.DBusException:
             pass
+    log("done" if result["code"] == 0 else "ended without connecting")
     return result["code"]
 
 
@@ -216,6 +270,7 @@ def main(argv: list[str]) -> int:
                 file=sys.stderr,
             )
             return 1
+        syslog.openlog("hyprdori-bluetooth")
         return pair(argv[1])
     print(__doc__.strip(), file=sys.stderr)
     return 2
