@@ -159,8 +159,9 @@ It runs these steps, in order:
    splash and the boot menu ([above](#install)), snapshots on a btrfs root (`[snapshots]`),
    autologin with Hyprdori's login screen (yes by default with encrypted drives). Then a last
    "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
-3. **pacman.conf:** multilib, colors, parallel downloads. The ASUS-Linux project's own repo,
-   `[ogc]`, isn't added: `hyprdori-ogc add` adds it later ([commands.md](commands.md#hyprdori-ogc)).
+3. **pacman.conf:** multilib, colors, Pac-Man as the progress bar (`ILoveCandy`), parallel
+   downloads. The ASUS-Linux project's own repo, `[ogc]`, isn't added: `hyprdori-ogc add` adds it
+   later ([commands.md](commands.md#hyprdori-ogc)).
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
    is stowed into your home folder; files in the way move to `~/.hyprdori-backup/<date>/`. Folders

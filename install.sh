@@ -447,6 +447,8 @@ conf=/etc/pacman.conf
 # multilib (Steam, lib32 drivers), colors, parallel downloads
 sudo sed -i -e '/^#\[multilib\]$/,/^#Include/ s/^#//' \
     -e 's/^#Color$/Color/' -e 's/^#ParallelDownloads.*/ParallelDownloads = 5/' "$conf"
+# the progress bar as Pac-Man eating dots, under Color
+grep -q '^ILoveCandy$' "$conf" || sudo sed -i 's/^Color$/Color\nILoveCandy/' "$conf"
 echo "Done (the old one is $conf.bak)."
 
 # --- Mirrors ----------------------------------------------------------------------------------------
