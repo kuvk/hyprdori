@@ -65,7 +65,9 @@ yet.
    btrfs, `zram-generator` with zram. GPU drivers come later, with Hyprdori's `install.sh`.
 4. **Configuration:** locale, keyboard, time zone, hostname, the user in `wheel` (sudo for the
    group), builds on every core (`MAKEFLAGS`), the systemd initramfs (`sd-encrypt` when encrypted,
-   `lvm2`), the kernel options in `/etc/kernel/cmdline`, zram's settings.
+   `lvm2`), the kernel options in `/etc/kernel/cmdline`, zram's settings (the Arch wiki's; its
+   larger reserve of free memory, `vm.watermark_scale_factor = 125`, only under 16 GiB, since
+   above it holds back gigabytes for nothing).
 5. **Kernels:** `linux` (and `linux-lts`) with headers, their images built straight onto the ESP in
    `/efi/arch` by mkinitcpio's presets.
 6. **Boot menu:** a first-boot Limine menu, with the other systems it finds on the internal drives'

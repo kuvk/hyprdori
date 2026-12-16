@@ -838,9 +838,14 @@ ls /efi/arch
 if [[ $swap == zram ]]; then
     # half the memory at most, zstd; used only as pages are swapped
     printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' >/etc/systemd/zram-generator.conf
-    # swap in memory is cheap: earlier, a page at a time (the Arch wiki's values for zram)
-    printf 'vm.swappiness = 180\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nvm.page-cluster = 0\n' \
+    # swap in memory is cheap: earlier, a page at a time (the Arch wiki's values for zram). The
+    # wiki's larger reserve of free memory (watermark_scale_factor 125) only under 16 GiB: above,
+    # it holds back gigabytes, shown as used, for nothing
+    printf 'vm.swappiness = 180\nvm.watermark_boost_factor = 0\nvm.page-cluster = 0\n' \
         >/etc/sysctl.d/99-vm-zram-parameters.conf
+    if (($(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) < 16 * 1024 * 1024)); then
+        printf 'vm.watermark_scale_factor = 125\n' >>/etc/sysctl.d/99-vm-zram-parameters.conf
+    fi
 fi
 
 # A plain Limine menu for the first boot; Hyprdori's install.sh replaces it. The menu is
