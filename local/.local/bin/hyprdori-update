@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Updates everything. With snapshots (a btrfs root, install.sh), first a snapshot of / to go back to
-# from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news first),
-# Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and Mason tools,
-# spicetify, Hyprdori's new migrations (hyprdori-migrate), and newer NVIDIA power settings and
-# NumberPad driver where they're installed (hyprdori-nvidia-power, hyprdori-numberpad). Then lists
-# new .pacnew files and says
-# when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci installs it from the zip
-# downloaded by hand, whatever the AUR has.
+# Updates everything. With snapshots (a btrfs root, install.sh), first a snapshot of / to go back
+# to from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news
+# first), Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and
+# Mason tools, spicetify, Hyprdori itself (main pulled from GitHub, a fast-forward only), its
+# links and new migrations (hyprdori-migrate), and newer NVIDIA power settings and NumberPad
+# driver where they're installed (hyprdori-nvidia-power, hyprdori-numberpad). Then lists new
+# .pacnew files and says when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci
+# installs it from the zip downloaded by hand, whatever the AUR has.
 #
 #   hyprdori-update           all of it, asking before each package transaction
 #   hyprdori-update --yes     no questions from paru, pacman or flatpak
@@ -92,7 +92,7 @@ fi
 explain=(
     "Check for updates   what's waiting, without installing anything"
     "Full system update  packages (Arch news first), Flatpak, boot menu, Neovim"
-    "                    plugins, Spotify's theme, Hyprdori's migrations"
+    "                    plugins, Spotify's theme, Hyprdori (pulled) and its migrations"
     "Boot menu & splash  Limine and Plymouth again, in the current theme"
     "Maintenance         frees space (caches, orphans, old packages), asks first"
     "Spotify's theme     again after Spotify updated itself; close Spotify first"
@@ -301,6 +301,42 @@ if command -v spicetify >/dev/null && "$bin/hyprdori-spicetify" --check; then
         echo "Spotify styled again (the theme's colors)."
     else
         note "Spotify couldn't be styled; run hyprdori-spicetify --force to see why."
+    fi
+fi
+
+# --- Hyprdori itself: main brought up to GitHub's, before its links and migrations, so files
+# and migrations added since come with this update. Only on main (a machine testing another
+# branch is left on it) and only a fast-forward. Changes here that aren't committed (Save as
+# defaults, btop's own settings) stay; git refuses only when a new commit changes the same file,
+# and then changes nothing, so that file is named to commit or undo. Git replaces the files it
+# changes rather than writing into them, so this script, already open, runs on unchanged --------
+step "Hyprdori"
+git=(git -C "$hyprdori")
+branch=$("${git[@]}" symbolic-ref --short -q HEAD 2>/dev/null)
+if ! "${git[@]}" rev-parse --git-dir &>/dev/null; then
+    echo "Not a git checkout: left as it is."
+elif [[ $branch != main ]]; then
+    echo "On ${branch:-a detached commit}, not main: left as it is (pull it by hand)."
+elif ! "${git[@]}" rev-parse -q --verify '@{upstream}' >/dev/null; then
+    echo "main follows no remote branch: left as it is."
+elif ! out=$(GIT_TERMINAL_PROMPT=0 "${git[@]}" fetch --quiet 2>&1); then
+    note "Couldn't reach GitHub: Hyprdori wasn't updated. ${out%%$'\n'*}"
+else
+    before=$("${git[@]}" rev-parse HEAD)
+    if out=$("${git[@]}" merge --ff-only --quiet '@{upstream}' 2>&1); then
+        if [[ $("${git[@]}" rev-parse HEAD) == "$before" ]]; then
+            echo "Up to date."
+        else
+            "${git[@]}" log --format='  %s' --reverse "$before..HEAD"
+        fi
+    elif blocking=$(sed -n 's/^\t//p' <<<"$out") && [[ -n $blocking ]]; then
+        note "Hyprdori wasn't updated: new commits change these files, which have changes here too."
+        sed 's/^/  /' <<<"$blocking"
+        note "Commit or undo those changes (git -C ${hyprdori/#"$HOME"/"~"} diff FILE), then update again."
+    elif [[ -n $("${git[@]}" rev-list -n1 '@{upstream}..HEAD') ]]; then
+        note "Hyprdori wasn't updated: main has commits here that GitHub doesn't. Push or drop them, then update again."
+    else
+        note "Hyprdori wasn't updated: ${out%%$'\n'*}"
     fi
 fi
 

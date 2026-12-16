@@ -624,26 +624,30 @@ Limine menu (the ESP's `limine.conf`, when it's Hyprdori's: `hyprdori-installed 
 or a kernel changed (its Snapshots folder doesn't count), Neovim's plugins (`Lazy sync` on the
 machine marked by `~/.config/hyprdori/plugin-updates`, which then commits `lazy-lock.json`;
 elsewhere `Lazy restore` and `clean`, the committed versions, the file left alone, so pulling never
-clashes on it) and Mason tools, spicetify, the links (the repo's folders stowed again, as
-`install.sh` does: files added since the install linked, removed ones unlinked; with a file in the
-way it lists it and changes nothing), then Hyprdori's new migrations (`hyprdori-migrate`), and the
-NVIDIA power settings and the NumberPad's driver where they're installed
-(`hyprdori-nvidia-power install`, `hyprdori-numberpad install`, which build them again only when the
-repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With snapshots
-(snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before update
-DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot menu. On
-battery it first asks whether to go on, keeps the machine awake while it runs (`hyprdori-awake`),
-and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops it; when a step
-that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it asks whether to
-go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or `--yes`) goes
-on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app catalogue is
-refreshed behind a spinner before the apps' update, as on a slow connection it takes a while and
-prints nothing. DaVinci Resolve is left out of the packages (`paru --ignore davinci-resolve`) and of
-the counts below: `hyprdori-davinci` installs it from the zip downloaded by hand, whatever the AUR
-has. `hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade` runs it first.
-`hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`, Flatpak;
-nothing installed) and, with any, a notification whose Update opens the update window; run every
-Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
+clashes on it) and Mason tools, spicetify, Hyprdori itself (on `main` only, which it brings up to
+GitHub's with `git fetch` and `git merge --ff-only`; uncommitted changes stay, such as Settings'
+Save as defaults or btop saving its own settings, and when a new commit changes one of those files
+git changes nothing and the update names the file to commit or undo; local commits not pushed, or
+another branch checked out, leave the repo as it is, with a note), the links (the repo's folders
+stowed again, as `install.sh` does: files added since the install linked, removed ones unlinked;
+with a file in the way it lists it and changes nothing), then Hyprdori's new migrations
+(`hyprdori-migrate`), and the NVIDIA power settings and the NumberPad's driver where they're
+installed (`hyprdori-nvidia-power install`, `hyprdori-numberpad install`, which build them again
+only when the repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With
+snapshots (snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before
+update DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot
+menu. On battery it first asks whether to go on, keeps the machine awake while it runs
+(`hyprdori-awake`), and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops
+it; when a step that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it
+asks whether to go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or
+`--yes`) goes on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app
+catalogue is refreshed behind a spinner before the apps' update, as on a slow connection it takes a
+while and prints nothing. DaVinci Resolve is left out of the packages (`paru --ignore
+davinci-resolve`) and of the counts below: `hyprdori-davinci` installs it from the zip downloaded by
+hand, whatever the AUR has. `hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade`
+runs it first. `hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`,
+Flatpak; nothing installed) and, with any, a notification whose Update opens the update window; run
+every Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
 (`local/.local/share/systemd/user/`, enabled by `install.sh`). `hyprdori-update --window`: a
 `hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update button, the app launcher's
 **Update**) to choose: Check for updates (lists what's waiting in the repos, the AUR and Flatpak,
