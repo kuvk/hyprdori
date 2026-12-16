@@ -104,6 +104,9 @@ of these that fits:
   as `BarTooltip.qml` does, or keep only pictures from local files, as `Notifs.bodyOf` does. A
   script putting such text in a notification body escapes it (`hyprdori-bluetooth`,
   `hyprdori-session`).
+- **An SVG `Image` with a computed `sourceSize`** gets no `source` until that size is above 0: at 0,
+  Qt decodes the SVG at its own size and keeps it. The power menu's former 1000 x 1000 icons held
+  about 75 MB that way while hidden; it draws Nerd Font glyphs now.
 - **`qmllint`** is `/usr/lib/qt6/bin/qmllint` (`/usr/bin/qmllint` is Qt 5). Beyond syntax it can't
   resolve `qs.*` imports and reports wrong things (an import in use called unused): trust only its
   `[syntax]` lines, which `hyprdori-check` runs.

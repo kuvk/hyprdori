@@ -14,7 +14,6 @@ from theme_colors import (
     CURRENT_DIR,
     HEX_RE,
     HOME,
-    ICONS_DIR,
     STATE_FILE,
     TEMPLATES_DIR,
     current_shape,
@@ -232,15 +231,6 @@ def render_starship(theme: dict) -> None:
     write_if_changed(STARSHIP_OUTPUT, header + base.rstrip() + "\n" + palette)
 
 
-def icons_dir(name: str) -> str:
-    """Power menu icons from hyprdori-theme-icons, or Catppuccin's for a theme
-    that has none yet."""
-    for candidate in (name, "catppuccin"):
-        if (ICONS_DIR / candidate / "lock.svg").is_file():
-            return str(ICONS_DIR / candidate)
-    return ""
-
-
 def render_quickshell(theme: dict) -> None:
     background = theme_background(theme)
     theme["background"] = background
@@ -248,7 +238,6 @@ def render_quickshell(theme: dict) -> None:
         "theme": theme["strings"]["theme"],
         "name": theme["strings"]["theme_name"],
         "mode": theme["strings"]["mode"],
-        "icons": icons_dir(theme["strings"]["theme"]),
         "colors": theme["colors"],
         # the lock screen shows it unless another image is chosen (Settings > Style > Lock screen)
         "background": str(background) if background else "",

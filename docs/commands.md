@@ -102,14 +102,6 @@ new, changed and removed themes, then asks.
 `hyprdori-theme-sync [PATH]` (an Omarchy checkout, `~/.src/omarchy` by default), `--yes` without
 asking. Run by hand.
 
-### `hyprdori-theme-icons`
-
-The power menu's icons in each theme's colors: recolors `~/.config/theme/icons/source/*.svg`
-(wlogout's) into `~/.config/theme/icons/<theme>/`. The shell uses a theme's folder, or Catppuccin's.
-
-`hyprdori-theme-icons` (every theme), `NAME...`, or `--missing` (themes without a folder). Run by
-hand after adding a theme. Uses `hyprdori-theme-set`'s palette code.
-
 ### `hyprdori-theme-boot`
 
 The boot splash (Plymouth) and boot menu (Limine) in the current theme, for the ones this machine

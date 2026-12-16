@@ -1,9 +1,8 @@
 import QtQuick
 import qs.config
 
-// Power menu / session icon: the theme's recolored SVG from
-// ~/.config/theme/icons/<theme>/ (hyprdori-theme-icons), or the Nerd Font glyph
-// when there is none.
+// Power menu / session icon: the action's Nerd Font glyph in its color (System.sessionActions),
+// so a theme change recolors it and nothing is drawn per theme.
 Item {
     id: root
 
@@ -13,22 +12,8 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    Image {
-        id: image
-
-        anchors.fill: parent
-        source: Theme.iconsDir !== "" ? `file://${Theme.iconsDir}/${root.entry.id}.svg` : ""
-        sourceSize.width: Math.ceil(root.size * 2)
-        sourceSize.height: Math.ceil(root.size * 2)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: true
-        visible: status === Image.Ready
-    }
-
     Icon {
         anchors.centerIn: parent
-        visible: image.status !== Image.Ready
         text: root.entry.icon
         color: Theme.named(root.entry.color)
         font.pixelSize: root.size

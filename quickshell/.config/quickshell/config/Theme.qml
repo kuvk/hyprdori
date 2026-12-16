@@ -18,8 +18,6 @@ Singleton {
     property string theme: "catppuccin"
     property string themeName: "Catppuccin"
     property string mode: "dark"
-    // power menu icons for this theme (hyprdori-theme-icons), "" = use glyphs
-    property string iconsDir: ""
     // the theme's own background image (hyprdori-theme-set): the wallpaper and lock screen while they follow the theme
     property string backgroundImage: ""
     // Set by hyprdori-mode over IPC: opaque surfaces, square corners, no animations
@@ -176,7 +174,6 @@ Singleton {
                 root.theme = data.theme ?? root.theme;
                 root.themeName = data.name ?? root.themeName;
                 root.mode = data.mode ?? "dark";
-                root.iconsDir = data.icons ?? "";
                 root.backgroundImage = data.background ?? "";
             } catch (e) {
                 console.warn("Theme: could not parse", path, e);

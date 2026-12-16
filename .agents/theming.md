@@ -99,8 +99,7 @@ vault (`docs/commands.md`, `hyprdori-obsidian-theme`).
 ## A theme
 
 `docs/theming.md`, "Adding a theme": `colors.toml` with the color names, a `neovim.lua` (its plugin
-in `nvim/.config/nvim/lua/plugins/themes.lua`), `hyprdori-theme-icons <name>` for the power menu's
-icons.
+in `nvim/.config/nvim/lua/plugins/themes.lua`).
 
 ## A Settings choice other apps follow
 

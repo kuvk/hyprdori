@@ -1,6 +1,6 @@
 """A theme as data: where the themes are, the shell's settings, and a theme's colors and strings
 as the templates use them (load_theme). For hyprdori-theme-set and what reads themes as it does
-(hyprdori-theme-icons, hyprdori-check)."""
+(hyprdori-check)."""
 
 import json
 import re
@@ -18,7 +18,6 @@ THEMES_DIR = THEME_DIR / "themes"
 OVERRIDES_DIR = THEME_DIR / "overrides"
 TEMPLATES_DIR = THEME_DIR / "templates"
 CURRENT_DIR = THEME_DIR / "current"
-ICONS_DIR = THEME_DIR / "icons"
 STATE_FILE = CURRENT_DIR / "theme"
 DEFAULT_THEME = "catppuccin"
 

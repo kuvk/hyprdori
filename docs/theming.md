@@ -250,10 +250,9 @@ zsh, Neovim, GTK and Qt.
 
 ## Power menu icons
 
-The power menu and the Control Center use icons from wlogout, recolored per theme (lock green, sleep
-orange, log out cyan, reboot magenta, shut down red). The sources are in `icons/source/`, and
-`~/.local/bin/hyprdori-theme-icons` writes `icons/<theme>/*.svg` for every theme (`--missing` only
-for themes without a folder, or name the themes). A theme without icons uses Catppuccin's.
+The power menu and the Control Center draw Nerd Font glyphs (`config/Icons.qml`) in the theme's
+hues: lock green, sleep orange, log out cyan, reboot magenta, shut down red (`services/System.qml`,
+`sessionActions`). A theme change recolors them; nothing is drawn per theme.
 
 ## Adding a theme
 
@@ -266,8 +265,7 @@ for themes without a folder, or name the themes). A theme without icons uses Cat
    (`"rgba(26a269ee) rgba(2ec27eee) 45deg"`).
 2. For Neovim, a `neovim.lua` like the others (the colorscheme plugin and its name); its plugin goes
    in `nvim/lua/plugins/themes.lua` if it isn't there.
-3. Run `~/.local/bin/hyprdori-theme-icons <name>` for its power menu icons.
-4. `hyprdori-theme-set <name>`.
+3. `hyprdori-theme-set <name>`.
 
 ## Adding an app
 

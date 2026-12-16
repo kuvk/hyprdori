@@ -45,5 +45,4 @@ of theming and picks up some tricks from its shell and setup.
 ## License
 
 Hyprdori is MIT-licensed: [LICENSE](LICENSE). Omarchy's themes, and the code adapted from Omarchy,
-keep its MIT license: [LICENSE-omarchy](theme/.config/theme/themes/LICENSE-omarchy). The power
-menu's icons are CC BY 3.0: [CREDIT.md](theme/.config/theme/icons/source/CREDIT.md).
+keep its MIT license: [LICENSE-omarchy](theme/.config/theme/themes/LICENSE-omarchy).
