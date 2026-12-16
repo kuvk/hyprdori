@@ -10,18 +10,16 @@ another of its colors.
 ```
 themes/<name>/colors.toml   the colors; missing ones are worked out
 themes/<name>/neovim.lua    the theme's Neovim colorscheme
-overrides/<name>.toml       Hyprdori's changes to a theme's colors (Catppuccin: mauve as magenta, peach as yellow)
 templates/*.tpl             one per app, rendered into current/
 current/                    generated (gitignored); app configs point here
 ```
 
 ## The palette
 
-**Files:** `~/.config/theme/themes/<name>/`, one folder per theme: `colors.toml` (the colors),
-`neovim.lua` (the Neovim colorscheme the theme names) and `icons.theme`. 23 themes: Catppuccin (the
-default) and Catppuccin Latte, and Omarchy's, copied unchanged by `hyprdori-theme-sync`. Hyprdori's
-own changes to a theme's colors live apart, in `~/.config/theme/overrides/<name>.toml` (Catppuccin:
-its mauve as `magenta`, its peach as `yellow`), so a sync never undoes them.
+**Files:** `~/.config/theme/themes/<name>/`, one folder per theme: `colors.toml` (the colors) and
+`neovim.lua` (the Neovim colorscheme the theme names). Six themes, kept and changed here: Catppuccin
+(the default; its mauve as `magenta`, its peach as `orange`), Catppuccin Latte (the same), Gruvbox,
+Hackerman, Nord and Tokyo Night. A machine whose theme was removed goes back to Catppuccin.
 
 ```toml
 mode = "dark"                 # dark or light: GTK/Qt mode, icon variant
@@ -183,16 +181,9 @@ Or press `SUPER+CTRL+T`, or use the Theme tile in the control center.
 
 ## Themes from Omarchy
 
-All themes are Omarchy's, copied unchanged with their licence (`themes/LICENSE-omarchy`).
-`hyprdori-theme-sync` brings in new and changed ones from a checkout of Omarchy:
-
-```sh
-git clone --depth 1 https://github.com/basecamp/omarchy ~/.src/omarchy
-hyprdori-theme-sync              # lists new, changed and removed themes, then asks
-```
-
-It copies `colors.toml`, `neovim.lua`, `icons.theme`, `keyboard.rgb` and `shell.lock.toml`, not
-Omarchy's backgrounds (about 160 MB): each theme's background is the logos drawn in its colors.
+The themes came from Omarchy and keep its licence (`themes/LICENSE-omarchy`). They are this
+config's own now: nothing syncs them, and they are changed in place. Omarchy's backgrounds weren't
+taken: each theme's background is the logos drawn in its colors.
 
 ## App by app
 

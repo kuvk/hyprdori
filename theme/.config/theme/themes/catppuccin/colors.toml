@@ -16,11 +16,11 @@ bright_foreground = "#cdd6f4"
 
 red = "#f38ba8"
 yellow = "#f9e2af"
-orange = "#f6b6ab"
+orange = "#fab387"
 green = "#a6e3a1"
 cyan = "#94e2d5"
 blue = "#89b4fa"
-magenta = "#f5c2e7"
+magenta = "#cba6f7"
 brown = "#7b5b55"
 
 bright_red = "#f38ba8"

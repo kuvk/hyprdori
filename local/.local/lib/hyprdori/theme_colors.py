@@ -13,9 +13,6 @@ from pathlib import Path
 HOME = Path.home()
 THEME_DIR = HOME / ".config/theme"
 THEMES_DIR = THEME_DIR / "themes"
-# Hyprdori's changes to a theme's colors (overrides/<name>.toml), kept apart so syncing the
-# themes doesn't touch them
-OVERRIDES_DIR = THEME_DIR / "overrides"
 TEMPLATES_DIR = THEME_DIR / "templates"
 CURRENT_DIR = THEME_DIR / "current"
 STATE_FILE = CURRENT_DIR / "theme"
@@ -109,11 +106,14 @@ def available_themes() -> list[str]:
 
 
 def current_theme() -> str:
+    """The theme last set; the default when none was, or when it was removed from the themes."""
     try:
         name = STATE_FILE.read_text().strip()
     except FileNotFoundError:
         return DEFAULT_THEME
-    return name or DEFAULT_THEME
+    if not name or not (THEMES_DIR / name / "colors.toml").is_file():
+        return DEFAULT_THEME
+    return name
 
 
 def current_shape() -> str:
@@ -433,10 +433,6 @@ def load_theme(name: str) -> dict:
     path = THEMES_DIR / name / "colors.toml"
     with path.open("rb") as f:
         data = tomllib.load(f)
-    override = OVERRIDES_DIR / f"{name}.toml"
-    if override.is_file():
-        with override.open("rb") as f:
-            data |= tomllib.load(f)
     colors, specs = palette(data)
     colors["accent"] = accent_override(name, colors) or colors["accent"]
     mode = theme_mode(data, colors)

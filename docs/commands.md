@@ -66,10 +66,9 @@ colors (`hyprdori-theme-boot --check`), the notification has an **Update** butto
 `hyprdori-theme-boot --window`. A change of the monospace font (`--fonts`) sends the same
 notification, and only then: the splash draws its lines in that font.
 
-Reads: `~/.config/theme/themes/<name>/colors.toml` and `neovim.lua`, `~/.config/theme/overrides/`,
-`~/.config/theme/icons.toml`, the shell's settings
-(`~/.local/state/quickshell/by-shell/*/settings.json`, then `quickshell/config/defaults.json`),
-`~/.config/hypr/monitors.json` (text size).
+Reads: `~/.config/theme/themes/<name>/colors.toml` and `neovim.lua`, `~/.config/theme/icons.toml`,
+the shell's settings (`~/.local/state/quickshell/by-shell/*/settings.json`, then
+`quickshell/config/defaults.json`), `~/.config/hypr/monitors.json` (text size).
 
 Writes: `~/.config/theme/current/*` (with `theme`, the current name, and `shape`), the theme's
 background in its own folder, `~/.local/share/hyprdori/backgrounds/default/<theme>/`: the image
@@ -92,15 +91,6 @@ every run); `gsettings`. Signals: kitty (USR1), btop and cava (USR2), swayimg (U
 registered in `$XDG_RUNTIME_DIR/zsh-prompt/` (USR1), yazi windows registered in
 `$XDG_RUNTIME_DIR/yazi-live/`; open zathura windows get `source` over D-Bus
 (`org.pwmt.zathura.PID-<pid>`), also after `--fonts` and `--text-size`.
-
-### `hyprdori-theme-sync`
-
-Copies Omarchy's themes, unchanged, into `theme/.config/theme/themes/` (`colors.toml`, `neovim.lua`,
-`icons.theme`, `keyboard.rgb`, `shell.lock.toml`, and its licence); not their backgrounds. Lists
-new, changed and removed themes, then asks.
-
-`hyprdori-theme-sync [PATH]` (an Omarchy checkout, `~/.src/omarchy` by default), `--yes` without
-asking. Run by hand.
 
 ### `hyprdori-theme-boot`
 

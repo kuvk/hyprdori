@@ -2,7 +2,7 @@
 """Switch the system-wide color theme.
 
 Every theme is a colors.toml with the same named colors, and a neovim.lua, in
-~/.config/theme/themes/<name>/ (hyprdori-theme-sync copies them). Templates in
+~/.config/theme/themes/<name>/. Templates in
 ~/.config/theme/templates/*.tpl are rendered into ~/.config/theme/current/, which every app
 config points at, and running apps are told to reload. Colors a theme leaves out are worked
 out. After Omarchy's omarchy-theme-color and omarchy-theme-set-templates

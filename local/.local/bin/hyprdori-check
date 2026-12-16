@@ -155,7 +155,6 @@ except Exception as e:
     print(f"theme: the parts in local/.local/lib/hyprdori don't load: {e}")
     sys.exit()
 theme_colors.THEMES_DIR = root / "theme/.config/theme/themes"
-theme_colors.OVERRIDES_DIR = root / "theme/.config/theme/overrides"
 templates = sorted((root / "theme/.config/theme/templates").glob("*.tpl"))
 templates.append(root / "fastfetch/.config/fastfetch/base.jsonc")
 names = sorted(p.parent.name for p in theme_colors.THEMES_DIR.glob("*/colors.toml"))

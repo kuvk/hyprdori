@@ -8,17 +8,16 @@ placeholders and each app; `docs/design.md` has "When I change X, what updates?"
 ## The one way in
 
 `hyprdori-theme-set` is the only writer of colors and style into app configs. It renders
-`theme/.config/theme/templates/*.tpl` with the theme (`themes/<name>/colors.toml`, then Hyprdori's
-changes in `overrides/<name>.toml`, colors left out worked out), the accent chosen in Settings and
-the shell's settings, into `~/.config/theme/current/`, copies the files apps want elsewhere
-(`EXTRA_DESTINATIONS` in `theme_render.py`), reloads what is on screen, then reloads the rest in the
-background (`reload_apps()` in `theme_apply.py`).
+`theme/.config/theme/templates/*.tpl` with the theme (`themes/<name>/colors.toml`, colors left out
+worked out), the accent chosen in Settings and the shell's settings, into
+`~/.config/theme/current/`, copies the files apps want elsewhere (`EXTRA_DESTINATIONS` in
+`theme_render.py`), reloads what is on screen, then reloads the rest in the background
+(`reload_apps()` in `theme_apply.py`).
 
 - The output is generated: edit the template, `fastfetch/.config/fastfetch/base.jsonc` or
   `starship/.config/starship/base.toml`, never a file in `current/` or a destination (`AGENTS.md`,
   "Never").
-- `themes/<name>/` holds the themes as they were synced, unchanged; Hyprdori's color changes go in
-  `overrides/<name>.toml`.
+- `themes/<name>/` holds the themes, this config's own: a color changes in its `colors.toml`.
 - Chrome is neutral (the text color at low opacity); a color only where it means something, in the
   role `docs/theming.md` gives it.
 
