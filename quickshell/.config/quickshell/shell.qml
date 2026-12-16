@@ -15,6 +15,7 @@ import qs.modules.lock
 import qs.modules.network
 import qs.modules.notifications
 import qs.modules.osd
+import qs.modules.polkit
 import qs.modules.powermenu
 import qs.modules.settings
 import qs.modules.transition
@@ -82,6 +83,9 @@ ShellRoot {
     WifiQr {}
 
     SpeedTest {}
+
+    // The password for a program that asks polkit to act as root
+    PolkitDialog {}
 
     // Regular windows: created when opened and destroyed when closed, so each
     // opening starts at its default size (Hyprland keeps a resized size

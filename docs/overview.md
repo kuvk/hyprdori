@@ -7,8 +7,9 @@ workspace 1; `hyprdori-monitors startup` (the monitor profile, after late output
 `hyprdori-theme-set` (`~/.config/theme/current/` fresh); `hyprdori-shell` (Quickshell, restarted if
 it crashes), `hyprdori-sleep-monitor` (the lock before every suspend), hyprpaper and udiskie;
 `hyprdori-wallpaper restore`; `hyprdori-autostart` (clipboard history, the snapshot notifications,
-Spotify's theme setup, in a VM the shared clipboard, ROG Control Center); hyprpolkitagent. When a
-monitor comes or goes, `hyprdori-monitors hotplug`.
+Spotify's theme setup, in a VM the shared clipboard, ROG Control Center). The shell is also the
+polkit agent (the password for programs acting as root). When a monitor comes or goes,
+`hyprdori-monitors hotplug`.
 
 **Hyprland's config** reads what the commands write: `configs/generated/monitors.lua`
 (`hyprdori-monitors`) and `configs/generated/theme.lua` (`hyprdori-theme-set --hypr`: borders, gaps,

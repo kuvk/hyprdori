@@ -23,6 +23,10 @@ Rectangle {
     border.color: input.activeFocus ? Theme.accent : "transparent"
     border.width: Theme.borderWidth
 
+    function takeFocus(): void {
+        input.forceActiveFocus();
+    }
+
     onActiveChanged: if (active) input.forceActiveFocus()
     Component.onCompleted: if (active) input.forceActiveFocus()
 

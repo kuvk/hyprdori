@@ -15,7 +15,6 @@ hl.on("hyprland.start", function()
   -- Saved wallpapers per monitor, once hyprpaper is up
   hl.exec_cmd("sleep 1; " .. journal("~/.local/bin/hyprdori-wallpaper restore"))
   hl.exec_cmd(journal("~/.local/bin/hyprdori-autostart"))
-  hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
 
 -- Switch to the saved layout for whatever monitors are now connected
