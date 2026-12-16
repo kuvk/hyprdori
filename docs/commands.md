@@ -161,8 +161,10 @@ theme's names or hex values; lists make every combination.
 defaults magenta on `dark_background`, the text in the logo's color, both together 30 % of the
 screen height (the logo ending 6 % of the height above the middle and the text starting 12 % below
 it; with that space never more than 50 % of the height, nor 60 % of the width; the numbers at the
-top of the command), the largest connected monitor's resolution, into the current theme's folder
-`~/.local/share/hyprdori/backgrounds/default/<theme>` as `dori-FG-on-BG-SIZE.png`.
+top of the command), the largest connected monitor's own resolution (the first of its modes, not a
+larger one it only scales down), into the current theme's folder
+`~/.local/share/hyprdori/backgrounds/default/<theme>` as `dori-FG-on-BG-SIZE.png`, at 8 bits a
+color (ImageMagick's default 16 add nothing to flat colors and can double what loading takes).
 `hyprdori-theme-set` uses `--output` for each theme's background. Reads
 `~/.config/theme/current/quickshell.json` for the colors.
 

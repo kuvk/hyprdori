@@ -19,8 +19,8 @@ Options:
   --size PERCENTS      the logo and text together, as a share of the screen height (default:
                        30); with the space between never more than 50% of the height, nor 60%
                        of the width
-  --res WxH            image size (default: the highest resolution any connected monitor
-                       has, else 2560x1440; works from a console too)
+  --res WxH            image size (default: the largest connected monitor's own resolution,
+                       else 2560x1440; works from a console too)
   --output-dir DIR     where the images go (default: the current theme's folder,
                        ~/.local/share/hyprdori/backgrounds/default/<theme>, which the
                        wallpaper picker lists while that theme is on)
@@ -98,17 +98,19 @@ def resolve(color: str, colors: dict[str, str]) -> tuple[str, str]:
 
 
 def largest_monitor() -> tuple[int, int]:
-    """The highest resolution of any connected monitor, from the kernel's list of modes,
-    so it works without Hyprland (install.sh runs from a console)."""
+    """The largest connected monitor's own resolution, from the kernel's list of modes, so it
+    works without Hyprland (install.sh runs from a console). The list's first mode is the
+    monitor's own; a monitor also lists larger ones it only scales down (a 2560x1440 one
+    offering 3840x2160), which would make a wallpaper bigger than any screen shows."""
     sizes = []
     for conn in Path("/sys/class/drm").glob("card*-*"):
         try:
             if (conn / "status").read_text().strip() != "connected":
                 continue
-            for mode in (conn / "modes").read_text().split():
-                m = re.match(r"^(\d+)x(\d+)", mode)
-                if m:
-                    sizes.append((int(m.group(1)), int(m.group(2))))
+            modes = (conn / "modes").read_text().split()
+            m = re.match(r"^(\d+)x(\d+)", modes[0]) if modes else None
+            if m:
+                sizes.append((int(m.group(1)), int(m.group(2))))
         except OSError:
             continue
     return max(sizes, key=lambda s: s[0] * s[1]) if sizes else (2560, 1440)
@@ -147,11 +149,13 @@ def render(logo: Path, text: Path | None, fg: str, text_fg: str, bg: str, width:
             if fit >= 1:
                 break
             cell_h = max(2, int(cell_h * fit))
+        # 8 bits a color: ImageMagick's 16 by default add nothing to a few flat colors and can
+        # double what loading the picture takes (hyprpaper)
         command = ["magick", "-size", f"{width}x{height}", f"xc:{bg}",
                    str(mark), "-geometry", f"+{(width - lw) // 2}+{height // 2 - logo_gap - lh}", "-composite"]
         if text:
             command += [str(words), "-geometry", f"+{(width - tw) // 2}+{height // 2 + text_gap}", "-composite"]
-        subprocess.run(command + [str(out)], check=True)
+        subprocess.run(command + ["-depth", "8", str(out)], check=True)
 
 
 def split(value: str) -> list[str]:
