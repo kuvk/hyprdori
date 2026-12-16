@@ -218,6 +218,13 @@ def ask() -> None:
 PRESENT = HOME / ".local/bin/hyprdori-present"
 
 
+# The window's explanation and its choices besides Close (their count sizes the window)
+EXPLAIN = ["A web app is a site in its own window, with an entry in the app launcher.", "",
+           "Install: the browser, a name and a web address (the icon is found, or give one).",
+           "Uninstall: its entry and icon go."]
+ACTIONS = ["List web apps", "Install", "Uninstall"]
+
+
 def present(*args: str, capture: bool = False) -> subprocess.CompletedProcess:
     return subprocess.run([str(PRESENT), *args], text=True, stdout=subprocess.PIPE if capture else None)
 
@@ -306,13 +313,9 @@ def uninstall_some() -> int:
 def in_window() -> int:
     """The window: what a web app is, then list, install or uninstall, until Close."""
     present("header")
-    present("box", "A web app is a site in its own window: no tabs, no address bar, no extension",
-            "icons, with an entry and an icon in the app launcher and the app menu (Internet).", "",
-            "List them, install new ones (the browser they open in, then a name and a web address",
-            "for each; the icon is found by the app's name on dashboardicons.com or is the site's",
-            "own, or give one), or uninstall them (their entry and icon go).")
+    present("box", *EXPLAIN)
     status = 0
-    actions = {"List web apps": lambda: list_apps() or 0, "Install": install_some, "Uninstall": uninstall_some}
+    actions = {ACTIONS[0]: lambda: list_apps() or 0, ACTIONS[1]: install_some, ACTIONS[2]: uninstall_some}
     while True:
         choice = present("choose", "What to do?", *actions, "Close", capture=True).stdout.strip()
         if not choice or choice == "Close":
@@ -325,7 +328,9 @@ def in_window() -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--window"]:
-        os.execv(str(PRESENT), [str(PRESENT), "window", "hyprdori-window", "Manage WebApps", str(SELF), "--in-window"])
+        rows = present("rows", str(len(EXPLAIN)), str(len(ACTIONS) + 1), capture=True).stdout.strip() or "30"
+        os.execv(str(PRESENT), [str(PRESENT), "window", "hyprdori-window", "Manage WebApps", "--rows", rows,
+                                str(SELF), "--in-window"])
     if argv[:1] == ["--in-window"]:
         return in_window()
     preferred = None

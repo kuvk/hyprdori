@@ -88,31 +88,30 @@ if [[ ${1:-} == --notify ]]; then
 fi
 
 # --- In a window: what can be updated, the choice, then its output ---------------------------
+# The window's explanation and choices; the window opens tall enough for them
+explain=(
+    "Check for updates   what's waiting, without installing anything"
+    "Full system update  packages (Arch news first), Flatpak, boot menu, Neovim"
+    "                    plugins, Spotify's theme, Hyprdori's migrations"
+    "Boot menu & splash  Limine and Plymouth again, in the current theme"
+    "Maintenance         frees space (caches, orphans, old packages), asks first"
+    "Spotify's theme     again after Spotify updated itself; close Spotify first"
+    ""
+    "Updating, the boot menu and maintenance ask for your password."
+)
+check="Check for updates" full="Full system update" boot="Boot menu & splash"
+clean="Maintenance" spotify="Spotify's theme"
+choices=("$check" "$full" "$boot" "$clean" "$spotify" "Cancel")
 if [[ ${1:-} == --window ]]; then
     # Ctrl+C ends the step running, not the window: its output and status stay to read
     trap : INT
-    exec "$bin/hyprdori-present" window hyprdori-window "Update" "$(readlink -f "$0")" --in-window
+    rows=$("$bin/hyprdori-present" rows "${#explain[@]}" "${#choices[@]}")
+    exec "$bin/hyprdori-present" window hyprdori-window "Update" --rows "$rows" "$(readlink -f "$0")" --in-window
 fi
 if [[ ${1:-} == --in-window ]]; then
     "$bin/hyprdori-present" header
-    "$bin/hyprdori-present" box "Check for updates: lists what can be updated (repos, AUR, Flatpak) without" \
-        "installing anything or asking for your password, then asks whether to update all of it." \
-        "" "Full system: packages (repos and AUR, with Arch news first), Flatpak apps," \
-        "the boot menu when Limine or a kernel changed, Neovim's plugins, spicetify and" \
-        "Hyprdori's migrations. It asks before each package transaction." \
-        "" "Boot menu and splash: Limine's menu and the Plymouth splash in the current theme," \
-        "logos and password field, and the login screen's layout. A kernel installed since" \
-        "(linux-lts, ...) goes on the boot menu too." \
-        "" "Maintenance: clean up what builds up (old packages in pacman's cache, AUR build" \
-        "folders, orphaned packages, unused Flatpak runtimes, download caches, crash dumps, the" \
-        "journal), each showing what it frees and asking first; then failed services and config" \
-        "files to merge." \
-        "" "Spotify's theme: Spotify in the theme's colors again (Spicetify), e.g. after Spotify" \
-        "updated itself. Spotify has to be closed; no password needed." \
-        "" "Updating, the boot menu and maintenance need your password (sudo). Keep the laptop on" \
-        "power for a full update."
-    check="Check for updates" full="Full system update" boot="Boot menu and splash" clean="Maintenance (clean up)" spotify="Spotify's theme"
-    choice=$("$bin/hyprdori-present" choose "What to do?" "$check" "$full" "$boot" "$clean" "$spotify" "Cancel")
+    "$bin/hyprdori-present" box "${explain[@]}"
+    choice=$("$bin/hyprdori-present" choose "What to do?" "${choices[@]}")
     status=0
     case $choice in
         "$check")

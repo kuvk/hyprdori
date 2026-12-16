@@ -166,6 +166,14 @@ CHOICES = ["dark_background", "darker_background", "background", "lighter_backgr
            "red", "brown"]
 
 
+def explain(title: str, folder: Path) -> list[str]:
+    """The window's explanation (its line count sizes the window)."""
+    return [f"A wallpaper for {title}: the logo where the lock screen's password field is,",
+            "HYPRDORI below, in theme colors you choose.", "",
+            f"Saved to {str(folder).replace(str(HOME), '~')}/",
+            f"as {title}'s background, for the desktop and the lock screen."]
+
+
 def present(*args: str, capture: bool = False) -> subprocess.CompletedProcess:
     return subprocess.run([str(PRESENT), *args], text=True, stdout=subprocess.PIPE if capture else None)
 
@@ -214,12 +222,7 @@ def in_window() -> int:
         present("done", "1")
         return 1
     folder = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "hyprdori/backgrounds/default" / slug
-    present("box", f"A wallpaper for {title}: the logo above the middle of the screen, where the lock",
-            "screen's password field is, and HYPRDORI below it, in the theme's colors you choose.", "",
-            f"It's saved in {str(folder).replace(str(HOME), '~')}/ and becomes {title}'s",
-            "background: the desktop and the lock screen show it while they follow the theme. The",
-            "wallpaper picker lists this folder while the theme is on; picking another dori image",
-            "there makes that one the background instead.")
+    present("box", *explain(title, folder))
     if present("confirm", "Make a wallpaper now?").returncode != 0:
         print("  Nothing made.")
         present("done", "0")
@@ -273,7 +276,9 @@ def in_window() -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--window"]:
-        os.execv(str(PRESENT), [str(PRESENT), "window", "hyprdori-window", "Wallpaper generator", str(Path(__file__).resolve()), "--in-window"])
+        rows = present("rows", str(len(explain("", Path()))), capture=True).stdout.strip() or "30"
+        os.execv(str(PRESENT), [str(PRESENT), "window", "hyprdori-window", "Wallpaper generator", "--rows", rows,
+                                str(Path(__file__).resolve()), "--in-window"])
     if argv[:1] == ["--in-window"]:
         return in_window()
     parser = argparse.ArgumentParser(add_help=False)

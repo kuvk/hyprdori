@@ -4,10 +4,14 @@
 # explanation, buttons to answer, and a line to close. Drawn with gum when it's installed,
 # plain text and Y/n questions without it.
 #
-#   hyprdori-present window CLASS TITLE COMMAND...   COMMAND in a floating kitty window
-#                                                      (CLASS: hyprdori-window has the rule);
-#                                    header, box and the questions grow it when they don't fit
-#                                    (up to the screen's height), so all of it is seen at once
+#   hyprdori-present window CLASS TITLE [--rows N] COMMAND...   COMMAND in a floating kitty
+#                                    window (CLASS: hyprdori-window has the rule), 100 columns
+#                                    wide and N rows tall (from rows below), so it opens at the
+#                                    size its first screen needs; header, box and the questions
+#                                    still grow it when something later doesn't fit (up to the
+#                                    screen's height), so all of it is seen at once
+#   hyprdori-present rows BOX_LINES [OPTIONS]   the rows a first screen needs: the header, a box
+#                                    of BOX_LINES lines, then a choice of OPTIONS (none: Yes / No)
 #   hyprdori-present header           clear the window, the text logo (dori-text) in magenta
 #   hyprdori-present box LINE...      the lines framed in muted (Neovim's window borders)
 #   hyprdori-present confirm QUESTION  Yes / No buttons; exits 0 for Yes
@@ -95,17 +99,40 @@ room() {
     done
 }
 
+# The rows each part makes room for (room below), for "rows": the header's (the logo, a blank line
+# before and two after), a box's besides its lines (border, padding, the blank line after), a
+# Yes / No question's, a choice's besides its options (gum shows 10 at a time)
+logo_rows() { echo $(($(wc -l <"$HOME/.config/theme/logo/dori-text" 2>/dev/null || echo 0) + 3)); }
+BOX_ROWS=5 CONFIRM_ROWS=6 CHOOSE_ROWS=4
+
 case $1 in
     window)
         class=${2:?class} title=${3:?title}
         shift 3
-        exec kitty --class "$class" --title "$title" "$@"
+        rows=30
+        if [[ ${1:-} == --rows ]]; then
+            rows=${2:?rows}
+            shift 2
+        fi
+        # its own size, not the one kitty remembers from its last window
+        exec kitty --class "$class" --title "$title" -o remember_window_size=no \
+            -o initial_window_width=100c -o initial_window_height="${rows}c" "$@"
+        ;;
+    rows)
+        lines=${2:?box lines} options=${3:-0}
+        if ((options)); then
+            question=$((options > 10 ? 10 + CHOOSE_ROWS : options + CHOOSE_ROWS))
+        else
+            question=$CONFIRM_ROWS
+        fi
+        # and one to spare
+        echo $(($(logo_rows) + lines + BOX_ROWS + question + 1))
         ;;
     header)
         clear
         logo=$HOME/.config/theme/logo/dori-text
         # a blank line, the logo, two blank lines
-        room $(($(wc -l <"$logo" 2>/dev/null || echo 0) + 3))
+        room "$(logo_rows)"
         printf '\n\e[%sm' "$(rgb "$magenta")"
         # every character of the logo, spaces included, two columns in
         sed 's/^/  /' "$logo" 2>/dev/null
@@ -117,7 +144,7 @@ case $1 in
         # (counted, not drawn first: gum drops its colors when its output is captured)
         lines=$(printf '%s\n' "$@" | wc -l)
         if has_gum; then
-            room $((lines + 5))
+            room $((lines + BOX_ROWS))
             # the border in muted, as Neovim's window borders (nvim/lua/theme.lua)
             gum style --border rounded --border-foreground "$muted" --foreground "$foreground" \
                 --padding "1 2" --margin "0 2" "$@"
@@ -129,7 +156,7 @@ case $1 in
         ;;
     confirm)
         # the question, a blank line, the buttons, gum's help line
-        room 6
+        room "$CONFIRM_ROWS"
         if has_gum; then
             gum confirm "${2:?question}" --prompt.foreground "$foreground" \
                 --selected.background "$accent" --selected.foreground "$background" \
@@ -143,7 +170,7 @@ case $1 in
         header=${2:?header}
         shift 2
         # the header, the options (gum shows 10 at a time), a blank line and gum's help line
-        room $(($# > 10 ? 14 : $# + 4))
+        room $(($# > 10 ? 10 + CHOOSE_ROWS : $# + CHOOSE_ROWS))
         if has_gum; then
             gum choose --header "  $header" --header.foreground "$foreground" \
                 --cursor "  › " --cursor.foreground "$accent" --item.foreground "$subtext" \

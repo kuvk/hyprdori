@@ -344,8 +344,11 @@ A theme, an app that follows the theme, or a Settings choice other apps follow:
 ## Script windows
 
 Windows that explain something, ask, then run it (the boot screens' and the system's updates) look
-the same: `hyprdori-present` draws them. A floating kitty window (class `hyprdori-window`, 900 ×
-600, centered, growing taller when its content doesn't fit, so all of it is seen at once); the
+the same: `hyprdori-present` draws them. A floating kitty window (class `hyprdori-window`, 100
+columns wide, centered), opened as tall as its first screen needs (the caller passes its
+explanation's lines and choices: `hyprdori-present rows`), so it doesn't grow as it draws; later
+content that doesn't fit still grows it, so all of it is seen at once. The explanation is short:
+what each choice does in a line, what it asks for (a password, closing an app), nothing more; the
 screen cleared, then `dori-text` in magenta two columns in; the explanation in a rounded box
 outlined in muted (as Neovim's window borders); Yes / No buttons (`gum confirm`: the chosen one
 filled in the accent) or a list (`gum choose`: the cursor and chosen line in the accent, the rest in

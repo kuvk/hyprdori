@@ -114,16 +114,20 @@ done
 
 # --- In a window: the text logo, what this does, Yes / No, then the output ------------------------
 present="$scripts/hyprdori-present"
+# The window's explanation; the window opens tall enough for it
+explain=(
+    "Installs the boot menu (Limine) and the splash (Plymouth) again, in the current"
+    "theme, with the login screen's layout, so they match the desktop."
+    ""
+    "Asks for your password; takes about a minute (the splash goes into each initramfs)."
+)
 if [[ $action == window ]]; then
-    exec "$present" window hyprdori-window "Boot screens" "$self" --in-window "${splash[@]}"
+    rows=$("$present" rows "${#explain[@]}")
+    exec "$present" window hyprdori-window "Boot screens" --rows "$rows" "$self" --in-window "${splash[@]}"
 fi
 if [[ $action == in-window ]]; then
     "$present" header
-    "$present" box "The boot menu (Limine) and the boot splash (Plymouth) keep the look they were" \
-        "installed with. This installs both again with the current theme, logos and password" \
-        "field, and the login screen's layout, so they match the desktop from the next start." \
-        "" "It needs your password (sudo) and takes about a minute: the splash is rebuilt into" \
-        "every initramfs."
+    "$present" box "${explain[@]}"
     status=0
     if "$present" confirm "Update the boot screens now?"; then
         "$present" step "Boot screens"

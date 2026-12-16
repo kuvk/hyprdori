@@ -143,14 +143,14 @@ hl.window_rule({
 })
 fit_rule({ name = "xdg-desktop-portal-gtk-size", match = { class = ".*xdg-desktop-portal-gtk.*" }, fit = { 0.5, 0.6 } })
 
--- hyprdori-present windows: the boot screens' and the system's updates (hyprdori-theme-boot
--- --window, hyprdori-update --window); hyprdori-ui grows them to fit what they show
+-- hyprdori-present windows (Update, Boot screens, Wallpaper generator, Manage WebApps): floating
+-- and centered at the size kitty opens them with, which hyprdori-present sets to fit their first
+-- screen
 hl.window_rule({
   name = "hyprdori-window",
   match = { class = "^(hyprdori-window)$" },
   float = true,
   center = true,
-  size = "900 600",
 })
 
 -- Qt settings
