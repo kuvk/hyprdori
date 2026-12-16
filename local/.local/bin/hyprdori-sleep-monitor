@@ -3,7 +3,9 @@
 # logind delay inhibitor, and when logind announces a sleep (PrepareForSleep), runs
 # hyprdori-sleep-lock and lets go so the sleep goes ahead. Then takes a new inhibitor for the next
 # one. After each wake, gives the lock screen the keyboard again (a wake can leave it typing
-# nowhere until a click). Started at login (autostart.lua); stops with Hyprland.
+# nowhere until a click). Started at login (autostart.lua); stops with Hyprland. Each sleep and wake
+# is a line on stdout, a problem one on stderr: the journal's (journalctl -t
+# hyprdori-sleep-monitor).
 
 # -h, --help: the comment above, then nothing else runs
 case ${1:-} in -h | --help)
@@ -28,17 +30,21 @@ sleep_signal="type='signal',sender='org.freedesktop.login1',interface='org.freed
 # later once the screens have settled. Its own dbus-monitor, waiting on the event; outside the
 # inhibitor, whose lock every child of systemd-inhibit would hold (and so hold off the sleep).
 wake_watch() {
-    coproc wake_events { exec dbus-monitor --system "$sleep_signal"; }
+    # dbus-monitor's warning that it listens the older way, as a user may, stays out of the journal;
+    # its ending is logged below
+    coproc wake_events { exec dbus-monitor --system "$sleep_signal" 2>/dev/null; }
     # shellcheck disable=SC2154  # coproc sets wake_events_PID
     trap 'kill "$wake_events_PID" 2>/dev/null' EXIT
     while hyprland_alive; do
         if read -r -t 5 line <&"${wake_events[0]}"; then
             [[ $line == *"boolean false"* ]] || continue
+            echo "woke up; the lock screen takes the keyboard"
             timeout 1 qs ipc call lock focus >/dev/null 2>&1
             sleep 0.5
             timeout 1 qs ipc call lock focus >/dev/null 2>&1
         elif (($? <= 128)); then
-            return # dbus-monitor ended: start over
+            echo "watching for wake-ups stopped (dbus-monitor ended); starting over" >&2
+            return
         fi
     done
 }
@@ -62,7 +68,7 @@ fi
 
 # Inside the inhibitor: wait for the sleep, lock, exit (which releases the inhibitor)
 coproc events {
-    exec dbus-monitor --system "$sleep_signal"
+    exec dbus-monitor --system "$sleep_signal" 2>/dev/null
 }
 # shellcheck disable=SC2154  # coproc sets events_PID
 trap 'kill "$events_PID" 2>/dev/null' EXIT
@@ -70,10 +76,12 @@ trap 'kill "$events_PID" 2>/dev/null' EXIT
 while hyprland_alive; do
     if read -r -t 5 line <&"${events[0]}"; then
         if [[ $line == *"boolean true"* ]]; then
+            echo "going to sleep; locking"
             "$HOME/.local/bin/hyprdori-sleep-lock"
             exit 0
         fi
     elif (($? <= 128)); then
-        exit 1 # dbus-monitor ended: start over
+        echo "watching for sleep stopped (dbus-monitor ended); starting over" >&2
+        exit 1
     fi
 done

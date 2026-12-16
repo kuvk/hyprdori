@@ -44,7 +44,8 @@ fi
     # a snapshot from the boot menu, an offer to restore it; and a notification when syncing the
     # menu's snapshots fails (it follows the journal's errors, idle otherwise)
     if command -v limine-snapper-restore >/dev/null; then
-        limine-snapper-restore --notify &
+        # its "You are not in a snapshot." at every login stays out of the journal
+        limine-snapper-restore --notify >/dev/null &
         limine-snapper-notify &
     fi
 

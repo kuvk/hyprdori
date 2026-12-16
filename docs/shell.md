@@ -229,8 +229,9 @@ all its lit outputs.
   that starts while Hyprland still holds a lock (and no other lock program runs) locks again at once
   (`misc:allow_session_lock_restore`), as after a reload (editing a shell file) or a crash. A new
   session never starts locked. `hyprdori-shell` starts the shell again if it crashes, and gives up
-  after 5 failures in a row right after starting (`journalctl -t hyprdori-shell`): a Hyprland
-  restarted after its own crash can refuse it; log in again from a TTY then.
+  after 5 failures in a row right after starting: a Hyprland restarted after its own crash can
+  refuse it; log in again from a TTY then. Each restart (with the exit status) and the giving up are
+  in the journal (`journalctl -t hyprdori-shell`).
 
 Settings > Style > Lock screen sets the **Background**: the theme's (it changes with the theme)
 until you choose another, and the theme's again with **Theme's** or by choosing it; the theme's too

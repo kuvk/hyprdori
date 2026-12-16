@@ -29,14 +29,14 @@ ColumnLayout {
         id: accentApply
 
         interval: 800
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set"])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set"])
     }
 
     Timer {
         id: iconApply
 
         interval: 400
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--icons", Config.iconTheme])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--icons", Config.iconTheme])
     }
 
     Process {
@@ -52,7 +52,7 @@ ColumnLayout {
         id: cursorApply
 
         interval: 400
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--cursor", Config.cursorTheme, String(Config.cursorSize)])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--cursor", Config.cursorTheme, String(Config.cursorSize)])
     }
 
     Process {
@@ -211,7 +211,7 @@ ColumnLayout {
                 checked: Config.windowButtons
                 onToggled: {
                     Config.windowButtons = !Config.windowButtons;
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--window-buttons", Config.windowButtons ? "on" : "off"]);
+                    System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--window-buttons", Config.windowButtons ? "on" : "off"]);
                 }
             }
         }
@@ -226,7 +226,7 @@ ColumnLayout {
                 checked: Config.monoOnly
                 onToggled: {
                     Config.monoOnly = !Config.monoOnly;
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing]);
+                    System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing]);
                 }
             }
         }
@@ -410,7 +410,7 @@ ColumnLayout {
                 text: "Update boot splash"
                 onClicked: {
                     settings.bootStale = false;
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-boot", "--window"]);
+                    System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-boot", "--window"]);
                 }
             }
         }
@@ -421,6 +421,6 @@ ColumnLayout {
         id: loginApply
 
         interval: 800
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--login"])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--login"])
     }
 }

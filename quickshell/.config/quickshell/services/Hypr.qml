@@ -45,7 +45,7 @@ Singleton {
         id: saveDelay
 
         interval: 1000
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--hypr"])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--hypr"])
     }
 
     Timer {
@@ -80,7 +80,7 @@ Singleton {
     }
 
     function nextLayout(): void {
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-switch-layout"]);
+        System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-switch-layout"]);
     }
 
     Connections {

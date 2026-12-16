@@ -3,7 +3,9 @@
 # the session locked until a new one takes the lock over (it locks again at start when Hyprland
 # still holds a lock). Stops with Hyprland, when the shell quits on its own (exit 0), or after
 # it failed within seconds of starting 5 times in a row: Hyprland restarted after its own crash
-# can refuse it, and retrying wouldn't help (journalctl -t hyprdori-shell says so).
+# can refuse it, and retrying wouldn't help. Each restart and the giving up go to stderr, which
+# autostart.lua sends to the journal (journalctl -t hyprdori-shell); the shell's own output
+# stays in its log (qs log).
 
 # -h, --help: the comment above, then nothing else runs
 case ${1:-} in -h | --help)
@@ -25,14 +27,19 @@ done
 quick_failures=0
 while hyprland_alive; do
     started=$SECONDS
-    qs && break
+    # Without its detailed log, which keeps every debug line in memory until logout (about 10 MB a
+    # day, nearly all the OSD's sysfs reads); qs log still shows its messages and warnings
+    qs --no-detailed-logs >/dev/null 2>&1 && break
+    status=$?
+    hyprland_alive || break
     if ((SECONDS - started < 10)); then
         ((++quick_failures >= 5)) && {
-            logger -t hyprdori-shell "Quickshell failed 5 times in a row right after starting; not starting it again"
+            echo "Quickshell failed 5 times in a row right after starting; not starting it again" >&2
             break
         }
     else
         quick_failures=0
     fi
+    echo "Quickshell stopped (exit status $status, after $((SECONDS - started)) s); starting it again" >&2
     sleep 1
 done

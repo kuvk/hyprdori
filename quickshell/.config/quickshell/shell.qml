@@ -26,7 +26,7 @@ ShellRoot {
     readonly property bool squareCorners: Theme.radius === 0
 
     function applyShape(): void {
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--shape", squareCorners ? "square" : "rounded"]);
+        System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--shape", squareCorners ? "square" : "rounded"]);
     }
 
     onSquareCornersChanged: applyShape()

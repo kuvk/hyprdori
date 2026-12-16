@@ -129,6 +129,6 @@ ColumnLayout {
         id: fontApply
 
         interval: 400
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--fonts", Config.font, Config.displayFont, Config.monoOnly ? "on" : "off", Config.fontHinting, Config.fontAntialiasing])
     }
 }

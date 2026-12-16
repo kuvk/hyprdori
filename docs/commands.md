@@ -245,8 +245,9 @@ Folders: `~/.local/share/hyprdori/backgrounds/default` (its subfolders named aft
 only for the current theme) and `/live`, plus those in `~/.config/hyprdori/backgrounds.json`
 (`{"static": [...], "live": [...]}`, made empty if missing). State:
 `~/.local/state/wallpaper/state.json` (the choice, per monitor) and `current` (a link to it, which
-`hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`,
-`~/.cache/wallpaper-debug.log`. Runtime: `$XDG_RUNTIME_DIR/wallpaper/mpvpaper-<monitor>.pid` and
+`hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`.
+Errors go to the journal (`journalctl -t hyprdori-wallpaper`), and every step too with
+`WALLPAPER_DEBUG=1`. Runtime: `$XDG_RUNTIME_DIR/wallpaper/mpvpaper-<monitor>.pid` and
 `mpv-<monitor>.sock`. Login screen: `/var/lib/hyprdori/wallpaper`.
 
 ### `hyprdori-convert-live-wallpapers`
@@ -285,7 +286,8 @@ they change. No HDR anywhere (`supports_hdr = -1`).
 The text size goes to the shell (it reads `monitors.json`), to kitty
 (`~/.config/kitty/text-size.conf`, 0.75 pt a px) and to GTK and Qt
 (`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also:
-`~/.cache/hypr-monitors.log`, `$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
+the journal (`journalctl -t hyprdori-monitors`: each profile applied and why),
+`$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
 the same monitors again within 10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login
 screen's layout).
 
@@ -313,7 +315,8 @@ sleep (`PrepareForSleep`) runs `hyprdori-sleep-lock`, then lets go. After every 
 and half a second later), as a wake could leave it typing nowhere until a click; that listener is
 its own `dbus-monitor`, outside the inhibitor (every child of `systemd-inhibit` holds its lock, and
 would hold off the sleep). One per session (`$XDG_RUNTIME_DIR/sleep-monitor.lock`); stops with
-Hyprland. Started by autostart.
+Hyprland. Started by autostart. Each sleep and wake is a line in the journal, with how long the lock
+took (`journalctl -t hyprdori-sleep-monitor`).
 
 ### `hyprdori-sleep-lock`
 
@@ -732,7 +735,9 @@ Flatpak runtimes, download and build caches (pip, go, npm, winetricks, thumbnail
 (`/var/lib/systemd/coredump`), the journal; then lists failed services and `.pacnew` files to merge.
 Leaves browser, shader and Spotify caches. On battery it first asks whether to go on, keeps the
 machine awake while it runs (`hyprdori-awake`), and asks for the password once
-(`hyprdori-sudo-hold`). Its output also goes to `~/.local/var/log/sysmaintenance-<date>.log`.
+(`hyprdori-sudo-hold`). Its output also goes to
+`~/.local/state/hyprdori/logs/sysmaintenance-<date>.log`; it keeps the newest 10 of those and the
+newest 3 of `install.sh`'s logs there (each with its PKGBUILDs).
 `hyprdori-maintenance [--upgrade]` (`--upgrade` runs `hyprdori-update` first).
 
 ### `hyprdori-davinci`
@@ -929,6 +934,25 @@ names it (`--themes-dir`), and the current theme shows. While it waits for btop 
 `btop` too, so it ignores the theme switch's reload signal (`pkill -USR2 -x btop`), which btop
 itself handles; the switch's corner style goes into the copy as well.
 
+## Logs
+
+Hyprdori's commands write to the journal, each under its own name: `journalctl -t hyprdori-NAME`
+(`-b -1` for the boot before, `-f` to follow). Hyprland and the shell send the output of what they
+start to `/dev/null`, so they start Hyprdori's commands through `systemd-cat`: Hyprland through
+`journal()` (`hypr/.config/hypr/configs/journal.lua`, in `bindings.lua` and `autostart.lua`), the
+shell through `System.launch`. What a command prints on stdout is then information, on stderr a
+warning; `systemd-cat` takes the command's place, so nothing more keeps running. Python commands
+that log from anywhere they're started write to the journal themselves (`syslog`):
+`hyprdori-bluetooth`, `hyprdori-monitors`, `hyprdori-wallpaper`.
+
+What's logged is events (a sleep, a pairing step, a profile applied, a shell restart, a failure),
+never a poll. What stays in files: the install and clean-up output (`~/.local/state/hyprdori/logs/`,
+read like a terminal), `hyprdori-record`'s recorder output (`$XDG_RUNTIME_DIR`, read back for a
+failed recording's reason), `/etc/hyprdori/install.log` (the record `uninstall.sh` reads, not a log),
+and the installer's `/var/log/hyprdori-archinstall.log`. The shell keeps its own messages and
+warnings (`qs log`) and runs without its detailed log (`--no-detailed-logs`), which would keep every
+debug line in memory until logout; Hyprland keeps its own in `$XDG_RUNTIME_DIR/hypr/`.
+
 ## Files outside the repo
 
 Everything Hyprdori keeps or makes, by place. Your settings are in the first two groups; the rest is
@@ -952,8 +976,8 @@ rebuilt as needed.
 | `~/.local/share/applications/hyprdori-*.desktop`, `herdr.desktop`, `btop.desktop`, `yazi.desktop` | the shell's windows in the app launcher (Settings, Displays, Keybindings, System information, System monitor, Update, Manage WebApps, Wallpaper generator), herdr in kitty (tiled), btop's own entry hidden, folders in yazi; links into `local/.local/share/applications` | stow (`local`) |
 | `~/.config/hypr/configs/generated/` | `monitors.lua`, `theme.lua` (Hyprland reads both) | `hyprdori-monitors`, `hyprdori-theme-set` |
 | `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |
-| `~/.cache/hypr-monitors.log`, `wallpaper-debug.log`, `wallpaper-thumbs/` | logs, thumbnails | `hyprdori-monitors`, `hyprdori-wallpaper` |
-| `~/.local/var/log/sysmaintenance-*.log` | each clean-up's output | `hyprdori-maintenance` |
+| `~/.cache/wallpaper-thumbs/` | thumbnails | `hyprdori-wallpaper` |
+| `~/.local/state/hyprdori/logs/` | each install's output (`install-<date>.log`, its PKGBUILDs in `install-<date>-pkgbuilds/`) and each clean-up's (`sysmaintenance-<date>.log`); the newest 3 and 10 kept | `install.sh`, `boot.sh`, `hyprdori-maintenance` |
 | `~/.cache/hyprdori/nvidia-laptop-power-cfg/` | the NVIDIA power settings' PKGBUILD (copied from `packages/nvidia-laptop-power-cfg/`), the two files it fetched and the package built; its work folders (`build/`) only while it builds | `hyprdori-nvidia-power` |
 | `~/.cache/hyprdori/hyprdori-asus-numberpad/` | the NumberPad driver's PKGBUILD and files (copied from `packages/asus-numberpad/`) and the package built; its work folders (`build/`) only while it builds | `hyprdori-numberpad` |
 | `~/.cache/hyprdori/davinci-resolve/` | DaVinci Resolve's PKGBUILD and files (copied from `packages/davinci-resolve/`), the package just built and the newest one before it; the zip's link and the work folders (`build/`) only while it builds | `hyprdori-davinci` |

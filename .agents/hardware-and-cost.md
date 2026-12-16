@@ -38,3 +38,7 @@ reply ("3 sysfs reads every 0.3 s while the OSD shows", "one `systemd-inhibit --
 comes due, then one a minute while held") and what it would take to make it event-driven. The shell
 idles at about 0.2 % CPU; keep it there. A timer in the shell runs only while its window or panel is
 shown, where it can.
+
+A log line is a cost too: one per event, never one per poll or timer tick (`.agents/commands.md`,
+"Logging"). Quickshell's detailed log kept a debug line for every sysfs read, about 10 MB a day in
+memory, until the shell ran without it (`--no-detailed-logs` in `hyprdori-shell`).

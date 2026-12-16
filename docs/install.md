@@ -140,7 +140,8 @@ of several providers, yes to proceed) and builds AUR packages without showing th
 Everything it prints, the questions and answers too, also goes to
 `~/.local/state/hyprdori/logs/install-<date>.log` (`less -R` reads it; a console has no scrollback),
 and the build files of every AUR package it built (the `PKGBUILD` and the rest paru's review would
-show) to `install-<date>-pkgbuilds/<package>/` beside it: to read later, or to choose another
+show) to `install-<date>-pkgbuilds/<package>/` beside it (`hyprdori-maintenance` keeps the newest
+3): to read later, or to choose another
 provider with paru. `uninstall.sh` leaves them, unless Hyprdori's state is deleted too. Ctrl+C stops
 it; while pacman runs (through sudo, which keeps Ctrl+C to pacman) it stops pacman, and install.sh
 then asks whether to go on (Ctrl+C or n stops; no answer in 30 s goes on). Run again, it goes on

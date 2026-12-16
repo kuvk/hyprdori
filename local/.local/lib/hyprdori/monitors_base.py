@@ -6,14 +6,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import time
+import syslog
 from pathlib import Path
 
 HOME = Path.home()
 PROFILES_FILE = HOME / ".config/hypr/monitors.json"
 GENERATED_FILE = HOME / ".config/hypr/configs/generated/monitors.lua"
 GREETER_LAYOUT = Path("/var/lib/hyprdori/monitors.conf")  # only after sddm/install.sh
-LOG_FILE = HOME / ".cache/hypr-monitors.log"
 LOCK_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hypr-monitors.lock"
 LAST_RUN_FILE = LOCK_FILE.with_name("hypr-monitors.last")
 LAST_RUN_WINDOW = 10.0  # s; the same monitors again this soon need nothing done
@@ -77,10 +76,7 @@ def active_workspace() -> int | None:
 
 
 def log(message: str) -> None:
-    try:
-        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
-        lines = LOG_FILE.read_text().splitlines()[-200:] if LOG_FILE.exists() else []
-        lines.append(time.strftime("%Y-%m-%d %H:%M:%S ") + message)
-        LOG_FILE.write_text("\n".join(lines) + "\n")
-    except OSError:
-        pass
+    """A line in the journal (journalctl -t hyprdori-monitors), beside the kernel's own
+    about the screens."""
+    syslog.openlog("hyprdori-monitors")
+    syslog.syslog(syslog.LOG_INFO, message)

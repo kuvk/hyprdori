@@ -93,6 +93,6 @@ ColumnLayout {
         id: nightlightApply
 
         interval: 400
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-nightlight", "apply"])
+        onTriggered: System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-nightlight", "apply"])
     }
 }

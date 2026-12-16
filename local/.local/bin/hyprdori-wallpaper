@@ -34,6 +34,7 @@ import signal
 import socket
 import subprocess
 import sys
+import syslog
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -476,27 +477,17 @@ def notify(body: str) -> None:
 
 # ---------------------------------------------------------------- debugging
 
-DEBUG_LOG = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "wallpaper-debug.log"
-
-
 VERBOSE = bool(os.environ.get("WALLPAPER_DEBUG"))
 
 
 def debug(message: str, *, always: bool = False) -> None:
-    """Append a line to ~/.cache/wallpaper-debug.log (last 2000 lines kept).
-    Errors are always logged; every call only with WALLPAPER_DEBUG=1."""
+    """A line in the journal (journalctl -t hyprdori-wallpaper): errors always, as
+    warnings; every call only with WALLPAPER_DEBUG=1, as debug lines. The parent's pid tells
+    which caller ran it."""
     if not (always or VERBOSE):
         return
-    try:
-        DEBUG_LOG.parent.mkdir(parents=True, exist_ok=True)
-        line = f"{time.strftime('%H:%M:%S')}.{int(time.time() * 1000) % 1000:03d} [{os.getpid()}<{os.getppid()}] {message}\n"
-        with DEBUG_LOG.open("a") as f:
-            f.write(line)
-        if DEBUG_LOG.stat().st_size > 400_000:
-            lines = DEBUG_LOG.read_text().splitlines(keepends=True)[-2000:]
-            DEBUG_LOG.write_text("".join(lines))
-    except OSError:
-        pass
+    syslog.openlog("hyprdori-wallpaper")
+    syslog.syslog(syslog.LOG_WARNING if always else syslog.LOG_DEBUG, f"[<{os.getppid()}] {message}")
 
 
 def main(argv: list[str]) -> int:

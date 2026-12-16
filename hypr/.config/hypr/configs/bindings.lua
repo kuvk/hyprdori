@@ -1,3 +1,6 @@
+-- Hyprdori's commands through journal(): their output in the journal
+local journal = require("configs.journal")
+
 ---------------------
 ---- MY PROGRAMS ----
 ---------------------
@@ -58,26 +61,26 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(clipboard)) -- Clipboard hist
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen()) -- Fullscreen
 hl.bind(mainMod .. " + S", hl.dsp.layout("togglesplit")) -- Toggle split direction
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(singleWindow)) -- Single window: a lone window keeps its shape, on / off
-hl.bind(mainMod .. " + equal", hl.dsp.exec_cmd("~/.local/bin/hyprdori-monitors")) -- Re-apply the monitor profile
+hl.bind(mainMod .. " + equal", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-monitors"))) -- Re-apply the monitor profile
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gamemode .. " game")) -- Game mode on / off
 hl.bind(mainMod .. " + CONTROL + N", hl.dsp.exec_cmd(nightlight)) -- Night light
-hl.bind("ALT + space", hl.dsp.exec_cmd("~/.local/bin/hyprdori-switch-layout")) -- Next keyboard layout
+hl.bind("ALT + space", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-switch-layout"))) -- Next keyboard layout
 hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd(keybinds)) -- This list of keybindings
 
 -- Screenshots
-hl.bind("PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-screenshot output")) -- Screenshot of a monitor
-hl.bind("CONTROL + PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-screenshot window")) -- Screenshot of a window
-hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-screenshot region")) -- Screenshot of a region
+hl.bind("PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-screenshot output"))) -- Screenshot of a monitor
+hl.bind("CONTROL + PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-screenshot window"))) -- Screenshot of a window
+hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-screenshot region"))) -- Screenshot of a region
 
 -- Screen recording
-hl.bind(mainMod .. " + PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-record output")) -- Record a monitor (again: stop)
-hl.bind(mainMod .. " + CONTROL + PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-record window")) -- Record a window (again: stop)
-hl.bind(mainMod .. " + SHIFT + PRINT", hl.dsp.exec_cmd("~/.local/bin/hyprdori-record region")) -- Record a region (again: stop)
+hl.bind(mainMod .. " + PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-record output"))) -- Record a monitor (again: stop)
+hl.bind(mainMod .. " + CONTROL + PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-record window"))) -- Record a window (again: stop)
+hl.bind(mainMod .. " + SHIFT + PRINT", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-record region"))) -- Record a region (again: stop)
 
 -- Wallpapers
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle")) -- Wallpaper picker (Tab: live wallpapers)
-hl.bind(mainMod .. " + CONTROL + W", hl.dsp.exec_cmd("~/.local/bin/hyprdori-wallpaper stop")) -- Stop live wallpapers
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.local/bin/hyprdori-wallpaper pause")) -- Pause / resume live wallpapers
+hl.bind(mainMod .. " + CONTROL + W", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-wallpaper stop"))) -- Stop live wallpapers
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-wallpaper pause"))) -- Pause / resume live wallpapers
 
 -- Focus and Movement
 --> mainMod + h / j / k / l | Focus left / down / up / right
@@ -125,5 +128,5 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), player_opts) -- 
 
 -- lid closed: lock, or with an external monitor the laptop's screen off; opened: back on
 -- (not listed in the keybindings)
-hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("~/.local/bin/hyprdori-lid-close"), { locked = true })
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.local/bin/hyprdori-monitors lid"), { locked = true })
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-lid-close")), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(journal("~/.local/bin/hyprdori-monitors lid")), { locked = true })

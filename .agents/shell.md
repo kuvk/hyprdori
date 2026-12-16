@@ -96,6 +96,8 @@ of these that fits:
   itself (`Theme.panelBg`) showed as fully transparent in Settings; painted in both places, the two
   layers made it more opaque than Shell opacity says.
 - **No shadows** anywhere.
+- **A Hyprdori command started and left to run goes through `System.launch([...])`**, not
+  `Quickshell.execDetached`: its output then reaches the journal (`.agents/commands.md`, "Logging").
 - **Text from others is never markup.** `StyledText` is plain text; Qt's default would draw a Wi-Fi
   name, window title or notification that looks like HTML as HTML, and load an `<img>` from the
   network. Where markup is wanted (`textFormat: Text.StyledText`), escape what others wrote first,

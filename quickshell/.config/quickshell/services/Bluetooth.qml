@@ -69,7 +69,7 @@ Singleton {
             device.trusted = true;
             device.connect();
         } else {
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-bluetooth", "pair", device.address]);
+            System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-bluetooth", "pair", device.address]);
         }
     }
 

@@ -23,7 +23,8 @@ budget=$((window - reserve))
 ((budget < 1)) && budget=1
 
 now_ms() { echo $((10#${EPOCHREALTIME//[!0-9]/} / 1000)); }
-deadline=$(($(now_ms) + budget))
+started=$(now_ms)
+deadline=$((started + budget))
 
 # qs ipc call, cut short by what's left of the budget
 ipc() {
@@ -36,7 +37,10 @@ ipc() {
 ipc lock >/dev/null
 while (($(now_ms) < deadline)); do
     case $(ipc status | jq -r 'if .secure then "secure" elif .requested then "locking" else "idle" end' 2>/dev/null) in
-        secure) exit 0 ;;
+        secure)
+            echo "locked in $(($(now_ms) - started)) ms"
+            exit 0
+            ;;
         locking) ;;
         *) ipc lock >/dev/null ;;
     esac

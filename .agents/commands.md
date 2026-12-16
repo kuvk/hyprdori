@@ -42,6 +42,22 @@ this is how one is written.
 | feedback for a key press | `hyprdori-osd ICON TEXT [MS]` |
 | something to keep or act on | `hyprdori-notify SENDER TITLE [BODY]`; a new sender is added in `hyprdori-notify` and `services/Notifs.qml` |
 
+## Logging
+
+`docs/commands.md`, "Logs", says where logs go. For a command:
+
+- A line for each event worth knowing later (what was asked, decided, done, or failed), never one
+  per poll or loop turn: the journal keeps it, and a log that grows on its own is a cost.
+- In bash, information on stdout and problems on stderr, with `echo` (no process): started from
+  Hyprland or the shell, they reach the journal under the command's name. A command that runs in the
+  background from anywhere else, or in Python, writes to the journal itself: `syslog.openlog(
+  "hyprdori-NAME")`, then `syslog.syslog(priority, line)` (`hyprdori-bluetooth`).
+- Started from Hyprland, through `journal("~/.local/bin/hyprdori-NAME ...")`
+  (`configs/journal.lua`); from the shell, `System.launch([...])` for one left to run.
+  `Quickshell.execDetached` or a bare `exec_cmd` loses its output.
+- Nothing personal or secret: no codes, passwords, or a file's contents. A name from outside (a
+  device's, a network's) is logged with `repr` or quotes, so it stays one line.
+
 ## Changing a command
 
 - Grep every caller first: `git grep -n hyprdori-NAME`. Callers are Hyprland's keys

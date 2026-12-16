@@ -18,8 +18,10 @@ trap stopped INT
 PACCACHE_KEEP=2       # package versions kept in pacman's cache
 JOURNAL_KEEP="2weeks" # journald: time (2weeks) or size (500M)
 LOGS_KEEP=10          # this script's own logs
+INSTALL_LOGS_KEEP=3   # install.sh's (with each one's PKGBUILDs)
 
-log_dir="$HOME/.local/var/log"
+# with install.sh's logs
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hyprdori/logs"
 mkdir -p "$log_dir"
 log_file="$log_dir/sysmaintenance-$(date +%F_%H-%M-%S).log"
 exec > >(tee -ia "$log_file") 2>&1
@@ -179,7 +181,10 @@ else
     echo "None."
 fi
 
-# This script's own logs: keep the newest few
+# This script's own logs and install.sh's: keep the newest few
 find "$log_dir" -name 'sysmaintenance-*.log' -o -name 'spring-clean-*.log' | sort -r | tail -n +$((LOGS_KEEP + 1)) | xargs -r rm -f
+find "$log_dir" -maxdepth 1 -name 'install-*.log' | sort -r | tail -n +$((INSTALL_LOGS_KEEP + 1)) | while read -r old; do
+    rm -rf -- "$old" "${old%.log}-pkgbuilds"
+done
 
 step "Finished in ${SECONDS}s; log: $log_file"

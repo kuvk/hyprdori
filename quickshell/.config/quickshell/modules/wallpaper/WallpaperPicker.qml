@@ -196,7 +196,7 @@ PanelWindow {
         const themesOwn = kind === "static" && item.path === `${themeFolder}/${name}` && name.startsWith("dori");
         Config.wallpaperFollowsTheme = themesOwn && !thisMonitorOnly;
         if (themesOwn && !thisMonitorOnly && item.path !== Theme.backgroundImage)
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--theme-default", item.path]);
+            System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--theme-default", item.path]);
         const cmd = [script, "set", kind, item.path];
         if (thisMonitorOnly && screen)
             cmd.push(screen.name);

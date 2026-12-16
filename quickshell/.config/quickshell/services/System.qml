@@ -56,7 +56,7 @@ Singleton {
     readonly property bool spotifyOpen: ToplevelManager.toplevels.values.some(t => (t.appId ?? "").toLowerCase() === "spotify")
     onSpotifyOpenChanged: {
         if (!spotifyOpen)
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-spicetify", "--wait"]);
+            root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-spicetify", "--wait"]);
     }
 
     // Updates the weekly check found (hyprdori-update --notify keeps the count in
@@ -75,19 +75,19 @@ Singleton {
     // The update window: the full system or the boot screens (hyprdori-update --window)
     function showUpdate(): void {
         Panels.closeAll();
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-update", "--window"]);
+        root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-update", "--window"]);
     }
 
     // Manage WebApps: list, install or uninstall web apps (hyprdori-webapp --window)
     function showWebapp(): void {
         Panels.closeAll();
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-webapp", "--window"]);
+        root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-webapp", "--window"]);
     }
 
     // System Information: fastfetch in a kitty window (hyprdori-sysinfo), opened or closed
     function showSysinfo(): void {
         Panels.closeAll();
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyprdori-sysinfo"]);
+        root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-sysinfo"]);
     }
     property bool hasBrightness: false
     property real brightness: 0
@@ -120,7 +120,7 @@ Singleton {
         }
         const inHours = inNightlightHours();
         if (inHours !== wasInNightlightHours && (inHours || wasInNightlightHours !== null)) {
-            Quickshell.execDetached([scripts + "hyprdori-nightlight", inHours ? "on" : "off"]);
+            root.launch([scripts + "hyprdori-nightlight", inHours ? "on" : "off"]);
             nightlight = inHours;
             delayedRefresh.restart();
         }
@@ -155,18 +155,18 @@ Singleton {
     }
 
     function toggleNightlight(): void {
-        Quickshell.execDetached([scripts + "hyprdori-nightlight"]);
+        root.launch([scripts + "hyprdori-nightlight"]);
         nightlight = !nightlight;
         delayedRefresh.restart();
     }
 
     function stopRecording(): void {
-        Quickshell.execDetached([scripts + "hyprdori-record", "stop"]);
+        root.launch([scripts + "hyprdori-record", "stop"]);
     }
 
     // Game mode on or off; the script reports back through `qs ipc call theme mode`
     function toggleMode(): void {
-        Quickshell.execDetached([scripts + "hyprdori-mode", "game"]);
+        root.launch([scripts + "hyprdori-mode", "game"]);
     }
 
     function setBrightness(value: real): void {
@@ -199,13 +199,21 @@ Singleton {
         case "logout":
         case "reboot":
         case "shutdown":
-            Quickshell.execDetached([scripts + "hyprdori-session", id]);
+            root.launch([scripts + "hyprdori-session", id]);
             break;
         }
     }
 
     function run(cmd: var): void {
         Quickshell.execDetached(cmd);
+    }
+
+    // A Hyprdori command started and left to run: its output goes to the journal under its name
+    // (journalctl -t hyprdori-NAME), stdout as information, stderr as a warning; the shell's
+    // own would lose it. systemd-cat takes the command's place once it has connected it.
+    function launch(cmd: var): void {
+        const name = cmd[0].split("/").pop();
+        Quickshell.execDetached(["systemd-cat", "-t", name, "--stderr-priority=warning"].concat(cmd));
     }
 
     Component.onCompleted: refresh()
