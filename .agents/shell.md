@@ -96,6 +96,10 @@ of these that fits:
   itself (`Theme.panelBg`) showed as fully transparent in Settings; painted in both places, the two
   layers made it more opaque than Shell opacity says.
 - **No shadows** anywhere.
+- **Settings load after the shell starts**: until `Config.ready`, every setting holds its built-in
+  value (`radius` 6). Anything sent out from a setting at startup waits for it: `shell.qml`'s
+  `--shape` once sent both, and the two `hyprdori-theme-set` runs racing left rounded corners at
+  radius 0.
 - **A Hyprdori command started and left to run goes through `System.launch([...])`**, not
   `Quickshell.execDetached`: its output then reaches the journal (`.agents/commands.md`, "Logging").
 - **Text from others is never markup.** `StyledText` is plain text; Qt's default would draw a Wi-Fi

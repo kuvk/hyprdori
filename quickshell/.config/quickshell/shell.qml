@@ -23,14 +23,17 @@ import qs.modules.wallpaper
 import qs.modules.themes
 
 ShellRoot {
-    // Terminal status lines follow the corners: square in Game mode or at radius 0
-    readonly property bool squareCorners: Theme.radius === 0
+    // Terminal status lines follow the corners: square in Game mode or at radius 0. Only once the
+    // settings have loaded: sent with the built-in radius as well, the two hyprdori-theme-set runs
+    // could finish in either order and leave rounded corners at radius 0.
+    readonly property string shape: Config.ready ? (Theme.radius === 0 ? "square" : "rounded") : ""
 
     function applyShape(): void {
-        System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--shape", squareCorners ? "square" : "rounded"]);
+        if (shape !== "")
+            System.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--shape", shape]);
     }
 
-    onSquareCornersChanged: applyShape()
+    onShapeChanged: applyShape()
     Component.onCompleted: {
         applyShape();
         cursorReveal.start();
