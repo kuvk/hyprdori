@@ -140,10 +140,10 @@ hyprdori-theme-set              # re-apply the current one (after editing a temp
    `fastfetch/base.jsonc`.
 5. **Tells running apps:** Quickshell (IPC), Hyprland borders (`hyprctl eval`), kitty, btop, cava,
    swayimg (signals), tmux (`source-file`), yazi, cliamp, herdr, the GTK file dialog portal, the
-   Chromium-based browsers (managed policy: Chromium, Brave, Chrome), Firefox's and Thunderbird's
-   profiles (linked to `current/mozilla.css`, shown at their next start), Obsidian's vaults (a copy
-   of `current/obsidian.css` as their Hyprdori theme), GTK's light or dark mode, and the theme's
-   wallpaper if it names one.
+   Chromium-based browsers (managed policy: Chromium, Brave, Chrome), Firefox's, Zen's and
+   Thunderbird's profiles (linked to `current/mozilla.css`, shown at their next start), Obsidian's
+   vaults (a copy of `current/obsidian.css` as their Hyprdori theme), GTK's light or dark mode, and
+   the theme's wallpaper if it names one.
 
 ### Template placeholders
 
@@ -202,7 +202,7 @@ taken: each theme's background is the logos drawn in its colors.
 | yazi | `~/.config/yazi/theme.toml` | live for yazi started with `hyprdori-yazi-live` (`SUPER+E`, `y`): it reopens in the same folder |
 | cava | `~/.config/cava/themes/current` | live (SIGUSR2) |
 | Chromium, Brave, Chrome | managed policy `BrowserThemeColor` (one-time `hyprdori-browser-theme-setup`) | live |
-| Firefox, Thunderbird | `current/mozilla.css` as each profile's `userChrome.css` and `userContent.css`: Mozilla's palette (its grey scale, white, black, the hues; Firefox's violet is the accent) swapped for the theme's colors, so the apps keep their own layout of light and dark parts; on their own pages only (`chrome:`, `about:`), not websites or mail; the window frame from `gtk.css`, the title bar keeping its focused color without focus. `hyprdori-theme-set` links the profiles in use on every run (`hyprdori-mozilla-theme`); the theme must be "System theme — auto" | when the app next starts |
+| Firefox, Zen, Thunderbird | `current/mozilla.css` as each profile's `userChrome.css` and `userContent.css`: Mozilla's palette (its grey scale, white, black, the hues; Firefox's violet is the accent) swapped for the theme's colors, so the apps keep their own layout of light and dark parts; Zen's own colors too (its accent, and the title bar color in place of its workspace gradient); on their own pages only (`chrome:`, `about:`), not websites or mail; the window frame from `gtk.css`, the title bar keeping its focused color without focus. `hyprdori-theme-set` links the profiles in use on every run (`hyprdori-mozilla-theme`); the theme must be "System theme — auto" | when the app next starts |
 | Obsidian | `current/obsidian.css`, copied into each vault in Obsidian's `obsidian.json` as `.obsidian/themes/Hyprdori/theme.css` (`hyprdori-obsidian-theme`): Obsidian's palette (its grey scale, the hues, the accent) swapped for the theme's, so it keeps its own layout; the display font for text and the interface, the terminals' for code, unless a font is chosen in Obsidian's Appearance settings. A copy, not a link, so a synced vault keeps it; a same-named theme Hyprdori didn't write is left alone. Chosen once in Settings > Appearance > Themes; "Adapt to system" follows the theme's mode | the copy is rewritten on every run |
 | cliamp | `~/.config/cliamp/themes/system.toml` | live (`cliamp theme system`) |
 | Spotify | `~/.config/spicetify/Themes/hyprdori/color.ini` and `user.css` (Spicetify's "hyprdori" theme), once Spicetify's folder exists; `hyprdori-spicetify` sets it up after Spotify has run with you logged in | `spicetify refresh` on the switch; an open Spotify when restarted |

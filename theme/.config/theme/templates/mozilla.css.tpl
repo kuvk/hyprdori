@@ -405,3 +405,303 @@
     --color-accent-attention: light-dark(var(--color-green-60), var(--color-green-30)) !important;
   }
 }
+
+/* Zen (built on Firefox): its windows have colors of their own on top of Mozilla's palette, many
+   of them fixed greys. Each grey points at the step of Mozilla's grey scale (swapped above for the
+   theme's) that holds the same place between the theme's shades as the grey does between Zen's:
+   Zen's page grey at the theme's background, its darker and lighter surfaces at the steps around
+   it, its text greys toward the foreground. Its blues and the system accent go to the theme's
+   accent; its status colors (green, orange, red) stay. Each value is set in the rule Zen declares
+   it in, as Zen declares it: after a Zen update, a part in Zen's own grey again means a new or
+   renamed variable (.agents/theming.md). Zen loads its theme into every window and page of its
+   own, the dialogs and Settings among them, so this does too. Its sidebar and toolbar are painted
+   with the open workspace's gradient, which Zen's code writes onto the window (a user sheet's
+   !important still wins): the theme's title bar color instead, as GTK's title bars, so Zen's
+   workspace colors have no effect. Only in Zen (a pref only it has): some of these variables are
+   Firefox's too. */
+@-moz-document url-prefix("chrome:"), url-prefix("about:") {
+  @media -moz-pref("zen.theme.disable-lightweight") {
+    :root:not([inDOMFullscreen="true"]):not([popup-window]) {
+      & #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+        --zen-transparent-browser-background: light-dark(color-mix(in srgb, var(--color-gray-0) 60%, transparent), color-mix(in srgb, var(--color-gray-0) 10%, transparent)) !important;
+      }
+    }
+    :root, zen-folder {
+      --zen-folder-behind-bgcolor: light-dark(color-mix(in srgb, var(--zen-primary-color) 60%, gray), color-mix(in srgb, var(--zen-primary-color) 60%, var(--color-gray-35))) !important;
+      --zen-folder-front-bgcolor: light-dark(color-mix(in srgb, var(--zen-primary-color), var(--color-gray-0) 70%), color-mix(in srgb, var(--zen-primary-color), var(--color-gray-100) 40%)) !important;
+      --zen-folder-stroke: light-dark(color-mix(in srgb, var(--zen-primary-color) 50%, var(--color-gray-100)), color-mix(in srgb, var(--zen-colors-primary) 15%, var(--color-gray-10))) !important;
+    }
+    .zen-library-tab-icon-image, .empty-state-icon-image {
+      --zen-library-tab-icon-fill: color-mix(in srgb, var(--zen-library-tab-icon-stroke), light-dark(var(--color-gray-0), var(--color-gray-100)) 60%) !important;
+    }
+    .zen-library-row-actions moz-toggle {
+      --toggle-dot-background-color: light-dark(var(--color-gray-0), var(--color-gray-10)) !important;
+    }
+    #urlbar[breakout-extend] {
+      .urlbar-background {
+        --zen-urlbar-background-base: light-dark(var(--color-gray-0), var(--color-gray-95)) !important;
+      }
+    }
+    #urlbar[breakout-extend] {
+      .urlbar-background {
+        &:not(:-moz-window-inactive) {
+          --zen-urlbar-background-transparent: light-dark(color-mix(in srgb, var(--color-gray-0) 94%, transparent), color-mix(in srgb, var(--color-gray-95) 85%, transparent)) !important;
+        }
+      }
+    }
+    .urlbarView-row {
+      &[selected] {
+        --zen-selected-color: color-mix(in srgb, var(--zen-selected-bg), var(--color-gray-100) 30%) !important;
+      }
+    }
+    menupopup, panel[type="arrow"]:not(#feature-callout) {
+      @media (-moz-windows-mica-popups) {
+        --panel-background-color: light-dark(color-mix(in srgb, var(--color-gray-0) 50%, transparent), color-mix(in srgb, var(--color-gray-100) 50%, transparent)) !important;
+      }
+    }
+    :root {
+      --zen-settings-sidebar-background: light-dark(var(--color-gray-15), var(--color-gray-85)) !important;
+      --zen-settings-sidebar-translucent-background: light-dark(color-mix(in srgb, var(--color-gray-15) 40%, transparent), color-mix(in srgb, var(--color-gray-85) 40%, transparent)) !important;
+      --zen-settings-sticky-background: light-dark(var(--color-gray-0), var(--color-gray-85)) !important;
+      --zen-settings-dialog-backdrop: light-dark(color-mix(in srgb, var(--color-gray-100) 25%, transparent), color-mix(in srgb, var(--color-gray-100) 50%, transparent)) !important;
+      --zen-settings-card-background: light-dark(color-mix(in srgb, var(--color-gray-0) 75%, transparent), color-mix(in srgb, var(--color-gray-0) 4%, transparent)) !important;
+      --zen-settings-hover-background: light-dark(color-mix(in srgb, var(--color-gray-100) 6%, transparent), color-mix(in srgb, var(--color-gray-0) 7%, transparent)) !important;
+      --zen-settings-button-background: light-dark(color-mix(in srgb, var(--color-gray-100) 7%, transparent), color-mix(in srgb, var(--color-gray-0) 9%, transparent)) !important;
+      --zen-settings-button-background-hover: light-dark(color-mix(in srgb, var(--color-gray-100) 11%, transparent), color-mix(in srgb, var(--color-gray-0) 14%, transparent)) !important;
+      --zen-settings-primary-background-hover: color-mix( in srgb, {{ accent }} 88%, CanvasText ) !important;
+      --zen-settings-separator-color: light-dark(color-mix(in srgb, var(--color-gray-100) 8%, transparent), color-mix(in srgb, var(--color-gray-0) 8%, transparent)) !important;
+      --zen-settings-sidebar-border-color: light-dark(color-mix(in srgb, var(--color-gray-100) 10%, transparent), color-mix(in srgb, var(--color-gray-0) 12%, transparent)) !important;
+      --zen-settings-text-color: light-dark(var(--color-gray-90), var(--color-gray-05)) !important;
+      --zen-settings-muted-color: light-dark(color-mix(in srgb, var(--color-gray-90) 60%, transparent), color-mix(in srgb, var(--color-gray-05) 55%, transparent)) !important;
+      --zen-settings-subtitle-color: light-dark(color-mix(in srgb, var(--color-gray-90) 80%, transparent), color-mix(in srgb, var(--color-gray-05) 78%, transparent)) !important;
+      --zen-settings-win-card-background: light-dark(color-mix(in srgb, var(--color-gray-0) 70%, transparent), color-mix(in srgb, var(--color-gray-0) 5%, transparent)) !important;
+      --zen-settings-win-card-border: light-dark(color-mix(in srgb, var(--color-gray-100) 6%, transparent), color-mix(in srgb, var(--color-gray-100) 10%, transparent)) !important;
+      --zen-settings-win-tile-background: light-dark(color-mix(in srgb, var(--color-gray-0) 50%, transparent), color-mix(in srgb, var(--color-gray-0) 3%, transparent)) !important;
+      --zen-settings-win-tile-selected-background: color-mix( in srgb, {{ accent }} 10%, transparent ) !important;
+    }
+    .zen-settings-category {
+      &[aria-selected="true"] {
+        background: {{ accent }} !important;
+        color: {{ background }} !important;
+      }
+    }
+    .zen-settings-button-primary {
+      background: {{ accent }} !important;
+      color: {{ background }} !important;
+    }
+    .zen-settings-layout-option {
+      &[aria-checked="true"] {
+        & {
+          img {
+            outline-color: {{ accent }} !important;
+          }
+        }
+      }
+    }
+    .zen-sidebar-notification-progress {
+      & .zen-sidebar-notification-progress-bar {
+        --zen-sidebar-notification-progress-bar-background: light-dark(color-mix(in srgb, var(--zen-primary-color) 50%, var(--color-gray-100)), color-mix(in srgb, var(--zen-colors-primary) 15%, transparent 10%, var(--color-gray-55))) !important;
+      }
+    }
+    #feature-callout {
+      #mainContentHeader {
+        --special-color: color-mix(in srgb, light-dark(var(--color-gray-0), var(--color-gray-100)), currentColor 50%) !important;
+        --specia-color-2: color-mix(in srgb, light-dark(var(--color-gray-0), var(--color-gray-100)), currentColor 90%) !important;
+      }
+    }
+    #zen-loading-progress-bar {
+      --zen-loading-progress-bar-color: color-mix(in srgb, var(--zen-primary-color), light-dark(color-mix(in srgb, var(--color-gray-100) 50%, transparent), color-mix(in srgb, var(--color-gray-0) 50%, transparent)) 70%) !important;
+    }
+    .zen-swipe-add-space-progress-badge {
+      --background: color-mix(in srgb, var(--zen-primary-color), var(--color-gray-0) 15%) !important;
+    }
+    .pinned-tabs-container-separator {
+      --zen-pinned-separator-color: light-dark(color-mix(in srgb, var(--color-gray-100) 10%, transparent), color-mix(in srgb, var(--color-gray-0) 10%, transparent)) !important;
+    }
+    .tabbrowser-tab[zen-essential="true"] {
+      --tab-background-color-selected: light-dark(color-mix(in srgb, var(--color-gray-0) 85%, transparent), color-mix(in srgb, var(--color-gray-0) 20%, transparent)) !important;
+    }
+    .tabbrowser-tab[zen-essential="true"] {
+      &:hover .tab-background {
+        --zen-essential-tab-hover-bg: light-dark(color-mix(in srgb, var(--color-gray-100) 10%, transparent), var(--tab-background-color-selected)) !important;
+      }
+    }
+    .tabbrowser-tab[zen-essential="true"] {
+      &[visuallyselected] {
+        .tab-stack {
+          .tab-background {
+            --zen-essential-tab-selected-bg: light-dark(color-mix(in srgb, var(--color-gray-0) 85%, transparent), color-mix(in srgb, var(--zen-primary-color), color-mix(in srgb, var(--color-gray-45) 85%, transparent) 40%)) !important;
+            --zen-essential-tab-selected-bg-hover: light-dark(color-mix(in srgb, var(--color-gray-0) 80%, transparent), color-mix(in srgb, var(--zen-primary-color), color-mix(in srgb, var(--color-gray-45) 85%, transparent) 30%)) !important;
+          }
+        }
+      }
+    }
+    .tabbrowser-tab[zen-essential="true"] {
+      &[visuallyselected] {
+        .tab-stack {
+          .tab-background {
+            :root[zen-default-theme="true"] & {
+              --zen-essential-tab-selected-bg: light-dark(color-mix(in srgb, var(--color-gray-0) 85%, transparent), color-mix(in srgb, var(--color-gray-70) 85%, transparent)) !important;
+              --zen-essential-tab-selected-bg-hover: light-dark(color-mix(in srgb, var(--color-gray-0) 80%, transparent), color-mix(in srgb, var(--color-gray-70) 75%, transparent)) !important;
+            }
+          }
+        }
+      }
+    }
+    #zen-drag-indicator {
+      --zen-drag-indicator-bg: color-mix(in srgb, var(--zen-primary-color) 50%, light-dark(color-mix(in srgb, var(--color-gray-100) 85%, transparent), color-mix(in srgb, var(--color-gray-0) 95%, transparent)) 50%) !important;
+    }
+    :is(.anonymous-content-host, notification-message), :root {
+      --zen-boosts-name-hover-background: color-mix(in srgb, var(--color-gray-40) 13%, transparent) !important;
+      --zen-boosts-font-button-hover-background: color-mix(in srgb, var(--color-gray-40) 19%, transparent) !important;
+      --zen-boosts-font-button-active-background: color-mix(in srgb, var(--color-gray-60) 18%, transparent) !important;
+      --zen-boosts-font-button-active-hover-background: color-mix(in srgb, var(--color-gray-60) 16%, transparent) !important;
+      --zen-boosts-color-slider-track-background: var(--color-gray-35) !important;
+      --zen-boosts-color-slider-thumb-background: var(--color-gray-20) !important;
+      --zen-boosts-color-slider-thumb-active-background: var(--color-gray-30) !important;
+      --zen-boosts-zap-bar-background: var(--color-gray-90) !important;
+      --zen-boosts-share-card-background: light-dark(color-mix(in srgb, var(--color-gray-100) 3%, transparent), color-mix(in srgb, var(--color-gray-0) 3%, transparent)) !important;
+      --zen-boosts-share-success-background: light-dark(var(--color-white-alpha-80), color-mix(in srgb, var(--color-gray-90) 90%, transparent)) !important;
+      --zen-boosts-mode-button-color: var(--color-gray-20) !important;
+      --zen-boosts-zap-bar-color: var(--color-gray-30) !important;
+      --zen-boosts-zap-bar-button-color: var(--color-gray-90) !important;
+      --zen-boosts-share-info-button-color: light-dark(var(--color-gray-55), var(--color-gray-35)) !important;
+      --zen-boosts-share-success-color: light-dark(var(--color-gray-60), #b9c9a0) !important;
+      --zen-boosts-font-separator-color: var(--color-gray-40) !important;
+      --zen-boosts-color-picker-circle-outline-color: color-mix(in srgb, var(--color-gray-40) 53%, transparent) !important;
+      --zen-boosts-color-slider-thumb-border-color: var(--color-gray-30) !important;
+      --zen-boosts-zap-bar-border-color: var(--color-gray-85) !important;
+      --zen-boosts-zap-bar-focus-outline-color: var(--color-gray-20) !important;
+      --zen-boosts-share-success-heart-stroke: color-mix(in srgb, var(--color-gray-45) 67%, transparent) !important;
+      --zen-browser-toolbar-developer-text-color: var(--color-gray-05) !important;
+      --zen-browser-toolbar-text-color: light-dark(var(--color-gray-95), var(--color-gray-05)) !important;
+      --zen-browser-toolbar-developer-background: var(--color-gray-90) !important;
+      --zen-browser-toolbar-capture-plain-background: var(--color-gray-90) !important;
+      --zen-browser-toolbar-capture-thumb-background: var(--color-gray-0) !important;
+      --zen-browser-content-background: light-dark(var(--color-gray-0), var(--color-gray-90)) !important;
+      --zen-compact-mode-toolbar-background: light-dark(var(--color-gray-15), var(--color-gray-100)) !important;
+      --zen-compact-mode-toolbar-acrylic-background: light-dark(color-mix(in srgb, var(--color-gray-15) 80%, transparent), color-mix(in srgb, var(--color-gray-100) 80%, transparent)) !important;
+      --zen-compact-mode-toolbar-outline-color: color-mix(in srgb, var(--color-gray-0) 15%, transparent) !important;
+      --zen-glance-button-background-base: light-dark(var(--color-gray-90), var(--color-gray-20)) !important;
+      --zen-glance-button-hover-background: light-dark(var(--color-gray-80), var(--color-gray-30)) !important;
+      --zen-glance-browser-background: light-dark(var(--color-gray-0), var(--color-gray-100)) !important;
+      --zen-library-media-preview-stage-border-color: light-dark(color-mix(in srgb, var(--color-gray-100) 8%, transparent), color-mix(in srgb, var(--color-gray-0) 8%, transparent)) !important;
+      --zen-library-tab-toggle-background: light-dark(var(--color-gray-0), var(--color-gray-75)) !important;
+      --zen-library-tab-toggle-background-hover: light-dark(var(--color-gray-10), var(--color-gray-65)) !important;
+      --zen-library-download-badge-mix-color: light-dark(var(--color-gray-0), var(--color-black-alpha-50)) !important;
+      --zen-library-media-opt-in-background: light-dark(var(--color-gray-05), var(--color-gray-90)) !important;
+      --zen-library-media-preview-panel-background: light-dark(var(--color-gray-05), var(--color-gray-90)) !important;
+      --zen-library-media-preview-stage-background: light-dark(color-mix(in srgb, var(--color-gray-100) 5%, transparent), var(--color-black-alpha-30)) !important;
+      --zen-library-media-preview-header-color: light-dark(var(--color-gray-90), var(--color-gray-15)) !important;
+      --zen-little-window-container-background: light-dark(var(--color-gray-0), color-mix(in srgb, var(--color-gray-0) 12%, transparent)) !important;
+      --zen-little-window-open-background: light-dark(var(--color-gray-0), {{ accent }}) !important;
+      --zen-little-window-open-shortcut-background: light-dark(var(--color-gray-15), {{ accent }}) !important;
+      --zen-little-window-open-color: light-dark(var(--color-gray-100), var(--color-gray-0)) !important;
+      --zen-little-window-open-muted-color: light-dark(var(--color-gray-45), var(--color-gray-45)) !important;
+      --zen-little-window-open-shortcut-color: light-dark(var(--color-gray-50), var(--color-gray-45)) !important;
+      --zen-bookmark-panel-favicon-container-background: light-dark(var(--color-gray-0), var(--color-white-alpha-10)) !important;
+      --zen-panel-translucent-background: light-dark(color-mix(in srgb, var(--color-gray-0) 65%, transparent), color-mix(in srgb, var(--color-gray-100) 65%, transparent)) !important;
+      --zen-dialog-border-color: light-dark(color-mix(in srgb, var(--color-gray-100) 8%, transparent), color-mix(in srgb, var(--color-gray-0) 8%, transparent)) !important;
+      --zen-preferences-button-background: light-dark(var(--color-gray-10), var(--color-gray-75)) !important;
+      --zen-settings-background: light-dark(var(--color-gray-05), var(--color-gray-90)) !important;
+      --zen-share-badge-background: light-dark(var(--color-gray-0), var(--color-gray-90)) !important;
+      --zen-statuspanel-border-color: light-dark(color-mix(in srgb, var(--color-gray-100) 15%, transparent), color-mix(in srgb, var(--color-gray-0) 15%, transparent)) !important;
+      --zen-site-data-header-button-border-color: light-dark(var(--color-black-alpha-40), var(--color-gray-100)) !important;
+      --zen-spaces-theme-picker-background: light-dark(color-mix(in srgb, var(--color-gray-100) 5%, transparent), color-mix(in srgb, var(--color-gray-0) 3%, transparent)) !important;
+      --zen-workspace-scroll-to-tab-color: light-dark(var(--color-black-alpha-80), var(--color-gray-0)) !important;
+      --zen-spaces-slider-wave-disabled-stroke: light-dark(color-mix(in srgb, var(--color-gray-65) 50%, transparent), color-mix(in srgb, var(--color-gray-40) 50%, transparent)) !important;
+      --zen-tabs-essential-glance-tab-background: light-dark(var(--color-gray-05), var(--color-gray-70)) !important;
+      --zen-tabs-reset-pin-separator-background: light-dark(color-mix(in srgb, var(--color-gray-70) 30%, transparent), var(--color-white-alpha-30)) !important;
+      --zen-urlbar-floating-outline-color: light-dark(var(--color-black-alpha-20), var(--color-gray-65)) !important;
+      --zen-urlbar-view-url-color: light-dark(var(--color-gray-65), var(--color-gray-40)) !important;
+      --zen-welcome-mock-browser-background: light-dark(var(--color-gray-20), var(--color-gray-90)) !important;
+      --zen-welcome-pages-text-color: light-dark(var(--color-gray-95), var(--color-gray-0)) !important;
+      --zen-dialog-background: light-dark(var(--color-gray-05), var(--color-gray-90)) !important;
+      --zen-branding-dark: var(--color-gray-100) !important;
+      --zen-branding-paper: var(--color-gray-20) !important;
+      --zen-toolbar-element-bg-hover: light-dark(color-mix(in srgb, var(--color-gray-100) 8%, transparent), var(--color-white-alpha-10)) !important;
+      --zen-input-border-color: light-dark(var(--color-gray-30), var(--color-gray-70)) !important;
+      --zen-sidebar-notification-outline: 1px solid light-dark(transparent, color-mix(in srgb, var(--color-gray-0) 10%, transparent)) !important;
+      --zen-primary-color: {{ accent }} !important;
+      --zen-colors-primary: light-dark(color-mix(in srgb, var(--zen-primary-color) 50%, var(--color-gray-100) 50%), color-mix(in srgb, var(--zen-primary-color) 20%, var(--zen-branding-bg) 80%)) !important;
+      --zen-colors-secondary: light-dark(color-mix(in srgb, var(--zen-colors-primary) 20%, var(--color-gray-0) 80%), color-mix(in srgb, var(--zen-primary-color) 30%, var(--zen-branding-bg) 70%)) !important;
+      --zen-colors-tertiary: light-dark(color-mix(in srgb, var(--zen-primary-color) 2%, var(--color-gray-0) 98%), color-mix(in srgb, var(--zen-primary-color) 1%, var(--zen-branding-bg) 99%)) !important;
+      --zen-colors-hover-bg: light-dark(color-mix(in srgb, var(--zen-primary-color) 90%, var(--color-gray-0) 10%), color-mix(in srgb, var(--zen-primary-color) 90%, var(--zen-branding-bg) 10%)) !important;
+      --zen-colors-primary-foreground: light-dark(var(--zen-branding-bg-reverse), color-mix(in srgb, var(--zen-primary-color) 80%, var(--color-gray-0) 20%)) !important;
+      --zen-colors-border: light-dark(color-mix(in srgb, var(--zen-colors-secondary) 50%, transparent), color-mix(in srgb, var(--zen-colors-secondary) 20%, var(--color-gray-65))) !important;
+      --zen-colors-border-contrast: light-dark(color-mix(in srgb, var(--zen-colors-secondary) 10%, color-mix(in srgb, var(--color-gray-35) 11%, transparent) 90%), color-mix(in srgb, var(--zen-colors-secondary) 10%, color-mix(in srgb, var(--color-gray-0) 11%, transparent) 90%)) !important;
+      --zen-urlbar-background: light-dark(color-mix(in srgb, var(--zen-primary-color) 3%, var(--color-gray-05) 97%), color-mix(in srgb, var(--zen-primary-color) 4%, var(--color-gray-95) 96%)) !important;
+      --toolbar-background-color: light-dark(color-mix(in srgb, var(--color-gray-0) 60%, transparent), color-mix(in srgb, var(--color-gray-0) 15%, transparent)) !important;
+      --input-background-color: light-dark(color-mix(in srgb, var(--color-gray-0) 20%, transparent), color-mix(in srgb, var(--color-gray-100) 20%, transparent)) !important;
+      --toolbar-field-focus-background-color: light-dark(color-mix(in srgb, var(--color-gray-0) 25%, transparent), color-mix(in srgb, var(--color-gray-100) 30%, transparent)) !important;
+      --zen-main-browser-background: light-dark(var(--color-gray-15), var(--color-gray-90)) !important;
+      --toolbar-text-color: light-dark(color-mix(in srgb, var(--color-gray-100) 80%, transparent), color-mix(in srgb, var(--color-gray-0) 80%, transparent)) !important;
+      --tab-icon-overlay-stroke: light-dark(var(--color-gray-0), var(--color-gray-100)) !important;
+      --zen-themed-toolbar-bg-transparent: light-dark(var(--zen-branding-bg), var(--color-gray-95)) !important;
+      --arrowpanel-background: light-dark(var(--color-gray-05), var(--color-gray-90)) !important;
+      --zen-sidebar-notification-bg: color-mix( in srgb, var(--zen-primary-color) 5%, light-dark(var(--color-gray-0), var(--color-gray-100)) ) !important;
+      --zen-sidebar-themed-icon-fill: light-dark(color-mix(in srgb, var(--zen-primary-color) 50%, var(--color-gray-100)), color-mix(in srgb, var(--zen-colors-primary) 15%, var(--color-gray-10))) !important;
+    }
+    :is(.anonymous-content-host, notification-message), :root {
+      &[zen-private-window='true'] {
+        --zen-main-browser-background: color-mix(in srgb, var(--color-gray-100) 90%, var(--zen-themed-toolbar-bg-transparent)) !important;
+        --zen-primary-color: var(--color-gray-100) !important;
+        --toolbox-textcolor: color-mix(in srgb, var(--color-gray-0) 80%, transparent) !important;
+      }
+    }
+    #main-window[windowtype="navigator:browser"]:not([popup-window]) {
+      @media (-moz-windows-mica) or (-moz-platform: macos) or ((-moz-platform: linux) and -moz-pref('zen.widget.linux.transparency')) {
+        @media (-moz-windows-mica) and (not (-moz-pref('widget.windows.mica.toplevel-backdrop', 1))) and (not (-moz-pref('widget.windows.mica.toplevel-backdrop', 2))) {
+          --zen-themed-toolbar-bg-transparent: color-mix(in srgb, var(--color-gray-0) 20%, transparent) !important;
+        }
+      }
+    }
+    zen-workspace {
+      --tab-background-color-selected: light-dark(color-mix(in srgb, color-mix(in srgb, var(--color-gray-0) 80%, transparent) 98%, var(--zen-primary-color)), color-mix(in srgb, color-mix(in srgb, var(--color-gray-0) 15%, transparent) 95%, var(--zen-primary-color))) !important;
+    }
+    zen-workspace {
+      & {
+        arrowscrollbox {
+          &[overflowing] {
+            --zen-scrollbar-overflow-background: light-dark(color-mix(in srgb, var(--color-gray-100) 8%, transparent), color-mix(in srgb, var(--color-gray-0) 8%, transparent)) !important;
+          }
+        }
+      }
+    }
+    zen-workspace-creation {
+      & .zen-workspace-creation {
+        & form {
+          --input-background-color: light-dark(color-mix(in srgb, var(--color-gray-100) 5%, transparent), color-mix(in srgb, var(--color-gray-0) 5%, transparent)) !important;
+        }
+      }
+    }
+    :root {
+      --zen-primary-color: {{ accent }} !important;
+      --zen-themed-toolbar-bg-transparent: {{ dark_background }} !important;
+      --toolbox-textcolor: {{ foreground }} !important;
+    }
+    #zen-browser-background {
+      --zen-main-browser-background: {{ dark_background }} !important;
+    }
+    #zen-toolbar-background {
+      --zen-main-browser-background-toolbar: {{ dark_background }} !important;
+    }
+    /* Zen picks its light or dark look from the workspace's colors: the theme's mode instead. The
+       two shades it works its other colors out from: the surface first in the mode, the text
+       second */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --toolbar-color-scheme: dark !important;
+        --zen-branding-dark: {{ dark_background }} !important;
+        --zen-branding-paper: {{ foreground }} !important;
+      }
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --toolbar-color-scheme: light !important;
+        --zen-branding-paper: {{ dark_background }} !important;
+        --zen-branding-dark: {{ foreground }} !important;
+      }
+    }
+  }
+}

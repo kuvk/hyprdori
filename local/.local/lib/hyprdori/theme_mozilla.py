@@ -1,4 +1,4 @@
-"""Firefox's and Thunderbird's colors: each profile in use gets current/mozilla.css as its
+"""Firefox's, Zen's and Thunderbird's colors: each profile in use gets current/mozilla.css as its
 userChrome.css and userContent.css, and a block in its user.js with the two prefs they need.
 hyprdori-theme-set runs it every time (also at login), so a profile made later is set up at
 the next run; hyprdori-mozilla-theme runs it by hand or takes it out again."""
@@ -12,8 +12,15 @@ from theme_colors import CURRENT_DIR, HOME
 STYLESHEET = CURRENT_DIR / "mozilla.css"
 SHEETS = ("userChrome.css", "userContent.css")
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
-# Where each app keeps profiles.ini: Firefox's newer place and its older one, Thunderbird's
-ROOTS = (CONFIG / "mozilla/firefox", HOME / ".mozilla/firefox", HOME / ".thunderbird")
+# Where each app keeps profiles.ini: Firefox's newer place and its older one, Zen's newer and
+# older ones, Thunderbird's
+ROOTS = (
+    CONFIG / "mozilla/firefox",
+    HOME / ".mozilla/firefox",
+    CONFIG / "zen",
+    HOME / ".zen",
+    HOME / ".thunderbird",
+)
 
 BEGIN = "// Hyprdori: begin (hyprdori-theme-set writes this; hyprdori-mozilla-theme --remove takes it out)"
 END = "// Hyprdori: end"

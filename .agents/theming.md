@@ -34,7 +34,7 @@ worked out), the accent chosen in Settings and the shell's settings, into
 `hyprdori-check` renders every theme with every template in memory and fails a placeholder left
 unfilled.
 
-## Firefox and Thunderbird
+## Firefox, Zen and Thunderbird
 
 `templates/mozilla.css.tpl` swaps Mozilla's palette (the grey scale, white, black and their
 see-through steps, the hues) for the theme's colors; `theme_mozilla.py` links it into the profiles
@@ -70,6 +70,26 @@ see-through steps, the hues) for the theme's colors; `theme_mozilla.py` links it
   changed writes into the real Firefox profile.
 - Not testable here: how the apps look. They read the files when they start, and are the user's open
   windows; ask for a restart and a screenshot of each.
+- Zen draws its window from `--zen-*` variables on top of Mozilla's palette. Its CSS is in
+  `/opt/zen-browser-bin/browser/omni.ja` (`chrome/browser/content/browser/zen-styles/`), and its
+  code writes some of them onto the window (`modules/zen/ZenGradientGenerator.mjs`: the workspace
+  gradient on `#zen-browser-background` and `#zen-toolbar-background`, the accent on the root,
+  marked important). A user sheet's `!important` wins over those. After a Zen update, grep its CSS
+  and that module for the variables the template sets: a renamed one shows Zen's own colors again.
+- Zen's fixed greys each point at the step of Mozilla's grey scale that the template puts at the
+  same place between the theme's shades (Zen's dark page grey `#1e1e1e` at the background, its text
+  `#f2f2f4` at the foreground), dark values by the dark scale and light ones by the light scale; its
+  status colors stay. Steps picked by the nearest of Mozilla's own greys put Zen's surfaces two or
+  three steps too light. Zen loads its theme into all its chrome and `about:` documents (through
+  `tokens-shared.css`), dialogs such as the default-browser prompt (`chrome://global/`) and its
+  Settings window among them, so the section covers `chrome:` and `about:`. It applies only with
+  `zen.theme.disable-lightweight` on (Zen's default, a pref Firefox doesn't have): some of the
+  variables are Firefox's too. The Settings window names `AccentColor` (GTK's blue) outright in a
+  few rules: those rules are repeated with the theme's accent.
+- A user sheet can't reach a `::part()`: Firefox applies part rules from author sheets only. So
+  Zen's dialog buttons (`dialog::part(dialog-button)` in `zen-buttons.css`: the default-browser
+  prompt's "Set as default browser", light grey in the dark) keep Zen's fixed colors; a rule for
+  them in the template has no effect.
 
 ## Obsidian
 

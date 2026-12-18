@@ -208,7 +208,7 @@ def reload_apps(theme: dict) -> None:
         )
 
     browsers(colors["background"])
-    # Firefox and Thunderbird read current/mozilla.css when they start; a profile made since
+    # Firefox, Zen and Thunderbird read current/mozilla.css when they start; a profile made since
     # the last run is set up now
     link_profiles()
     # Obsidian's vaults: a copy of current/obsidian.css as their Hyprdori theme

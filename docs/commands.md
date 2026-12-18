@@ -84,8 +84,8 @@ commands that draw them, so a changed logo or color is drawn again),
 `~/.config/hypr/configs/generated/theme.lua`, tmux's theme in `~/.tmux/plugins/catppuccin/`;
 `/var/lib/hyprdori/theme.conf` and `cursor.conf` for the login screen (once `sddm/install.sh` has
 made that folder); the browsers' color through `/usr/local/bin/browser-theme-policy` (once
-`hyprdori-browser-theme-setup` has run); Firefox's and Thunderbird's profiles in use (links to
-`current/mozilla.css` and a block in `user.js`, as `hyprdori-mozilla-theme` makes them, on every
+`hyprdori-browser-theme-setup` has run); Firefox's, Zen's and Thunderbird's profiles in use (links
+to `current/mozilla.css` and a block in `user.js`, as `hyprdori-mozilla-theme` makes them, on every
 run); Obsidian's vaults (a copy of `current/obsidian.css`, as `hyprdori-obsidian-theme` makes it, on
 every run); `gsettings`. Signals: kitty (USR1), btop and cava (USR2), swayimg (USR1), zsh shells
 registered in `$XDG_RUNTIME_DIR/zsh-prompt/` (USR1), yazi windows registered in
@@ -174,16 +174,17 @@ for your password and runs itself through sudo by its full path (sudo's own PATH
 
 ### `hyprdori-mozilla-theme`
 
-Sets up Firefox's and Thunderbird's profiles for the theme's colors
+Sets up Firefox's, Zen's and Thunderbird's profiles for the theme's colors
 (`local/.local/lib/hyprdori/theme_mozilla.py`). The profile each install uses, from `profiles.ini`
-in `~/.config/mozilla/firefox`, `~/.mozilla/firefox` and `~/.thunderbird` (the one marked default
-when no install names one), gets `chrome/userChrome.css` and `chrome/userContent.css` as links to
-`~/.config/theme/current/mozilla.css`, and a block in `user.js` between `// Hyprdori: begin` and
-`// Hyprdori: end` with two prefs: `toolkit.legacyUserProfileCustomizations.stylesheets` (so the app
-reads those files) and `widget.gtk.libadwaita-colors.enabled` off (with adw-gtk3 the apps otherwise
-use a built-in copy of Adwaita's colors, not `gtk.css`). A `userChrome.css` or `userContent.css` of
-the profile's own is left alone, and wins. The rest of `user.js` is kept. Shown after the app's next
-start; both apps' theme must be "System theme — auto".
+in `~/.config/mozilla/firefox`, `~/.mozilla/firefox`, `~/.config/zen`, `~/.zen` and `~/.thunderbird`
+(the one marked default when no install names one), gets `chrome/userChrome.css` and
+`chrome/userContent.css` as links to `~/.config/theme/current/mozilla.css`, and a block in `user.js`
+between `// Hyprdori: begin` and `// Hyprdori: end` with two prefs:
+`toolkit.legacyUserProfileCustomizations.stylesheets` (so the app reads those files) and
+`widget.gtk.libadwaita-colors.enabled` off (with adw-gtk3 the apps otherwise use a built-in copy of
+Adwaita's colors, not `gtk.css`). A `userChrome.css` or `userContent.css` of the profile's own is
+left alone, and wins. The rest of `user.js` is kept. Shown after the app's next start; Firefox's and
+Thunderbird's theme must be "System theme — auto".
 
 `hyprdori-theme-set` does the same on every run (also at login), so a profile made after the install
 is set up at the next login or theme switch. `hyprdori-mozilla-theme` does it now and says what
@@ -971,7 +972,7 @@ rebuilt as needed.
 | `/etc/hyprdori/` | `boot-theme` (what the boot splash and menu were built from), `install.log` (what `install.sh` changed and added, for `uninstall.sh`), `limine-entries.conf` (other systems' boot menu entries) | `hyprdori-theme-boot`, `install.sh`, by hand |
 | `/etc/systemd/resolved.conf.d/hyprdori-dns.conf`, `/etc/resolv.conf` (a link; `/etc/resolv.conf.hyprdori-dns-bak`) | DNS through systemd-resolved, over TLS where the server has it | `hyprdori-resolved` |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
-| `<profile>/chrome/userChrome.css`, `userContent.css`, the Hyprdori block in `<profile>/user.js`, in Firefox's and Thunderbird's profiles in use | Firefox's and Thunderbird's colors (links to `current/mozilla.css`) | `hyprdori-theme-set`, `hyprdori-mozilla-theme` |
+| `<profile>/chrome/userChrome.css`, `userContent.css`, the Hyprdori block in `<profile>/user.js`, in Firefox's, Zen's and Thunderbird's profiles in use | Firefox's, Zen's and Thunderbird's colors (links to `current/mozilla.css`) | `hyprdori-theme-set`, `hyprdori-mozilla-theme` |
 | `<vault>/.obsidian/themes/Hyprdori/` (`theme.css`, `manifest.json`), in each vault Obsidian has opened | Obsidian's colors and fonts (a copy of `current/obsidian.css`) | `hyprdori-theme-set`, `hyprdori-obsidian-theme` |
 
 The installers' own system files (login screen, splash, boot menu, initramfs, logind, pacman) are in
