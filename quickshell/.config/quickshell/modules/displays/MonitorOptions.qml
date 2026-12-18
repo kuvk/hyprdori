@@ -6,8 +6,8 @@ import qs.components
 import qs.services
 
 // The selected monitor's options, as Settings' options: on or off, primary and its workspaces;
-// resolution, refresh rate, scale, brightness and the text size; variable refresh, colors and
-// depth (Displays)
+// resolution, refresh rate, scale, rotation, brightness and the text size; variable refresh,
+// colors and depth (Displays)
 ColumnLayout {
     id: options
 
@@ -134,13 +134,24 @@ ColumnLayout {
         }
     }
 
+    SettingRow {
+        label: "Rotate"
+        hint: "Which way the picture turns"
+
+        Stepper {
+            enabled: panel.current?.enabled ?? false
+            text: panel.rotationName(panel.current?.transform ?? 0)
+            onStep: delta => panel.turn(panel.selected, delta)
+        }
+    }
+
     // Reading the brightness takes a moment after opening: the slider keeps its place meanwhile
     // (invisible), so Displays opens at its final size. Hidden for a monitor without a
-    // brightness control (null).
+    // brightness control (null), and for one that's off (the lid closed), which gets no reading
     SettingSlider {
         readonly property var level: panel.current ? Displays.brightness[panel.current.name] : undefined
 
-        visible: !!panel.current?.enabled && level !== null
+        visible: !!panel.current?.enabled && !panel.current?.lid_closed && level !== null && !(Displays.brightnessRead && level === undefined)
         opacity: level === undefined ? 0 : 1
         enabled: level !== undefined
         label: "Brightness"

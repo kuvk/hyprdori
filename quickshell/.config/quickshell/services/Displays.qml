@@ -13,6 +13,8 @@ Singleton {
 
     property var info: ({ monitors: [], workspaces: {}, text_scale: 1 })
     property var brightness: ({}) // monitor name -> percent, or null if not controllable
+    // read once at least: a monitor still missing from brightness is off and has no reading
+    property bool brightnessRead: false
     property bool busy: false
     // connector name (e.g. DP-1) of the profile's primary monitor, "" if unknown
     readonly property string primaryName: info.monitors.find(m => m.id === info.primary)?.name ?? ""
@@ -102,6 +104,7 @@ Singleton {
             onStreamFinished: {
                 try {
                     root.brightness = JSON.parse(text);
+                    root.brightnessRead = true;
                 } catch (e) {}
             }
         }

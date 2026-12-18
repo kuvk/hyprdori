@@ -50,7 +50,7 @@ install starts with; **Reset to defaults** goes back to it.
 | Fonts | the monospace font (the terminals', Mono variants included); the display font; hinting; antialiasing | `hyprdori-theme-set --fonts` |
 | Bar > General | floating or full width, margin, transparent, clock, weather location and unit, tray icon style and apps in their own colors, the player's visualizer and its bars | the shell |
 | Bar > Per monitor | the modules on each connected monitor's bar, by connector name (`barHidden`); a new monitor shows all | the shell |
-| Displays | the display settings, the same editor as the bar's Displays dropdown (`DisplaysEditor`): every option a `SettingRow`/`SettingSlider`, the selected monitor's name beside the monitor buttons; enabled, primary, workspaces (centered, Defaults on the right) | resolution, refresh rate, scale, brightness, text size | variable refresh, colors, color depth; Reset, Revert, Apply | `hyprdori-monitors` on Apply, `reset` on Reset |
+| Displays | the display settings, the same editor as the bar's Displays dropdown (`DisplaysEditor`): every option a `SettingRow`/`SettingSlider`, the selected monitor's name beside the monitor buttons; enabled, primary, workspaces (centered, Defaults on the right) | resolution, refresh rate, scale, rotation, brightness, text size | variable refresh, colors, color depth; Reset, Revert, Apply | `hyprdori-monitors` on Apply, `reset` on Reset |
 | Screen & Sleep > Idle, Night light | lock and sleep times (a battery pair on laptops); night light temperature and schedule | the shell, `hyprdori-nightlight` |
 
 **Shell windows and opacity:** Settings, Displays and Keybindings draw their own background at Shell

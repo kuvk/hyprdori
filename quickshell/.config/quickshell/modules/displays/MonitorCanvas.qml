@@ -60,6 +60,25 @@ Rectangle {
                 border.color: tile.index === panel.selected ? Theme.accent : Theme.muted
                 border.width: 2
 
+                // The bar, along the picture's top: at the bottom when the picture is upside down
+                // (Down); turned to a side (Right, Left), the monitor is assumed turned to match, so
+                // the bar stays on top
+                readonly property int turn: (tile.modelData.transform ?? 0) % 4
+                readonly property color markColor: border.color
+
+                Rectangle {
+                    readonly property int inset: 6
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: inset
+                    anchors.rightMargin: inset
+                    height: Math.max(3, Math.round(Theme.barHeight * area.factor))
+                    y: parent.turn === 2 ? parent.height - height - inset : inset
+                    radius: Math.min(Theme.smallRadius, height / 2)
+                    color: parent.markColor
+                }
+
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: 0

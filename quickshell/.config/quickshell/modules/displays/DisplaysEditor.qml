@@ -5,8 +5,8 @@ import qs.components
 import qs.services
 
 // Display settings, in the Displays dropdown and on Settings' Displays page: drag monitors to
-// arrange them (they snap edge to edge), pick resolution and scale, turn monitors on and off,
-// assign workspaces, set brightness and text size. Each shown editor works on its own copy of
+// arrange them (they snap edge to edge), pick resolution, scale and rotation, turn monitors on
+// and off, assign workspaces, set brightness and text size. Each shown editor works on its own copy of
 // Displays.info, loaded when it shows; Apply saves it for this combination of monitors
 // (hyprdori-monitors).
 ColumnLayout {
@@ -20,6 +20,8 @@ ColumnLayout {
             edid: "Built-in"
         })
     readonly property var colorModes: ["srgb", "edid"]
+    // Hyprland's transform: 0-3 turn the picture 90° clockwise at a time, 4-7 the same mirrored
+    readonly property var rotationNames: ["Up", "Right", "Down", "Left"]
 
     // Editable copy of Displays.info
     property var mons: []
@@ -169,6 +171,20 @@ ColumnLayout {
                 out.push(c);
         }
         return out;
+    }
+
+    // Turned: its tile takes the new shape and goes back against its neighbors, as if dragged
+    // there; a mirrored picture stays mirrored
+    function turn(index: int, step: int): void {
+        const t = mons[index].transform ?? 0;
+        const turned = sized(Object.assign({}, mons[index], { transform: (t % 4 + step + 4) % 4 + (t >= 4 ? 4 : 0) }));
+        const others = mons.filter((o, i) => i !== index && o.enabled);
+        const p = turned.enabled ? snap(turned, turned.x, turned.y, others) : turned;
+        update(index, { transform: turned.transform, x: p.x, y: p.y });
+    }
+
+    function rotationName(transform: int): string {
+        return rotationNames[transform % 4] + (transform >= 4 ? ", mirrored" : "");
     }
 
     function setMode(index: int, mode: string): void {
