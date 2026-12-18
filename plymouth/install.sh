@@ -164,7 +164,32 @@ magick -background none -fill "$subtext" -font "$font" -pointsize 32 label:"Spea
 magick -background none -fill "$yellow" -font "$font" -pointsize 32 label:"Tell me, friend, when did you abandon reason for madness?" "$build/wrong1.png"
 magick -background none -fill "$red" -font "$font" -pointsize 32 label:"You shall not pass!" "$build/wrong2.png"
 magick -background none -fill "$magenta" -font "$font" -pointsize 120 label:"Go back to the Shadow!" "$build/farewell.png"
-magick -size 36x36 xc:none -fill "$foreground" -draw "circle 18,18 18,2" "$build/bullet.png"
+# The dots: the font's ● (the lines' font, or JetBrains Mono where it has none), drawn large and
+# made ready at every size from 4 to 24 px (bullet-N.png), as Plymouth shrinks an image by
+# sampling it, which leaves a small dot square; the script picks the one for the screen
+# (bullets.script, its @BULLETS@). bullet.png, larger, is shrunk or grown for any other size. With
+# no font that has one, a drawn circle
+has_char() {
+    local range c=$((16#$2))
+    for range in $(fc-query -f '%{charset}\n' "$1" 2>/dev/null); do
+        ((c >= 16#${range%-*} && c <= 16#${range#*-})) && return 0
+    done
+    return 1
+}
+dot_font=$font
+has_char "$dot_font" 25cf || dot_font=$(fc-match -f '%{file}' "JetBrainsMono Nerd Font")
+if has_char "$dot_font" 25cf; then
+    magick -background none -fill "$foreground" -font "$dot_font" -pointsize 400 label:"●" -trim +repage "$build/dot.png"
+else
+    magick -size 400x400 xc:none -fill "$foreground" -draw "circle 200,200 200,8" -trim +repage "$build/dot.png"
+fi
+magick "$build/dot.png" -resize 48x48 -background none -gravity center -extent 48x48 "$build/bullet.png"
+: >"$build/bullets.script"
+for px in {4..24}; do
+    magick "$build/dot.png" -resize "${px}x$px" -background none -gravity center -extent "${px}x$px" "$build/bullet-$px.png"
+    echo "bullet.sized[$px] = Image(\"bullet-$px.png\");" >>"$build/bullets.script"
+done
+rm "$build/dot.png"
 # The progress bar 14 px high, rounded (fully) or square as the field: its track, and the bar in
 # three parts, its ends and a middle the script stretches, so the ends keep their shape
 ph=$((2 * 14)) pr=14
@@ -199,7 +224,10 @@ if [[ $mode == install ]]; then
         }')
 fi
 sed -e "s/@BG_RGB@/$(rgb "$background")/" -e "s/@TEXT_RGB@/$(rgb "$subtext")/" -e "s/@ENCRYPTED@/$encrypted/" \
-    -e "s/@BOOT_SECONDS@/$boot_seconds/" "$here/hyprdori.script" >"$build/hyprdori.script"
+    -e "s/@BOOT_SECONDS@/$boot_seconds/" "$here/hyprdori.script" |
+    awk -v bullets="$build/bullets.script" '/^@BULLETS@$/ { while ((getline line < bullets) > 0) print line; next } 1' \
+        >"$build/hyprdori.script"
+rm "$build/bullets.script"
 sed -e "s/@BG@/${background#\#}/" "$here/hyprdori.plymouth" >"$build/hyprdori.plymouth"
 
 if [[ $mode == preview* ]]; then
@@ -267,7 +295,11 @@ if [[ $mode == preview* ]]; then
     dx=$((ex + ew / 2 - (3 * (dot + gap) - gap) / 2)) dy=$((ey + eh / 2 - dot / 2))
     dots=()
     for i in 0 1 2; do
-        dots+=(\( "$build/bullet.png" -resize "${dot}x$dot!" \) -geometry +$((dx + i * (dot + gap)))+$dy -composite)
+        if [[ -e $build/bullet-$dot.png ]]; then
+            dots+=(\( "$build/bullet-$dot.png" \) -geometry +$((dx + i * (dot + gap)))+$dy -composite)
+        else
+            dots+=(\( "$build/bullet.png" -resize "${dot}x$dot!" \) -geometry +$((dx + i * (dot + gap)))+$dy -composite)
+        fi
     done
     magick -size "${sw}x$sh" "xc:$background" "${logos[@]}" \
         "$shown/entry.png" -geometry +$ex+$ey -composite "${dots[@]}" \

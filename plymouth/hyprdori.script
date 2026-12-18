@@ -162,6 +162,10 @@ fun stop_fake_progress() {
 # (plymouth/install.sh); layout() scales them to this one
 entry.original = Image("entry.png");
 bullet.original = Image("bullet.png");
+# The dot ready at each size from 4 to 24 px (bullet.sized[N], filled in by install.sh), as
+# Image.Scale samples without averaging and a small dot shrunk from bullet.png comes out square
+bullet.sized = [];
+@BULLETS@
 
 entry.sprite = Sprite();
 entry.sprite.SetOpacity(0);
@@ -392,7 +396,8 @@ fun layout() {
   progress_right.sprite.SetImage(progress_right.image);
   bullet.size = Math.Int(9 * global.scale + 0.5);
   bullet.gap = Math.Int(4 * global.scale + 0.5);
-  bullet.image = bullet.original.Scale(bullet.size, bullet.size);
+  if (bullet.sized[bullet.size]) bullet.image = bullet.sized[bullet.size];
+  else bullet.image = bullet.original.Scale(bullet.size, bullet.size);
   for (index = 0; bullet.sprites[index]; index++) {
     bullet.sprites[index].SetImage(bullet.image);
   }
