@@ -66,8 +66,9 @@ Singleton {
     // controls: a hairline border while idle or hovered, none when selected
     readonly property int controlBorder: 1
 
-    // Surfaces. Game mode turns blur off in Hyprland, so everything goes opaque.
-    readonly property color barBg: alpha(background, gamemode ? 1 : Config.barOpacity)
+    // Surfaces. Game mode turns blur off in Hyprland, so everything goes opaque. The bar is clear
+    // with Settings > Bar > Transparent (no blur either: rules.lua's ignore_alpha)
+    readonly property color barBg: alpha(background, gamemode ? 1 : Config.barTransparent ? 0 : Config.barOpacity)
     // Settings > Style > Shell opacity: dropdowns, the launcher, Control Center, Settings and
     // the other shell windows (Hyprland leaves them opaque, rules.lua)
     readonly property color panelBg: alpha(background, gamemode ? 1 : Config.shellOpacity)

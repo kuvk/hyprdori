@@ -104,9 +104,10 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
   display font for apps, the shell, Hyprland and the login screen (Adwaita Sans to start with),
   hinting and antialiasing; icons always from Symbols Nerd Font. Typing in an unfolded font list
   narrows it to the families with that text.
-- **Bar:** General (full width or floating with a margin, clock format, weather location and unit,
-  tray icon style and the apps that keep their colors, the player's visualizer and its bar count);
-  Per monitor (which modules each connected monitor's bar shows; a new monitor shows all of them).
+- **Bar:** General (full width or floating with a margin, transparent or with Style's Bar opacity
+  (opaque in Game mode), clock format, weather location and unit, tray icon style and the apps that
+  keep their colors, the player's visualizer and its bar count); Per monitor (which modules each
+  connected monitor's bar shows; a new monitor shows all of them).
 - **Displays:** the display settings, as in the bar's Displays dropdown (`DisplaysEditor`).
 - **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
   second pair for battery); Night light (temperature and schedule).

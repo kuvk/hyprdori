@@ -20,6 +20,7 @@
     ]
   },
   "barMargin": 4,
+  "barTransparent": false,
   "barOpacity": 0.986,
   "blur": true,
   "borderWidth": 2,

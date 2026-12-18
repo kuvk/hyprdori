@@ -48,7 +48,7 @@ install starts with; **Reset to defaults** goes back to it.
 | Style > Hyprland | active and inactive window opacity; gaps, in Default and in Game mode | `services/Hypr.qml` live, `hyprdori-theme-set --hypr` for the next start |
 | Style > Lock screen ("Applies to login screen") | background (the theme's or your image); avatar; password field and power button opacity; preview (the field's corners are the corner radius) | the lock screen live; `--login` for SDDM; the boot splash at the next `hyprdori-theme-boot` |
 | Fonts | the monospace font (the terminals', Mono variants included); the display font; hinting; antialiasing | `hyprdori-theme-set --fonts` |
-| Bar > General | floating or full width, margin, clock, weather location and unit, tray icon style and apps in their own colors, the player's visualizer and its bars | the shell |
+| Bar > General | floating or full width, margin, transparent, clock, weather location and unit, tray icon style and apps in their own colors, the player's visualizer and its bars | the shell |
 | Bar > Per monitor | the modules on each connected monitor's bar, by connector name (`barHidden`); a new monitor shows all | the shell |
 | Displays | the display settings, the same editor as the bar's Displays dropdown (`DisplaysEditor`): every option a `SettingRow`/`SettingSlider`, the selected monitor's name beside the monitor buttons; enabled, primary, workspaces (centered, Defaults on the right) | resolution, refresh rate, scale, brightness, text size | variable refresh, colors, color depth; Reset, Revert, Apply | `hyprdori-monitors` on Apply, `reset` on Reset |
 | Screen & Sleep > Idle, Night light | lock and sleep times (a battery pair on laptops); night light temperature and schedule | the shell, `hyprdori-nightlight` |
@@ -65,7 +65,7 @@ width in every mode. Each option under Style > System reaches both the shell and
 `configs/generated/theme.lua`, which `general.lua`, `decoration.lua` and `animations.lua` read.
 Shell opacity is every shell surface but the bar (dropdowns, launchers, Control Center, Settings,
 Keybindings, tooltips, the on-screen display, notification popups), each painted once; Bar opacity
-is the bar alone.
+is the bar alone, unless Bar > Transparent clears it.
 
 ### Building blocks (one place for each look)
 

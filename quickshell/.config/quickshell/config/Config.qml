@@ -67,6 +67,8 @@ Singleton {
     // margins around the bar and rounded corners
     property alias barFloating: adapter.barFloating
     property alias barMargin: adapter.barMargin
+    // no background at all, Bar opacity aside (not in Game mode)
+    property alias barTransparent: adapter.barTransparent
     property alias clockFormat: adapter.clockFormat
     // empty: detect from IP (wttr.in)
     property alias weatherLocation: adapter.weatherLocation
@@ -251,6 +253,7 @@ Singleton {
             // Bar > General
             property bool barFloating: true
             property int barMargin: 4
+            property bool barTransparent: false
             property string clockFormat: "dddd HH:mm"
             property string weatherLocation: ""
             property bool weatherFahrenheit: false

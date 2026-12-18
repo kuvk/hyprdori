@@ -18,7 +18,7 @@ ColumnLayout {
         title: "General"
 
         SettingRow {
-            label: "Floating bar"
+            label: "Floating"
 
             Switch {
                 checked: Config.barFloating
@@ -33,6 +33,17 @@ ColumnLayout {
             Stepper {
                 text: `${Config.barMargin} px`
                 onStep: d => Config.barMargin = settings.clamp(Config.barMargin + d * 2, 0, 40)
+            }
+        }
+
+        SettingRow {
+            label: "Transparent"
+            hint: Config.barTransparent ? "" : "Follows shell transparency"
+            normalOnly: true
+
+            Switch {
+                checked: Config.barTransparent
+                onToggled: Config.barTransparent = !Config.barTransparent
             }
         }
 
