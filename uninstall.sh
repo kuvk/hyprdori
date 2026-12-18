@@ -426,7 +426,8 @@ PY
         ask "Login shell back to bash?" y && shell=/bin/bash
     [[ -n $shell ]] && run sudo chsh -s "$shell" "$USER"
     # Hyprdori's backgrounds: each theme's own and live wallpapers' converted copies, made again by
-    # a new install (the folders in backgrounds.json are the user's, never touched)
+    # a new install, and the copies of pictures set from elsewhere (added/, whose originals stay;
+    # the folders in backgrounds.json are the user's, never touched)
     run rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/hyprdori"
     # The machine's own Hyprland settings (~/.config/hypr/user) are in the clone when
     # ~/.config/hypr was a link to it, which went with the links above

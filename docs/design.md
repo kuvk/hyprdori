@@ -161,7 +161,8 @@ Game mode also switches to a plain US keyboard and keeps the screen awake. Neith
 ## 4. Wallpapers
 
 - **Picker:** the Quickshell carousel (`hyprdori-wallpaper`) lists
-  `~/.local/share/hyprdori/backgrounds/default` (static, shown by hyprpaper) and
+  `~/.local/share/hyprdori/backgrounds/default` (static, shown by hyprpaper), `/added` (pictures set
+  from elsewhere: swayimg's `b`, copied there by `hyprdori-wallpaper add`) and
   `~/.local/share/hyprdori/backgrounds/live` (videos, played by mpvpaper), plus the folders in
   `~/.config/hyprdori/backgrounds.json` (`{"static": [...], "live": [...]}`, created empty).
 - **The choice:** stored in `~/.local/state/wallpaper/state.json`;

@@ -6,7 +6,9 @@ Static wallpapers live in ~/.local/share/hyprdori/backgrounds/default and are sh
 hyprpaper; each theme's own (hyprdori-theme-set, hyprdori-logo-wallpaper --window) are in a folder
 named after it there, and only the current theme's is listed. Live wallpapers live
 in ~/.local/share/hyprdori/backgrounds/live and play with mpvpaper, one process per
-monitor. More folders for either go in ~/.config/hyprdori/backgrounds.json:
+monitor. Pictures added from elsewhere (add, swayimg's b key) are copied to
+~/.local/share/hyprdori/backgrounds/added. More folders for either go in
+~/.config/hyprdori/backgrounds.json:
   {"static": ["~/Pictures/Wallpapers"], "live": ["~/Videos/Wallpapers"]}
 (created with empty lists if missing). The static choice is restored at login; live
 wallpapers last until logout.
@@ -14,6 +16,8 @@ wallpapers last until logout.
   hyprdori-wallpaper list static|live          JSON list for the picker
   hyprdori-wallpaper thumbs static|live        create missing thumbnails
   hyprdori-wallpaper set static|live PATH [MONITOR]   apply (all monitors if none)
+  hyprdori-wallpaper add PATH [MONITOR|focused]       set a picture from anywhere: copied to
+                                         backgrounds/added first unless a listed folder has it
   hyprdori-wallpaper stop [MONITOR]            stop live wallpapers
   hyprdori-wallpaper pause [on|off]            pause/resume live wallpapers (toggles without on|off)
   hyprdori-wallpaper lock PATH                 the lock screen's background: a copy small enough
@@ -46,6 +50,8 @@ DIRS = {
     "static": BACKGROUNDS / "default",
     "live": BACKGROUNDS / "live",
 }
+# Pictures added from elsewhere (add), listed with the static ones
+ADDED_DIR = BACKGROUNDS / "added"
 # More folders to list, per kind (edited by hand)
 EXTRA_DIRS_FILE = HOME / ".config/hyprdori/backgrounds.json"
 EXTS = {
@@ -127,8 +133,9 @@ def ensure_dirs() -> None:
 
 
 def roots(kind: str) -> list[Path]:
-    """The folders to list: the backgrounds one, then those in backgrounds.json."""
-    out = [DIRS[kind]]
+    """The folders to list: the backgrounds one (and the added pictures'), then those in
+    backgrounds.json."""
+    out = [DIRS[kind]] + ([ADDED_DIR] if kind == "static" else [])
     try:
         extra = json.loads(EXTRA_DIRS_FILE.read_text()).get(kind, [])
     except (OSError, json.JSONDecodeError, AttributeError):
@@ -248,6 +255,98 @@ def set_static(path: Path, monitor: str | None) -> None:
         CURRENT_LINK.unlink(missing_ok=True)
         CURRENT_LINK.symlink_to(path)
     save_state(state)
+
+
+def same_file(a: Path, b: Path) -> bool:
+    """Whether two files hold the same bytes (the size first, so most never get read)."""
+    if a.stat().st_size != b.stat().st_size:
+        return False
+    with a.open("rb") as fa, b.open("rb") as fb:
+        while True:
+            ca, cb = fa.read(1 << 20), fb.read(1 << 20)
+            if ca != cb:
+                return False
+            if not ca:
+                return True
+
+
+def free_name(name: str) -> Path:
+    """A path in the added folder for a picture called name: name-2, -3... when taken."""
+    dst, n = ADDED_DIR / name, 1
+    while dst.exists():
+        n += 1
+        dst = ADDED_DIR / f"{Path(name).stem}-{n}{Path(name).suffix}"
+    return dst
+
+
+def add_static(src: Path) -> tuple[Path, bool] | None:
+    """The picture to set for src: src itself when a listed folder has it, else its copy in
+    the added folder (the one already there with the same bytes, or a new one; a format hyprpaper
+    can't read as PNG). With whether a copy was made; None when it couldn't be."""
+    src = src.resolve()
+    for root in roots("static"):
+        if root.is_dir() and src.is_relative_to(root.resolve()) and src.suffix.lower() in EXTS["static"]:
+            return src, False
+    ADDED_DIR.mkdir(parents=True, exist_ok=True)
+    if src.suffix.lower() in EXTS["static"]:
+        for p in ADDED_DIR.iterdir():
+            if p.is_file() and same_file(p, src):
+                return p, False
+        dst = free_name(src.name)
+        shutil.copyfile(src, dst)
+        return dst, True
+    magick = shutil.which("magick") or shutil.which("convert")
+    if not magick:
+        debug(f"add {str(src)!r}: no ImageMagick to convert it", always=True)
+        return None
+    # converted to a temporary file first, then compared with the copies already made
+    tmp = ADDED_DIR / f".{src.stem}.tmp.png"
+    subprocess.run([magick, f"{src}[0]", "-auto-orient", str(tmp)], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, check=False)
+    if not tmp.exists():
+        debug(f"add {str(src)!r}: ImageMagick couldn't convert it", always=True)
+        return None
+    for p in ADDED_DIR.iterdir():
+        if p.is_file() and p != tmp and same_file(p, tmp):
+            tmp.unlink()
+            return p, False
+    dst = free_name(f"{src.stem}.png")
+    tmp.replace(dst)
+    return dst, True
+
+
+def add(src: Path, monitor: str | None) -> int:
+    """Set a picture from anywhere as the wallpaper (add_static), with a line on the OSD."""
+    if monitor == "focused":
+        try:
+            mons = json.loads(run(["hyprctl", "-j", "monitors"]) or "[]")
+            monitor = next(m["name"] for m in mons if m.get("focused"))
+        except (json.JSONDecodeError, KeyError, TypeError, StopIteration):
+            monitor = None
+    if not src.is_file():
+        osd("image", "Not a picture file")
+        print(f"{src} is not a file", file=sys.stderr)
+        return 1
+    found = add_static(src)
+    if found is None:
+        osd("image", "Can't make a wallpaper of this file")
+        return 1
+    path, copied = found
+    make_thumb("static", path)
+    where = f" on {monitor}" if monitor else ""
+    message = f"Added to wallpapers and set{where}" if copied else f"Wallpaper set{where}"
+    debug(f"add {str(src)!r} -> {str(path)!r} (copied={copied}) on {monitor or 'all monitors'}")
+    # through the shell, as the picker sets one: its switch animation, the message after it, and
+    # Background follows the theme turned off; set here when the shell isn't running
+    try:
+        shown = subprocess.run(["qs", "ipc", "call", "wallpaper", "apply", str(path), monitor or "", message],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode == 0
+    except OSError:
+        shown = False
+    if not shown:
+        set_static(path, monitor)
+        osd("image", message)
+    return 0
 
 
 def largest_screen() -> tuple[int, int]:
@@ -534,6 +633,8 @@ def run_command(argv: list[str]) -> int:
             return 1
         monitor = args[2] if len(args) > 2 else None
         (set_static if args[0] == "static" else set_live)(path, monitor)
+    elif cmd == "add" and args:
+        return add(Path(args[0]).expanduser(), args[1] if len(args) > 1 else None)
     elif cmd == "stop":
         stop(args[0] if args else None)
     elif cmd == "pause":

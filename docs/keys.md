@@ -28,6 +28,12 @@ the screen instead, and pressing it again stops the recording.
   colors, so it follows the theme with kitty. `install.sh` installs it when picked (`herdr-bin`),
   and the plugin.
 - **yazi:** `M` plays the hovered folder or file, or everything selected, in mpv as one list.
+- **yazi:** `I` opens the hovered folder of pictures, or the hovered image's folder, in swayimg's
+  gallery (`Enter` there shows one picture).
+- **swayimg:** `b` makes the shown or selected picture the wallpaper on all monitors, `B` on the
+  monitor its window is on, as the wallpaper picker's `Enter` and `Shift+Enter`. A picture from
+  outside the picker's folders is copied to `~/.local/share/hyprdori/backgrounds/added` first, so
+  the picker lists it (`hyprdori-wallpaper add`).
 - **mpv:** `h`/`l` seek 5 s and `H`/`L` a minute, `j`/`k` change the volume, `J`/`K` play the next
   or previous file, `g g`/`G` go to the start or the end. After `g`, a list to pick from: `g p` the
   playlist, `g s` subtitles, `g a` sound, `g b` every key. `Q` quits and goes on from there next

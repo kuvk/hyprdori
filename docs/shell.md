@@ -412,6 +412,7 @@ in `hypr/configs/bindings.lua`.
 | `power toggle` | the power menu | keys |
 | `displays toggle` | the Displays dropdown on the focused monitor's bar | `SUPER+CTRL+M` |
 | `wallpaper toggle` / `static` / `live` | the wallpaper picker, on its last tab or a given one | `SUPER+W` |
+| `wallpaper apply PATH MONITOR MESSAGE` | a static picture set as the picker sets one: its switch animation, Background follows the theme off (unless it's the theme's own everywhere), then `MESSAGE` on the OSD; `MONITOR` `""` for all | `hyprdori-wallpaper add` (swayimg's `b` and `B`) |
 | `settings toggle` / `open PAGE` | Settings, or Settings on a page: `style`, `fonts`, `bar`, `displays`, `sleep`, `recording` | keys; by hand |
 | `keybinds toggle` | the Keybindings window | `SUPER+/` |
 | `sysinfo toggle` | System information | keys |

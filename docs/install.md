@@ -115,13 +115,13 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    outside the repo (while they're still what the theme made), Firefox's, Zen's and Thunderbird's
    theme links and `user.js` block (`hyprdori-mozilla-theme --remove`), Obsidian's Hyprdori theme in
    its vaults (`hyprdori-obsidian-theme --remove`), the links; the files moved out of their way go
-   back, the login shell goes back; `~/.local/share/hyprdori` goes (each theme's background and live
-   wallpapers' converted copies: a new install makes them again; the folders in `backgrounds.json`
-   are yours and never touched); it asks whether to delete Hyprdori's settings and state (the
-   Settings choices, the wallpaper choice, the machine's own Hyprland settings in
-   `~/.config/hypr/user` (in the clone when `~/.config/hypr` was a link to it),
-   `~/.config/hyprdori`, `~/.local/state/hyprdori` with the install logs), kept by default for a new
-   install.
+   back, the login shell goes back; `~/.local/share/hyprdori` goes (each theme's background, live
+   wallpapers' converted copies, which a new install makes again, and the copies of pictures set
+   from elsewhere, whose originals stay; the folders in `backgrounds.json` are yours and never
+   touched); it asks whether to delete Hyprdori's settings and state (the Settings choices, the
+   wallpaper choice, the machine's own Hyprland settings in `~/.config/hypr/user` (in the clone when
+   `~/.config/hypr` was a link to it), `~/.config/hyprdori`, `~/.local/state/hyprdori` with the
+   install logs), kept by default for a new install.
 6. **Packages:** the NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however
    it was installed), pacman asking; the ones `install.sh` added, still installed, go to
    `pacman -Rnsu`, which lists them and asks (no keeps them all); `limine` only when Limine itself

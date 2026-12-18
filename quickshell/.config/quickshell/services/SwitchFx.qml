@@ -23,16 +23,18 @@ Singleton {
 
     // `delayMs`: let a closing picker fade out before the capture.
     // `settle`: wait after the command so the new look has been drawn.
-    function run(command: var, delayMs: int, settle: int): void {
+    // Whether it animates: phase is back at "idle" once the reveal is done.
+    function run(command: var, delayMs: int, settle: int): bool {
         if (!Config.animations || Theme.gamemode || phase !== "idle") {
             Quickshell.execDetached(command);
-            return;
+            return false;
         }
         proc.command = command;
         settleMs = settle;
         screensReady = 0;
         startDelay.interval = Math.max(1, delayMs);
         startDelay.restart();
+        return true;
     }
 
     function screenReady(): void {

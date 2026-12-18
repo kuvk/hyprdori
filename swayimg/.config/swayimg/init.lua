@@ -15,6 +15,10 @@
 --   f            fullscreen
 --   i            show/hide info (also t)
 --   q            quit (also Escape)
+--
+-- Everywhere (viewer, slideshow, gallery)
+--   b / B        the picture as the wallpaper: on all monitors / on this one (copied to
+--                Hyprdori's wallpapers first when it's from elsewhere: hyprdori-wallpaper add)
 
 local THEME = os.getenv("HOME") .. "/.config/theme/current/swayimg.lua"
 
@@ -166,6 +170,30 @@ swayimg.gallery.on_key("i", toggle_info)
 swayimg.gallery.on_key("q", function()
   swayimg.exit()
 end)
+
+--------------------------------------------------------------------------------
+-- The wallpaper (b / B, as the wallpaper picker's Enter / Shift+Enter)
+--------------------------------------------------------------------------------
+local WALLPAPER = os.getenv("HOME") .. "/.local/bin/hyprdori-wallpaper"
+
+local function quote(s)
+  return "'" .. (s:gsub("'", "'\\''")) .. "'"
+end
+
+local function set_wallpaper(mode, monitor)
+  return function()
+    local image = mode.get_image()
+    if image then
+      -- in the background: swayimg doesn't wait while the picture is copied and loaded
+      os.execute(WALLPAPER .. " add " .. quote(image.path) .. monitor .. " >/dev/null 2>&1 &")
+    end
+  end
+end
+
+for _, mode in ipairs({ swayimg.viewer, swayimg.slideshow, swayimg.gallery }) do
+  mode.on_key("b", set_wallpaper(mode, ""))
+  mode.on_key("Shift+b", set_wallpaper(mode, " focused"))
+end
 
 --------------------------------------------------------------------------------
 -- Theme switches (hyprdori-theme-set sends SIGUSR1)

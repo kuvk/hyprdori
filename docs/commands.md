@@ -219,6 +219,7 @@ background and the login screen's copy.
 | `list static\|live` | JSON list for the picker | the wallpaper picker |
 | `thumbs static\|live` | make missing thumbnails | the wallpaper picker |
 | `set static\|live PATH [MONITOR]` | apply, on every monitor or one | the picker (with the switch animation); `hyprdori-theme-set` (the theme's background) |
+| `add PATH [MONITOR\|focused]` | set a picture from anywhere, on every monitor, one, or the focused one, with a line on the OSD: one in a listed folder as it is, else its copy in `backgrounds/added` (the one there with the same bytes, or a new one; other formats than JPEG, PNG and WebP as PNG); set through the shell (`qs ipc call wallpaper apply`: the picker's animation, Background follows the theme off), directly when the shell isn't running | swayimg's `b` and `B` |
 | `stop [MONITOR]` | stop live wallpapers | `SUPER+CTRL+W` |
 | `pause [on\|off]` | pause or resume live wallpapers | `SUPER+SHIFT+W`; `hyprdori-mode` (on in Game) |
 | `lock PATH` | the lock screen's background, small enough to load at once; prints it and a stamp | the shell (`services/Lock.qml`) |
@@ -227,10 +228,10 @@ background and the login screen's copy.
 | `restore` | the saved static wallpapers again | autostart at login |
 
 Folders: `~/.local/share/hyprdori/backgrounds/default` (its subfolders named after themes listed
-only for the current theme) and `/live`, plus those in `~/.config/hyprdori/backgrounds.json`
-(`{"static": [...], "live": [...]}`, made empty if missing). State:
-`~/.local/state/wallpaper/state.json` (the choice, per monitor) and `current` (a link to it, which
-`hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`.
+only for the current theme), `/added` (the pictures `add` copied, static) and `/live`, plus those in
+`~/.config/hyprdori/backgrounds.json` (`{"static": [...], "live": [...]}`, made empty if missing).
+State: `~/.local/state/wallpaper/state.json` (the choice, per monitor) and `current` (a link to it,
+which `hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`.
 Errors go to the journal (`journalctl -t hyprdori-wallpaper`), and every step too with
 `WALLPAPER_DEBUG=1`. Runtime: `$XDG_RUNTIME_DIR/wallpaper/mpvpaper-<monitor>.pid` and
 `mpv-<monitor>.sock`. Login screen: `/var/lib/hyprdori/wallpaper`. mpvpaper runs with `no-config`:
@@ -957,7 +958,7 @@ rebuilt as needed.
 | `~/.local/state/wallpaper/` | the wallpaper choice (`state.json`, `current`), the lock screen's background (`lock.jpg`, `lock.json`) | `hyprdori-wallpaper` |
 | `~/.local/state/hyprdori/` | the weekly check's (or the update window's Check for updates') count of waiting updates (`updates-waiting`, gone once they're installed; the Control Center's update button shows it), done migrations (`migrations/`), Single window's flag, System information's size (`sysinfo.fit`), each theme's chosen background (`theme-backgrounds.json`) | `hyprdori-update`, `hyprdori-migrate`, `hyprdori-single-window`, `hyprdori-sysinfo`, `hyprdori-theme-set` |
 | `~/.config/theme/current/` | every app's rendered theme, the theme's name (`theme`), corners (`shape`) | `hyprdori-theme-set` |
-| `~/.local/share/hyprdori/backgrounds/` | Hyprdori's backgrounds, removed by `uninstall.sh`: `default/` (each theme's own in `default/<theme>/`, and copies of pictures made the default), `live/` (`hyprdori-convert-live-wallpapers`' copies, by default); pictures of your own go in the folders of `backgrounds.json` | you, `hyprdori-theme-set`, `hyprdori-logo-wallpaper`, `hyprdori-convert-live-wallpapers` |
+| `~/.local/share/hyprdori/backgrounds/` | Hyprdori's backgrounds, removed by `uninstall.sh`: `default/` (each theme's own in `default/<theme>/`, and copies of pictures made the default), `added/` (pictures set from elsewhere, `hyprdori-wallpaper add`), `live/` (`hyprdori-convert-live-wallpapers`' copies, by default); pictures of your own go in the folders of `backgrounds.json` | you, `hyprdori-theme-set`, `hyprdori-logo-wallpaper`, `hyprdori-convert-live-wallpapers`, `hyprdori-wallpaper` |
 | `~/.local/share/applications/hyprdori-*.desktop`, `herdr.desktop`, `btop.desktop`, `yazi.desktop` | the shell's windows in the app launcher (Settings, Displays, Keybindings, System information, System monitor, Update, Manage WebApps, Wallpaper generator), herdr in kitty (tiled), btop's own entry hidden, folders in yazi; links into `local/.local/share/applications` | stow (`local`) |
 | `~/.config/hypr/configs/generated/` | `monitors.lua`, `theme.lua` (Hyprland reads both) | `hyprdori-monitors`, `hyprdori-theme-set` |
 | `~/.config/kitty/text-size.conf` | kitty's font size | `hyprdori-monitors` |

@@ -49,3 +49,8 @@ desc = "Remove a bookmark"
 on = "M"
 run = 'shell "mpv --player-operation-mode=pseudo-gui -- %s" --orphan'
 desc = "Play in mpv: this folder or file, or everything selected"
+
+[[mgr.prepend_keymap]]
+on = "I"
+run = 'shell "swayimg --gallery -- %s" --orphan'
+desc = "Pictures in swayimg's gallery: this folder, or the image's folder"

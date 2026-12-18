@@ -8,6 +8,22 @@ import qs.services
 // bindings.lua and the scripts use them). Here rather than in each service: services are
 // created on first use, and a command must exist from the start.
 Scope {
+    id: root
+
+    // the OSD line for a wallpaper set through `wallpaper apply`, shown once its switch is revealed
+    property string wallpaperMessage: ""
+
+    Connections {
+        target: SwitchFx
+
+        function onPhaseChanged(): void {
+            if (SwitchFx.phase === "idle" && root.wallpaperMessage !== "") {
+                Osd.message("image", root.wallpaperMessage, 0);
+                root.wallpaperMessage = "";
+            }
+        }
+    }
+
     IpcHandler {
         target: "clipboard"
 
@@ -162,6 +178,20 @@ Scope {
         // SUPER+W: opens on static wallpapers, Tab switches to live
         function toggle(): void {
             Panels.toggleWallpapers(Panels.wallpapers !== "" ? Panels.wallpapers : "static");
+        }
+
+        // `hyprdori-wallpaper add` (swayimg's b and B): a static picture set as the picker sets
+        // one, with its switch animation, then `message` on the OSD; monitor "" for every one.
+        // Background follows the theme stays on only for the theme's own background everywhere.
+        function apply(path: string, monitor: string, message: string): void {
+            Config.wallpaperFollowsTheme = Config.wallpaperFollowsTheme && monitor === "" && path === Theme.backgroundImage;
+            const cmd = [Quickshell.env("HOME") + "/.local/bin/hyprdori-wallpaper", "set", "static", path];
+            if (monitor !== "")
+                cmd.push(monitor);
+            if (SwitchFx.run(cmd, 1, 100))
+                root.wallpaperMessage = message;
+            else if (message !== "")
+                Osd.message("image", message, 0);
         }
     }
 
