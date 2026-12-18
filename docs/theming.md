@@ -222,6 +222,7 @@ taken: each theme's background is the logos drawn in its colors.
 | Login screen (SDDM) | `/var/lib/hyprdori/theme.conf`, once `sddm/install.sh` has run: the theme's colors, as the lock screen, and what Settings > Style > Lock screen shows | next logout; skipped with autologin (`sddm/install.sh --autologin`) |
 | swayimg | `current/swayimg.lua` (loaded by `~/.config/swayimg/init.lua`): colors and the monospace font | live (SIGUSR1) |
 | zathura | `current/zathurarc` (included by `~/.config/zathura/zathurarc`): colors, the recolor colors (Ctrl+R) and the terminals' font at the GTK apps' size | live (D-Bus `source` to each open window), also on a font or text size change |
+| mpv | `current/mpv.conf` (included by `~/.config/mpv/mpv.conf`): the controls, the lists and messages in the theme's colors, the display font for them and for subtitles, which stay white with a black outline | when mpv next starts |
 | scripts | `current/colors.sh` | sourced by `hyprdori-theme-boot`, `hyprdori-present` (the update and other script windows) and the boot screens' installers |
 | Boot splash (Plymouth), boot menu (Limine) | `current/colors.sh` and the logos (`logo/dori-logo`, `logo/dori-text`), and for the splash's lines the monospace font, read when their installers run | after a theme or monospace font change: **Update** in the notification, or `hyprdori-theme-boot` |
 | Hyprland look | gaps, border width, corners, window opacity, blur and animations from Settings, in `generated/theme.lua` (`--hypr`) | on change in Settings |
@@ -231,10 +232,10 @@ taken: each theme's background is the logos drawn in its colors.
 fastfetch uses `~/.config/fastfetch/config.jsonc`, generated from `base.jsonc` on each theme switch.
 
 `hyprdori-theme-set --shape rounded|square` sets the status line corners in tmux, nvim and yazi,
-LazyGit's, btop's and the starship prompt's at once. Quickshell calls it: square in Game mode or
-with the corner radius at 0. Neovim's windows take the new corners when they're next opened (an open
-one keeps its own until closed), except the command line, search and confirm popups and the
-completion menu, which change only after Neovim restarts.
+LazyGit's, btop's and the starship prompt's at once, and mpv's lists' for its next start. Quickshell
+calls it: square in Game mode or with the corner radius at 0. Neovim's windows take the new corners
+when they're next opened (an open one keeps its own until closed), except the command line, search
+and confirm popups and the completion menu, which change only after Neovim restarts.
 
 Selected text uses the theme's `selection_background` and `selection_foreground` in kitty, tmux,
 zsh, Neovim, GTK and Qt.

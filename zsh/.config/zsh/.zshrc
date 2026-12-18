@@ -44,6 +44,31 @@ _compiled() {
 }
 _compiled $ZDOTDIR/.zshrc nosource
 
+# _plugin NAME: loads one of zsh's plugins, or nothing where it isn't installed. Arch's packages
+# put them in /usr/share/zsh/plugins, where the compiled form can't be written: it goes in the
+# cache, beside a link to the plugin named by the file's date. A package's files keep the date they
+# were built, so an update can look older than what was compiled before it. Without the package
+# (macOS): a clone in ~/.local/share/zsh-plugins
+_plugin_path() {
+    local file=/usr/share/zsh/plugins/$1/$1.zsh
+    local -a date
+    if [[ -r $file ]]; then
+        zmodload -F zsh/stat b:zstat && zstat -A date +mtime $file || return
+        REPLY=$_zsh_cache/plugins/$1-$date.zsh
+        if [[ ! -e $REPLY ]]; then
+            mkdir -p $REPLY:h
+            command rm -f $REPLY:h/$1-*.zsh(N) $REPLY:h/$1-*.zsh.zwc(N)
+            command ln -sf $file $REPLY
+        fi
+    else
+        REPLY=$HOME/.local/share/zsh-plugins/$1/$1.zsh
+        [[ -r $REPLY ]]
+    fi
+}
+_plugin() {
+    _plugin_path $1 && _compiled $REPLY
+}
+
 ## File colors from the theme (hyprdori-theme-set writes them; see TRAPUSR1 below)
 _ls_colors=$HOME/.config/theme/current/ls_colors.zsh
 # eza's colors (permissions, size, user, date) come from the theme: current/zsh-colors.zsh
@@ -107,7 +132,8 @@ if [[ -f $ZDOTDIR/.zsh_history ]]; then
 fi
 
 ## Completions
-fpath=($HOME/.local/share/zsh-plugins/zsh-completions/src $fpath)
+# zsh-completions' package is on fpath already (site-functions); without the packages, the clone
+[[ -d /usr/share/zsh/plugins ]] || fpath=($HOME/.local/share/zsh-plugins/zsh-completions/src(N-/) $fpath)
 
 autoload -Uz compinit
 zmodload zsh/complist
@@ -142,7 +168,7 @@ zvm_config() {
     ZVM_VISUAL_LINE_MODE_CURSOR=$ZVM_CURSOR_BLINKING_BLOCK
     ZVM_VI_INSERT_ESCAPE_BINDKEY=jk
 }
-_compiled $HOME/.local/share/zsh-plugins/zsh-vi-mode/zsh-vi-mode.zsh
+_plugin zsh-vi-mode
 
 # p and P paste the system clipboard, like everywhere else
 _clipboard_to_cutbuffer() {
@@ -185,8 +211,15 @@ zvm_after_lazy_keybindings() {
 }
 
 # HISTORY AND AUTOSUGGESTIONS
-_compiled $HOME/.local/share/zsh-plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-_compiled $HOME/.local/share/zsh-plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
+_plugin zsh-autosuggestions
+_plugin zsh-history-substring-search
+# its last release (1.1.0) leaves the found part highlighted on what's typed next: cleared at the
+# first key that isn't a search
+_clear_search_highlight() {
+    [[ $LASTWIDGET == history-substring-search-* ]] ||
+        region_highlight=("${(@)region_highlight:#*memo=history-substring-search*}")
+}
+autoload -Uz add-zle-hook-widget && add-zle-hook-widget line-pre-redraw _clear_search_highlight
 
 # Directory tools
 _cached_source direnv direnv hook zsh
@@ -250,5 +283,5 @@ if [[ "$TERM" = "xterm-kitty" ]]; then
 fi
 
 # Syntax highlighting
-_compiled $HOME/.local/share/zsh-plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+_plugin zsh-syntax-highlighting
 # Its colors come from the theme: current/zsh-colors.zsh (templates/zsh-colors.zsh.tpl)

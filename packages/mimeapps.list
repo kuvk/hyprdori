@@ -1,9 +1,9 @@
 # What opens what, on a fresh install: install.sh copies this to ~/.config/mimeapps.list when
 # there is none, and the file is the machine's own from then on (apps and xdg-settings write to
-# it; hyprdori-browser set changes the browser). Every app named here is in packages/core.txt,
-# but LibreOffice.
+# it; hyprdori-browser set changes the browser). Every app named here is in [core]
+# (packages/system.conf), but the browser and LibreOffice, which are chosen at install.
 [Default Applications]
-# The web: the default browser
+# The web: install.sh puts the browser picked first here (none: these lines are left out)
 text/html=chromium.desktop
 x-scheme-handler/http=chromium.desktop
 x-scheme-handler/https=chromium.desktop
@@ -42,72 +42,106 @@ image/vnd.zbrush.pcx=swayimg.desktop
 # Folders: yazi in kitty (local/.local/share/applications/yazi.desktop); with none set, the first
 # app listing folders opens them, kitty's open handler
 inode/directory=yazi.desktop
-# PDFs, PostScript, DjVu, comic books: zathura
+# PDFs, e-books, XPS, PostScript, DjVu, comic books: zathura
 application/pdf=org.pwmt.zathura.desktop
 application/postscript=org.pwmt.zathura.desktop
 application/djvu=org.pwmt.zathura.desktop
 application/vnd.comicbook+zip=org.pwmt.zathura.desktop
 application/vnd.comicbook-rar=org.pwmt.zathura.desktop
-# Video and sound: VLC
-video/mp4=vlc.desktop
-video/x-matroska=vlc.desktop
-video/webm=vlc.desktop
-video/quicktime=vlc.desktop
-video/x-msvideo=vlc.desktop
-video/avi=vlc.desktop
-video/msvideo=vlc.desktop
-video/x-avi=vlc.desktop
-video/mpeg=vlc.desktop
-video/x-mpeg=vlc.desktop
-video/x-mpeg2=vlc.desktop
-video/mpeg-system=vlc.desktop
-video/x-mpeg-system=vlc.desktop
-video/mp2t=vlc.desktop
-video/mp4v-es=vlc.desktop
-video/x-m4v=vlc.desktop
-video/ogg=vlc.desktop
-video/x-ogm=vlc.desktop
-video/x-ogm+ogg=vlc.desktop
-video/x-theora=vlc.desktop
-video/x-theora+ogg=vlc.desktop
-video/3gp=vlc.desktop
-video/3gpp=vlc.desktop
-video/3gpp2=vlc.desktop
-video/x-flv=vlc.desktop
-video/flv=vlc.desktop
-video/x-ms-wmv=vlc.desktop
-video/x-ms-asf=vlc.desktop
-video/x-ms-asf-plugin=vlc.desktop
-video/x-ms-asx=vlc.desktop
-video/x-ms-wm=vlc.desktop
-video/x-ms-wmx=vlc.desktop
-video/x-ms-wvx=vlc.desktop
-video/divx=vlc.desktop
-video/vnd.divx=vlc.desktop
-video/dv=vlc.desktop
-video/fli=vlc.desktop
-video/x-fli=vlc.desktop
-video/x-flc=vlc.desktop
-video/x-anim=vlc.desktop
-video/x-nsv=vlc.desktop
-video/vnd.mpegurl=vlc.desktop
-video/vnd.rn-realvideo=vlc.desktop
-audio/mpeg=vlc.desktop
-audio/mp4=vlc.desktop
-audio/aac=vlc.desktop
-audio/flac=vlc.desktop
-audio/x-flac=vlc.desktop
-audio/ogg=vlc.desktop
-audio/x-vorbis+ogg=vlc.desktop
-audio/opus=vlc.desktop
-audio/x-opus+ogg=vlc.desktop
-audio/x-wav=vlc.desktop
-audio/wav=vlc.desktop
-audio/x-m4a=vlc.desktop
-audio/x-ms-wma=vlc.desktop
-audio/webm=vlc.desktop
-audio/x-matroska=vlc.desktop
-# Office files: LibreOffice (packages/apps.txt, optional; without it these open with whatever
+application/epub+zip=org.pwmt.zathura.desktop
+application/x-mobipocket-ebook=org.pwmt.zathura.desktop
+application/x-fictionbook+xml=org.pwmt.zathura.desktop
+application/oxps=org.pwmt.zathura.desktop
+# Video and sound: mpv
+video/mp4=mpv.desktop
+video/x-matroska=mpv.desktop
+video/webm=mpv.desktop
+video/quicktime=mpv.desktop
+video/x-msvideo=mpv.desktop
+video/avi=mpv.desktop
+video/msvideo=mpv.desktop
+video/x-avi=mpv.desktop
+video/mpeg=mpv.desktop
+video/x-mpeg=mpv.desktop
+video/x-mpeg2=mpv.desktop
+video/mpeg-system=mpv.desktop
+video/x-mpeg-system=mpv.desktop
+video/mp2t=mpv.desktop
+video/mp4v-es=mpv.desktop
+video/x-m4v=mpv.desktop
+video/ogg=mpv.desktop
+video/x-ogm=mpv.desktop
+video/x-ogm+ogg=mpv.desktop
+video/x-theora=mpv.desktop
+video/x-theora+ogg=mpv.desktop
+video/3gp=mpv.desktop
+video/3gpp=mpv.desktop
+video/3gpp2=mpv.desktop
+video/x-flv=mpv.desktop
+video/flv=mpv.desktop
+video/x-ms-wmv=mpv.desktop
+video/x-ms-asf=mpv.desktop
+video/x-ms-asf-plugin=mpv.desktop
+video/x-ms-wm=mpv.desktop
+video/divx=mpv.desktop
+video/vnd.divx=mpv.desktop
+video/dv=mpv.desktop
+video/fli=mpv.desktop
+video/x-fli=mpv.desktop
+video/x-flc=mpv.desktop
+video/x-anim=mpv.desktop
+video/x-nsv=mpv.desktop
+video/vnd.mpegurl=mpv.desktop
+video/vnd.rn-realvideo=mpv.desktop
+audio/mpeg=mpv.desktop
+audio/mp4=mpv.desktop
+audio/aac=mpv.desktop
+audio/flac=mpv.desktop
+audio/x-flac=mpv.desktop
+audio/ogg=mpv.desktop
+audio/x-vorbis+ogg=mpv.desktop
+audio/opus=mpv.desktop
+audio/x-opus+ogg=mpv.desktop
+audio/x-wav=mpv.desktop
+audio/wav=mpv.desktop
+audio/x-m4a=mpv.desktop
+audio/x-ms-wma=mpv.desktop
+audio/webm=mpv.desktop
+audio/x-matroska=mpv.desktop
+video/matroska=mpv.desktop
+video/vnd.avi=mpv.desktop
+application/vnd.ms-asf=mpv.desktop
+video/x-flic=mpv.desktop
+audio/vnd.wave=mpv.desktop
+audio/matroska=mpv.desktop
+# tracker music, older and lossless sound formats
+audio/x-it=mpv.desktop
+audio/x-mod=mpv.desktop
+audio/x-s3m=mpv.desktop
+audio/x-xm=mpv.desktop
+audio/basic=mpv.desktop
+audio/AMR=mpv.desktop
+audio/AMR-WB=mpv.desktop
+audio/x-gsm=mpv.desktop
+audio/x-speex=mpv.desktop
+audio/x-speex+ogg=mpv.desktop
+audio/x-aiff=mpv.desktop
+audio/x-aifc=mpv.desktop
+audio/vnd.rn-realaudio=mpv.desktop
+audio/x-ape=mpv.desktop
+audio/x-musepack=mpv.desktop
+audio/x-wavpack=mpv.desktop
+audio/x-tta=mpv.desktop
+audio/ac3=mpv.desktop
+audio/vnd.dts=mpv.desktop
+# playlists (m3u, pls; mpv reads no other kind) and streams
+audio/x-mpegurl=mpv.desktop
+audio/x-scpls=mpv.desktop
+x-scheme-handler/rtsp=mpv.desktop
+x-scheme-handler/rtmp=mpv.desktop
+x-scheme-handler/mms=mpv.desktop
+x-scheme-handler/mmsh=mpv.desktop
+# Office files: LibreOffice ([apps] in packages/apps.conf, optional; without it these open with whatever
 # else claims them)
 # documents: Word, OpenDocument text, RTF
 application/msword=libreoffice-writer.desktop

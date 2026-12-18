@@ -71,6 +71,9 @@ THUMB_W, THUMB_H = 1024, 640
 # Light on resources: hardware decoding, no audio, no filters (a filter like
 # fps=30 forces frames back to the CPU), crop to fill instead of stretching.
 MPV_OPTIONS = [
+    # mpvpaper reads the mpv player's config and scripts otherwise, and mpv-mpris would put the
+    # wallpaper in the bar's media controls
+    "no-config",
     "no-audio",
     "loop",
     "hwdec=auto-safe",

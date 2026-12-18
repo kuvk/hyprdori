@@ -21,7 +21,14 @@ the screen instead, and pressing it again stops the recording.
   (tmux pastes with prefix `P`). `Ctrl+Shift+V` pastes anywhere.
 - **Neovim:** `x`, `c` and `s` leave the clipboard alone, and `<leader>d` deletes without copying.
 - **zsh:** vi mode, with history in `~/.local/state/zsh/history`. Prompt and tool init output is
-  cached in `~/.cache/zsh`. `y` opens yazi and moves the shell to where you left it.
+  cached in `~/.cache/zsh`, and so are its plugins' compiled copies (the plugins are packages). `y`
+  opens yazi and moves the shell to where you left it.
 - **herdr:** runs beside tmux with the same prefix and moves the same way, `Ctrl+H/J/K/L` across its
   panes and Neovim splits through its navigation plugin (`herdr/`). It draws in the terminal's
-  colors, so it follows the theme with kitty. `install.sh` installs it (`herdr-bin`) and the plugin.
+  colors, so it follows the theme with kitty. `install.sh` installs it when picked (`herdr-bin`),
+  and the plugin.
+- **yazi:** `M` plays the hovered folder or file, or everything selected, in mpv as one list.
+- **mpv:** `h`/`l` seek 5 s and `H`/`L` a minute, `j`/`k` change the volume, `J`/`K` play the next
+  or previous file, `g g`/`G` go to the start or the end. After `g`, a list to pick from: `g p` the
+  playlist, `g s` subtitles, `g a` sound, `g b` every key. `Q` quits and goes on from there next
+  time (`mpv/.config/mpv/input.conf`).

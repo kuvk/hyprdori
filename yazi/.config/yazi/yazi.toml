@@ -19,8 +19,9 @@ show_symlink = true
 open = [
 	{ run = "setsid -f xdg-open %s1 >/dev/null 2>&1", desc = "Open", for = "linux" },
 ]
+# mpv opens a window for sound too (pseudo-gui), and plays several files as one list
 play = [
-	{ run = "vlc %s", orphan = true, desc = "VLC", for = "linux" },
+	{ run = "mpv --player-operation-mode=pseudo-gui -- %s", orphan = true, desc = "mpv", for = "linux" },
 ]
 # swayimg lists the image's whole folder (imagelist.adjacent), so h/l browse it
 swayimg = [

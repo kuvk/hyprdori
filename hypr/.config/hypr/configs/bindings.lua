@@ -1,6 +1,17 @@
 -- Hyprdori's commands through journal(): their output in the journal
 local journal = require("configs.journal")
 
+-- An app that's a choice at install (packages/apps.conf): where it isn't installed, its key says so
+local function chosen_app(command, run, name)
+  return "command -v "
+    .. command
+    .. " >/dev/null && exec "
+    .. run
+    .. "; exec ~/.local/bin/hyprdori-notify hyprland '"
+    .. name
+    .. " is not installed'"
+end
+
 ---------------------
 ---- MY PROGRAMS ----
 ---------------------
@@ -22,8 +33,8 @@ local settings = "qs ipc call settings toggle"
 local keybinds = "qs ipc call keybinds toggle"
 local sysinfo = "~/.local/bin/hyprdori-sysinfo"
 local update = "~/.local/bin/hyprdori-update --window"
-local music = "kitty --class cliamp -e cliamp"
-local email = "thunderbird"
+local music = chosen_app("cliamp", "kitty --class cliamp -e cliamp", "cliamp")
+local email = chosen_app("thunderbird", "thunderbird", "Thunderbird")
 local gamemode = "~/.local/bin/hyprdori-mode"
 local nightlight = "~/.local/bin/hyprdori-nightlight"
 local singleWindow = "~/.local/bin/hyprdori-single-window"

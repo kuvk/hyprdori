@@ -19,7 +19,8 @@ or decodes images.
   btop's NVIDIA support kept the card on. What wakes it: Vulkan listing the GPUs through NVIDIA's
   driver (`vulkaninfo`, the Chromium browsers, satty), OpenCL through NVIDIA's (LibreOffice at
   start), NVML, and reading its PCI config space (`lspci`); EGL and an open `/dev/nvidia0` don't,
-  with fine-grained power management. A short wake (about 20 s) when such an app starts or quits
+  with fine-grained power management (mpv is set to OpenGL and VA-API for it: `mpv.conf`).
+  A short wake (about 20 s) when such an app starts or quits
   is accepted: hiding NVIDIA's Vulkan driver from apps was tried and dropped, since it is
   per-app or else takes games off the card. To find what wakes it, wait until
   `/sys/bus/pci/devices/<card>/power/runtime_status` says `suspended` (reading it doesn't wake

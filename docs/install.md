@@ -57,19 +57,28 @@ would change, and `uninstall.sh` takes it out again.
 
 Every package is in one of two files, under a section named after what installs it:
 
-- `packages/apps.conf`: the optional ones, each section asked about: `[apps]` (additional apps),
-  `[gaming]`, `[vm]` (virtual machines and Docker), `[vm+nvidia]`, `[flatpak]`.
+- `packages/apps.conf`: the optional ones. `[browsers]`, `[email]`, `[terminal]` (apps for the
+  terminal) and `[apps]` (additional apps) are lists to pick from; `[gaming]`, `[vm]` (virtual
+  machines and Docker) and `[vm+nvidia]` are a question each, all or nothing. A section named after
+  an app (`[spotify-launcher]`, `[unimatrix-git]`) is what goes with it.
 - `packages/system.conf`: `[base]` (what the Arch install must have already), `[core]` (what the
   config needs on every machine), the hardware's sections (`[nvidia]`, `[intel]`, `[amd]`,
   `[hybrid]`, `[guest]`, `[laptop]`, `[desktop]`) and the boot parts' (`[menu]`, `[splash]`,
   `[login]`, `[snapshots]`, `[menu+snapshots]`).
 
 One package per line; a comment after `#` says why it's there, and `# AUR` marks AUR packages (paru
-installs both). A name with two dots or more is a Flathub app ID, installed with flatpak.
+installs both). A name with two dots or more is a Flathub app ID, installed with flatpak: list
+`flatpak` in its section too, as `[gaming]` does.
 
-**Adding:** more packages go in `[apps]`, from the repos, the AUR or Flathub. `install.sh` installs
-them with the rest; on a machine already installed, install them by hand (`paru -S NAME`,
-`flatpak install flathub ID`) or run `install.sh` again.
+**Picking:** each list shows its names with their comments from the file. Type the numbers wanted
+(`1 3`), `a` for all or `n` for none. Enter picks what's installed already or, where nothing of the
+list is, Chromium, no email app, and every terminal and additional app. The first browser typed is
+the default one (`hyprdori-browser set` changes it later). With none, the browser key says so, and
+web apps need a Chromium-based one.
+
+**Adding:** more packages go in `[apps]`, or a browser in `[browsers]`, from the repos, the AUR or
+Flathub. `install.sh` installs them with the rest; on a machine already installed, install them by
+hand (`paru -S NAME`, `flatpak install flathub ID`) or run `install.sh` again.
 
 **Removing:** anything in `apps.conf` is safe to take out: Hyprdori works without all of it. In
 `system.conf`, `[core]` is what the config uses: a package taken out there leaves a part without
@@ -123,7 +132,7 @@ Hyprdori's own files where they're known by name, on a machine installed before 
 
 Left as they are: pacman.conf's repos and the mirrors (their `.bak` files are the originals), the
 general services (network, bluetooth, ...), the GPU drivers in the initramfs, apps' own plugins
-(Neovim, zsh, yazi) and GNOME settings (fonts, cursor, icons). Then reboot.
+(Neovim, yazi) and GNOME settings (fonts, cursor, icons). Then reboot.
 
 ## The installers
 
@@ -133,7 +142,8 @@ asks whether to go on, and while it runs the machine doesn't lock or sleep on id
 (`hyprdori-awake`). `install.sh --dry-run` changes nothing and needs no password: it asks the same
 questions (taking their defaults when not run in a terminal), then lists the hardware found, the
 packages not installed yet, the files in the way of the links, the services and what the boot step
-would find.
+would find. `install.sh --help` prints what it does, and any other option is refused before anything
+runs.
 
 After the questions nothing asks again until it's done: paru takes what Enter would pick (the first
 of several providers, yes to proceed) and builds AUR packages without showing their build files.
@@ -153,12 +163,13 @@ It runs these steps, in order:
    laptop, a virtual machine. These pick the package sections and the default answers.
 2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`, and with an NVIDIA card next to
    another GPU its power settings), and with it the NumberPad's driver where the touchpad has the
-   one it's set up for (`hyprdori-hw numberpad`), desktop PC (`[desktop]`), additional apps
-   (`[apps]` in `packages/apps.conf`), games (`[gaming]`: packages and Flathub's Heroic together),
-   virtual machines and Docker (`[vm]`), Flatpak apps (`[flatpak]`), the login screen, the boot
-   splash and the boot menu ([above](#install)), snapshots on a btrfs root (`[snapshots]`),
-   autologin with Hyprdori's login screen (yes by default with encrypted drives). Then a last
-   "Continue?". More packages go in `[apps]` (repo, AUR, or a Flathub app ID).
+   one it's set up for (`hyprdori-hw numberpad`), desktop PC (`[desktop]`), which browsers, email
+   apps, terminal apps and additional apps ([above](#packages): `[browsers]`, `[email]`,
+   `[terminal]`, `[apps]` in `packages/apps.conf`), games (`[gaming]`: packages and Flathub's Heroic
+   together), virtual machines and Docker (`[vm]`), the login screen, the boot splash and the boot
+   menu ([above](#install)), snapshots on a btrfs root (`[snapshots]`), autologin with Hyprdori's
+   login screen (yes by default with encrypted drives). Then a last "Continue?". The questions are
+   together in `install.sh` under "Questions", their wording in the quotes after `ask` and `choose`.
 3. **pacman.conf:** multilib, colors, Pac-Man as the progress bar (`ILoveCandy`), parallel
    downloads. The ASUS-Linux project's own repo, `[ogc]`, isn't added: `hyprdori-ogc add` adds it
    later ([commands.md](commands.md#hyprdori-ogc)).
@@ -198,7 +209,7 @@ It runs these steps, in order:
    falls back to plain where a server has none (most routers); a connection set to a provider in the
    network dropdown requires TLS, the certificate checked. With no DNS from any connection it asks
    Quad9 or Cloudflare. When names don't resolve after the switch, it's put back as it was.
-8. **Shell:** zsh as your login shell, its plugins (`hyprdori-zsh-plugins`), yazi's plugins
+8. **Shell:** zsh as your login shell (its plugins are packages of `[core]`), yazi's plugins
    (`ya pkg install` from `yazi/.config/yazi/package.toml`), herdr's navigation plugin, Neovim's
    plugins at `lazy-lock.json`'s versions (the lock file unchanged; `init.lua` checks out lazy.nvim
    at its locked commit).
@@ -210,9 +221,10 @@ It runs these steps, in order:
    boots a snapshot read-only with a throwaway layer, `systemd.volatile=overlay`).
 10. **Theme:** the login screen if chosen (`sudo sddm/install.sh`, with autologin if chosen), tmux's
     theme plugin, what opens what where no such choices exist yet (`packages/mimeapps.list` copied
-    to `~/.config/mimeapps.list`: the web in Chromium, folders in yazi (in kitty), images in
-    swayimg, PDFs in zathura, video and sound in VLC, Office and OpenDocument files in LibreOffice
-    when it's installed), the browsers' color helper (`hyprdori-browser-theme-setup`), the theme
+    to `~/.config/mimeapps.list`: the web in the browser picked first, folders in yazi (in kitty),
+    images in swayimg, PDFs, e-books (EPUB, MOBI, FictionBook), XPS, PostScript, DjVu and comic
+    books in zathura, video and sound in mpv, Office and OpenDocument files in LibreOffice when it's
+    installed), the browsers' color helper (`hyprdori-browser-theme-setup`), the theme
     (`hyprdori-theme-set`), the first wallpaper (`hyprdori-wallpaper default`).
 11. **Boot**, for the chosen parts: with the splash or the login screen, the boot GPU's driver and
     NVIDIA's go into the initramfs; with the splash, the `plymouth` hook (after `systemd`, or after

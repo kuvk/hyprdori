@@ -341,7 +341,7 @@ def browsers(color: str) -> None:
 def set_shape(shape: str) -> None:
     if not write_if_changed(CURRENT_DIR / "shape", shape + "\n"):
         return
-    # templates that draw corners (lazygit)
+    # templates that draw corners (lazygit, mpv)
     generate(current_theme())
     # nvim watches the file
     if (

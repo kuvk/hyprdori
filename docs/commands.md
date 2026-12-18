@@ -232,7 +232,9 @@ only for the current theme) and `/live`, plus those in `~/.config/hyprdori/backg
 `hypr/hyprpaper.conf` reads), `lock.jpg` and `lock.json`. Cache: `~/.cache/wallpaper-thumbs/`.
 Errors go to the journal (`journalctl -t hyprdori-wallpaper`), and every step too with
 `WALLPAPER_DEBUG=1`. Runtime: `$XDG_RUNTIME_DIR/wallpaper/mpvpaper-<monitor>.pid` and
-`mpv-<monitor>.sock`. Login screen: `/var/lib/hyprdori/wallpaper`.
+`mpv-<monitor>.sock`. Login screen: `/var/lib/hyprdori/wallpaper`. mpvpaper runs with `no-config`:
+it would read the mpv player's config and scripts otherwise, and `mpv-mpris` would show the
+wallpaper in the bar's media controls.
 
 ### `hyprdori-convert-live-wallpapers`
 
@@ -540,7 +542,7 @@ Center in the background when installed. Your own additions go here. Called by a
 
 The default browser, opened, named or changed. Whatever the system has as its default web browser
 (`xdg-settings`, kept in `~/.config/mimeapps.list`) is what the browser key opens, links open in,
-and web apps prefer when it's a Chromium-based one. A fresh install's is Chromium.
+and web apps prefer when it's a Chromium-based one. A fresh install's is the one picked first.
 
 `hyprdori-browser [URL...]` (opens it: `SUPER+CTRL+Return`), `default` (its launcher entry), `list`
 (the Chromium-based browsers installed, the default marked), `set NAME` (a command from the list, or
@@ -844,12 +846,6 @@ pacman's `gpg.conf` names, else `keyserver.ubuntu.com`) and trusted (`pacman-key
 (`hyprdori-update`), never with `pacman -Sy` alone, which would leave a partial upgrade.
 `hyprdori-ogc remove`: `[ogc]` taken out again (the new file read back with `pacman-conf` first);
 the key and anything installed from it stay. Run by hand.
-
-### `hyprdori-zsh-plugins`
-
-Clones zsh's plugins (vi mode, syntax highlighting, completions, autosuggestions, history substring
-search) into `~/.local/share/zsh-plugins`, which `.zshrc` loads; one already there is left as it is.
-Called by `install.sh`.
 
 ### `hyprdori-hw`
 

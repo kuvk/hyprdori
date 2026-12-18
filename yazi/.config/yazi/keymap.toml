@@ -44,3 +44,8 @@ desc = "Bookmark this folder"
 on = ["b", "d"]
 run = "plugin places remove"
 desc = "Remove a bookmark"
+
+[[mgr.prepend_keymap]]
+on = "M"
+run = 'shell "mpv --player-operation-mode=pseudo-gui -- %s" --orphan'
+desc = "Play in mpv: this folder or file, or everything selected"

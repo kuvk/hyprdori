@@ -474,6 +474,7 @@ def load_theme(name: str) -> dict:
         "xft_hinting": "0" if hinting == "none" else "1",
         "decoration_layout": ":close" if shell["windowButtons"] else ":",
         "border_style": "single" if current_shape() == "square" else "rounded",
+        "mpv_radius": "0" if current_shape() == "square" else "8",
         "hypr_gaps_in": str(int(shell["gapsIn"])),
         "hypr_gaps_out": str(int(shell["gapsOut"])),
         "hypr_rounding": str(int(shell["radius"])),

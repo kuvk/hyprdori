@@ -245,6 +245,8 @@ hl.window_rule({
 -- Apps floating at a size relative to the screen
 local fitted = {
   { name = "zathura", class = "^org\\.pwmt\\.zathura$", fit = { 0.5, 1 } },
+  { name = "papers", class = "^org\\.gnome\\.Papers$", modal = false, fit = { 0.6, 1 } },
+  { name = "mpv", class = "^mpv$", fit = { 0.8, 0.8 } },
   {
     name = "qBittorrent",
     class = "^org\\.qbittorrent\\.qBittorrent$",
@@ -278,7 +280,7 @@ local fitted = {
 for _, app in ipairs(fitted) do
   fit_rule({
     name = app.name,
-    match = { class = app.class, title = app.title },
+    match = { class = app.class, title = app.title, modal = app.modal },
     fit = app.fit,
     min_height = app.min_height,
   })
@@ -303,7 +305,7 @@ end
 
 -- Apps drawn opaque and without blur: video, games, remote desktops, editors
 local opaque = {
-  { name = "vlc", class = "^vlc$" },
+  { name = "mpv", class = "^mpv$" },
   { name = "lutris", class = "^net\\.lutris\\.Lutris$" },
   { name = "heroic", class = ".*heroic.*" },
   { name = "gimp", class = "^gimp" },

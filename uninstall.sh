@@ -6,7 +6,7 @@
 # without asking, and so is the NumberPad's driver (hyprdori-asus-numberpad, Hyprdori's own
 # package) however it was installed. Left as they are: pacman.conf's repos and the mirrors (their .bak files are
 # the originals), the general services (network, bluetooth, ...), the GPU drivers in the
-# initramfs, apps' own plugins (Neovim, zsh, yazi) and GNOME settings (fonts, cursor, icons).
+# initramfs, apps' own plugins (Neovim, yazi) and GNOME settings (fonts, cursor, icons).
 #
 #   ~/.src/hyprdori/uninstall.sh
 #   curl -fsSL https://raw.githubusercontent.com/kuvk/hyprdori/main/uninstall.sh | bash
@@ -406,8 +406,17 @@ PY
         done
         run find "$HOME/.hyprdori-backup" -depth -type d -empty -delete
     fi
-    # What opens what, when install.sh made the file and it's still as it was
-    if grep -qx "$HOME/.config/mimeapps.list" < <(logged file) && cmp -s "$HOME/.config/mimeapps.list" "$hyprdori/packages/mimeapps.list"; then
+    # What opens what, when install.sh made the file and it's still as it was: the repo's, with the
+    # browser picked at install in place of chromium.desktop, or without its lines for none
+    local browser='' change='s/^//'
+    read -r browser < <(logged browser) || true
+    case $browser in
+        '') ;;
+        none) change='/=chromium\.desktop$/d' ;;
+        *) change="s/=chromium\.desktop$/=$browser/" ;;
+    esac
+    if grep -qx "$HOME/.config/mimeapps.list" < <(logged file) &&
+        cmp -s "$HOME/.config/mimeapps.list" <(sed "$change" "$hyprdori/packages/mimeapps.list"); then
         run rm -f "$HOME/.config/mimeapps.list"
     fi
     # The login shell from before

@@ -321,12 +321,12 @@ running as you.
 <!-- prettier-ignore -->
 | Change | Updates live | Updates later | Needs a rerun |
 |---|---|---|---|
-| Theme (SUPER+CTRL+T) | shell, Hyprland borders, kitty, Neovim, btop, cava, tmux, yazi, browsers, GTK mode, fastfetch output, the wallpaper (when it follows the theme) | GTK/Qt/KDE app colors, Firefox and Thunderbird when reopened; Obsidian's vaults (its Hyprdori theme); login screen at logout; starship next prompt; lazygit next start | Plymouth, Limine (the Update notification, or `hyprdori-theme-boot`) |
+| Theme (SUPER+CTRL+T) | shell, Hyprland borders, kitty, Neovim, btop, cava, tmux, yazi, browsers, GTK mode, fastfetch output, the wallpaper (when it follows the theme) | GTK/Qt/KDE app colors, Firefox and Thunderbird when reopened; Obsidian's vaults (its Hyprdori theme); login screen at logout; starship next prompt; lazygit and mpv next start | Plymouth, Limine (the Update notification, or `hyprdori-theme-boot`) |
 | Accent or second accent | same as a theme change | same | same |
 | Fonts | shell, kitty, GTK (gsettings) | Qt apps when reopened; login screen at logout | |
 | Text size | shell, kitty, GTK font size | Qt apps and apps that cache fonts, when reopened | |
 | Cursor, icons | Hyprland, GTK | Qt apps, XWayland apps when reopened; login screen at logout | |
-| Corner radius / Game mode | shell, Hyprland, tmux, yazi, starship, btop, LazyGit, Neovim's status line | Neovim's windows when next opened; its command line, search and completion menu after a restart | |
+| Corner radius / Game mode | shell, Hyprland, tmux, yazi, starship, btop, LazyGit, Neovim's status line | mpv's lists at its next start; Neovim's windows when next opened; its command line, search and completion menu after a restart | |
 | Lock screen settings (Style) | lock screen (also one that's up) | login screen at logout | |
 | Wallpaper | desktop (the lock and login screens show the theme's background or their own image, not the wallpaper) | | |
 | Logo file | | fastfetch next run | wallpaper, Plymouth, Limine |

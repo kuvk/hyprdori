@@ -15,14 +15,20 @@
 # Steps: pacman.conf (multilib), mirrors (reflector), config links (stow; files in the way go to
 # ~/.hyprdori-backup), packages (packages/*.conf by detected hardware and answers), Flatpak,
 # services (and on ASUS laptops the NVIDIA card's power settings, and the NumberPad's driver where
-# the touchpad has one), zsh and its plugins, the theme (and the login screen,
-# with autologin if chosen), snapshots on a btrfs root (snapper), then boot: the initramfs, the
-# splash, the menu and its kernel options.
+# the touchpad has one), zsh, the theme (and the login screen, with autologin if chosen),
+# snapshots on a btrfs root (snapper), then boot: the initramfs, the splash, the menu and its
+# kernel options.
 #
 #   install.sh --dry-run   what an install would do on this machine, and nothing done: the same
 #                          questions (their defaults, when not run in a terminal), then the
 #                          hardware found, the packages not installed yet, the files in the way of
 #                          the links, the services and what the boot step would find. No password.
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
 set -euo pipefail
 # Ctrl+C stops it here. paru and pacman catch it and exit with an error, which bash would
 # otherwise take for a failed step and go on to the next one
@@ -32,7 +38,15 @@ stopped() {
 }
 trap stopped INT
 dry=false
-[[ ${1:-} == --dry-run ]] && dry=true
+for arg; do
+    case $arg in
+        --dry-run) dry=true ;;
+        *)
+            echo "install.sh: unknown option '$arg'; nothing done" >&2
+            echo "usage: $0 [--dry-run | --help]" >&2; exit 1
+            ;;
+    esac
+done
 
 hyprdori=$(dirname "$(readlink -f "$0")")
 # Not stowed; hyprdori-update's Links step has the same list (hyprdori-check compares them)
@@ -57,6 +71,64 @@ ask() {
     read -r -p "$1 $hint " answer </dev/tty
     [[ ${answer:-$2} =~ ^[yY] ]]
 }
+# choose "question" SECTION DEFAULT: the names of a section of apps.conf as a numbered list, each
+# with its comment from there, and which ones to install. The ones typed go to picks, in the order
+# typed. Enter picks the ones installed already, or where none is, DEFAULT (a name, all or none)
+picks=()
+choose() {
+    local section=$2 default=$3 names=() notes=() preset=() taken=() answer='' name note i
+    while IFS=$'\t' read -r name note; do
+        names+=("$name")
+        if pacman -Q "$name" &>/dev/null; then
+            preset+=("${#names[@]}")
+            note="(installed) $note"
+        fi
+        notes+=("$note")
+    done < <(notes_of "$section")
+    ((${#names[@]})) || return 0
+    if ((${#preset[@]} == 0)); then
+        for i in "${!names[@]}"; do
+            [[ $default == all || $default == "${names[i]}" ]] && preset+=($((i + 1)))
+        done
+    fi
+    default=${preset[*]:-n}
+    ((${#preset[@]} > 1 && ${#preset[@]} == ${#names[@]})) && default=a
+    printf '\n%s ([%s] in packages/apps.conf)\n' "$1" "$section"
+    for i in "${!names[@]}"; do
+        printf '  %2d) %-18s %s\n' $((i + 1)) "${names[i]}" "${notes[i]}"
+    done
+    while true; do
+        if $dry && [[ ! -t 0 ]]; then
+            echo "Numbers (1 3), a for all, n for none [$default]"
+        else
+            read -r -p "Numbers (1 3), a for all, n for none [$default]: " answer </dev/tty
+        fi
+        answer=${answer:-$default}
+        taken=()
+        case ${answer,,} in
+            a | all) taken=("${names[@]}") ;;
+            n | none) ;;
+            *)
+                for i in ${answer//[!0-9]/ }; do
+                    i=$((10#$i))
+                    ((i >= 1 && i <= ${#names[@]})) || {
+                        taken=()
+                        break
+                    }
+                    [[ " ${taken[*]} " == *" ${names[i - 1]} "* ]] || taken+=("${names[i - 1]}")
+                done
+                # nothing usable typed: asked again
+                ((${#taken[@]})) || {
+                    note "Numbers from 1 to ${#names[@]}, a or n."
+                    answer=''
+                    continue
+                }
+                ;;
+        esac
+        break
+    done
+    picks+=("${taken[@]}")
+}
 # The package files: a section is named after what installs it (a list, a boot part, or several
 # joined by "+" that must all be chosen), one name a line under it
 package_files=("$hyprdori/packages/system.conf" "$hyprdori/packages/apps.conf")
@@ -66,6 +138,13 @@ entries() {
     awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, "") }
         /^\[.+\]$/ { section = substr($0, 2, length($0) - 2); next }
         $0 != "" && section != "" { print section, $0 }' "${package_files[@]}"
+}
+# The names of one section, each followed by a tab and the comment on its line
+notes_of() {
+    awk -v s="$1" '/^\[.+\]/ { section = $1; next }
+        section == "[" s "]" && !/^[[:space:]]*(#|$)/ {
+            name = $1; sub(/^[^#]*#?[[:space:]]*/, ""); print name "\t" $0
+        }' "${package_files[@]}"
 }
 # The names of one section
 list() { entries | awk -v s="$1" '$1 == s { print $2 }'; }
@@ -85,11 +164,17 @@ in_the_way() {
         done < <(find "$hyprdori/$name" \( -type f -o -type l \) -print0)
     done
 }
-# The names of the sections whose lists and boot parts are all chosen. With "needed", only the
-# sections of needed_lists
+# The sections picked from name by name (choose), in the order they're asked
+pick_lists=(browsers email terminal apps)
+# The names picked from those, and the names of the sections whose lists, boot parts and picked
+# apps ([spotify-launcher]) are all chosen. With "needed", only the sections of needed_lists
 chosen_names() {
-    local chosen=" ${groups[*]} ${parts[*]} " section name part ok need=()
+    local chosen=" ${groups[*]} ${parts[*]} ${picks[*]} " section name part ok need=()
     while read -r section name; do
+        if [[ " ${pick_lists[*]} " == *" $section "* ]]; then
+            [[ ${1:-} != needed && " ${picks[*]} " == *" $name "* ]] && echo "$name"
+            continue
+        fi
         [[ ${1:-} == needed && " ${needed_lists[*]} " != *" $section "* ]] && continue
         ok=true
         IFS=+ read -ra need <<<"$section"
@@ -106,12 +191,30 @@ wanted_packages() {
 }
 # The packages the config can't do without: [core], the lists the hardware picked (the GPU's
 # driver, a virtual machine's agent) and the chosen boot parts' own. Without one of them the
-# install stops after the packages; the sections that were asked about ([apps], [gaming], ...)
+# install stops after the packages; what was picked or asked about ([apps], [gaming], ...)
 # and those of several parts ([menu+snapshots]) only say what failed.
 needed_lists=(core guest nvidia intel amd hybrid menu splash login)
 needed_packages() {
     local name
     chosen_names needed | while read -r name; do is_flathub "$name" || echo "$name"; done | sort -u
+}
+# The launcher entry of the first browser picked that installed: the one in its package that opens
+# web links (the one Hyprdori's table of browsers names, where a package has several)
+first_browser() {
+    local name entries=() entry
+    for name in "${picks[@]}"; do
+        grep -qx "$name" < <(list browsers) || continue
+        mapfile -t entries < <(pacman -Qlq "$name" 2>/dev/null | grep '/applications/.*\.desktop$' |
+            xargs -r grep -l 'x-scheme-handler/https' | xargs -r -n1 basename)
+        ((${#entries[@]})) || continue
+        for entry in "${entries[@]}"; do
+            grep -qw -- "$entry" "$hyprdori/local/.local/lib/hyprdori/browsers" && {
+                echo "$entry"; return
+            }
+        done
+        echo "${entries[0]}"
+        return
+    done
 }
 # What this changes outside the home folder, and what it installs, a line each, so uninstall.sh
 # undoes exactly that (and offers to remove exactly those packages)
@@ -122,7 +225,7 @@ record() {
 }
 # A file on the ESP or in /boot, which may be readable by root only
 on_esp() { [[ -e $1 ]] || { ! $dry && sudo test -e "$1"; } 2>/dev/null; }
-# Every Flathub app of the chosen sections ([flatpak], [gaming])
+# Every Flathub app of the chosen sections ([gaming])
 wanted_flatpaks() {
     local name
     chosen_names | while read -r name; do is_flathub "$name" && echo "$name"; done | sort -u
@@ -278,6 +381,9 @@ laptop=false asus_laptop=false
 guest=false
 "$hw" vm && guest=true
 
+# --- Questions ----------------------------------------------------------------------------------
+# Every question is from here to "Continue?", its wording in the quotes after ask (y or n after it
+# is what Enter picks) or choose. --dry-run shows them all and changes nothing.
 groups=(core)
 $guest && groups+=(guest)
 has_gpu 0x10de && groups+=(nvidia)
@@ -303,14 +409,17 @@ fi
 if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB ([desktop] in packages/system.conf)?" "$($laptop || $guest && echo n || echo y)"; then
     groups+=(desktop)
 fi
-ask "Additional apps: GIMP, Thunderbird, Firefox, LibreOffice, Brave, LocalSend and more ([apps] in packages/apps.conf)?" y && groups+=(apps)
+choose "Browsers: which ones? The first number typed is the default browser" browsers chromium
+choose "Email: which apps?" email none
+choose "Terminal apps: which ones?" terminal all
+choose "Additional apps: which ones?" apps all
+echo
 if ask "Gaming: Steam, Lutris, Gamescope, ProtonUp-Qt, and Heroic from Flathub ([gaming] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(gaming)
 fi
 if ask "Virtual machines and Docker ([vm] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
     groups+=(vm)
 fi
-ask "Flatpak apps: Flatseal ([flatpak] in packages/apps.conf)?" y && groups+=(flatpak)
 # The boot menu, splash and login screen ([menu], [splash], [login] in packages/system.conf):
 # each only when chosen, and kept once set up (uninstall.sh removes them). What's there already
 # picks the defaults
@@ -433,7 +542,7 @@ encrypted disk still protects it)."
 fi
 
 echo
-echo "Package lists: ${groups[*]}; boot parts: ${parts[*]:-none}$([[ $autologin == --autologin ]] && echo "; autologin")"
+echo "Package lists: ${groups[*]}; picked: ${picks[*]:-none}; boot parts: ${parts[*]:-none}$([[ $autologin == --autologin ]] && echo "; autologin")"
 if $dry; then
     dry_report
     exit 0
@@ -593,7 +702,7 @@ fi
 # language; those there already stay
 xdg-user-dirs-update && echo "The home folder's folders are there (~/.config/user-dirs.dirs names them)"
 
-# Flathub's apps: the chosen sections' ([flatpak], [gaming])
+# Flathub's apps: the chosen sections' ([gaming], which has flatpak too)
 mapfile -t apps < <(wanted_flatpaks)
 if ((${#apps[@]})); then
     step "Flatpak"
@@ -695,8 +804,6 @@ if [[ $(getent passwd "$USER" | cut -d: -f7) != */zsh ]]; then
 else
     echo "Already zsh."
 fi
-# zsh's plugins (vi mode, highlighting, suggestions, completions, history search)
-"$HOME/.local/bin/hyprdori-zsh-plugins"
 # yazi's plugins from its package list (yazi/.config/yazi/package.toml: full-border, at the
 # version it names)
 command -v ya >/dev/null && { ya pkg install >/dev/null || note "Couldn't install yazi's plugins (ya pkg install)"; }
@@ -718,11 +825,24 @@ step "Theme"
 # the theme's colors into it now
 tmux_theme="$HOME/.tmux/plugins/catppuccin/tmux"
 [[ -d $tmux_theme ]] || git clone -q -b v2.3.2 https://github.com/catppuccin/tmux.git "$tmux_theme"
-# What opens what, on a machine that has no such choices yet: the web in Chromium (the default
-# browser; hyprdori-browser set changes it), images in swayimg, PDFs in zathura, video and
-# sound in VLC. The file is the machine's own afterwards: an existing one is left as it is
+# What opens what, on a machine that has no such choices yet: the web in the browser picked first
+# (hyprdori-browser set changes it), images in swayimg, PDFs in zathura, video and sound in mpv.
+# The file is the machine's own afterwards: an existing one is left as it is
 mimeapps=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
-[[ -e $mimeapps ]] || { install -Dm644 "$hyprdori/packages/mimeapps.list" "$mimeapps" && record file "$mimeapps"; }
+if [[ ! -e $mimeapps ]]; then
+    browser=$(first_browser)
+    mkdir -p "$(dirname "$mimeapps")"
+    # chromium.desktop stands for the browser in the repo's file; with none, its lines are left out
+    if [[ -n $browser ]]; then
+        sed "s/=chromium\.desktop$/=$browser/" "$hyprdori/packages/mimeapps.list" >"$mimeapps"
+    else
+        sed '/=chromium\.desktop$/d' "$hyprdori/packages/mimeapps.list" >"$mimeapps"
+    fi
+    record file "$mimeapps"
+    # which one it was written with, so uninstall.sh can tell whether it's still as it was
+    record browser "${browser:-none}"
+    echo "The default browser: ${browser:-none}"
+fi
 # The browsers' color policy helper, so the theme below colors the Chromium-based browsers too
 sudo "$HOME/.local/bin/hyprdori-browser-theme-setup" >/dev/null
 "$HOME/.local/bin/hyprdori-theme-set"
