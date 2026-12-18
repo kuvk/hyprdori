@@ -171,7 +171,8 @@ Item {
                 anchors.centerIn: parent
                 width: 135
                 height: 135
-                source: "file://" + Quickshell.env("HOME") + "/.face"
+                // only when shown: with the avatar off there's often no ~/.face to load
+                source: Config.lockAvatar ? "file://" + Quickshell.env("HOME") + "/.face" : ""
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 270
                 sourceSize.height: 270
