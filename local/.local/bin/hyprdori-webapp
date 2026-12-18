@@ -195,8 +195,20 @@ def remove(name: str) -> None:
     raise SystemExit(f"No web app named {name!r} (see: hyprdori-webapp list)")
 
 
+# What to do without a Chromium-based browser: in the window, in a notification, on the command line
+NO_BROWSER = ["No Chromium-based browser is installed, and web apps need one:",
+              "Chromium, Brave, Chrome or Vivaldi. Install one (paru -S chromium),",
+              "then open this window again."]
+
+
 def launch(url: str, preferred: str | None = None) -> None:
     # the entry's browser, or the first installed if that one's gone
+    if not installed_browsers():
+        site = urllib.parse.urlsplit(normalize_url(url)).hostname or url
+        subprocess.run([str(HOME / ".local/bin/hyprdori-notify"), "webapps", f"{site} can't open",
+                        "Web apps need a Chromium-based browser (Chromium, Brave, Chrome or Vivaldi). "
+                        "Install one: paru -S chromium"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        raise SystemExit(f"{site}: no Chromium-based browser to open it in")
     b = browser(preferred) if preferred and shutil.which(preferred) else browser()
     # own session: the window outlives whatever started it
     subprocess.Popen([b, f"--app={normalize_url(url)}"], start_new_session=True,
@@ -259,7 +271,7 @@ def install_some() -> int:
     """The browser, then name, address and icon for as many apps as wanted."""
     browsers = installed_browsers()
     if not browsers:
-        print("  Web apps need a Chromium-based browser (Brave, Chromium, Chrome or Vivaldi).")
+        print("\n".join("  " + line for line in NO_BROWSER))
         return 1
     b = browsers[0] if len(browsers) == 1 else present("choose", "Browser", *browsers, capture=True).stdout.strip()
     status = 0
@@ -310,10 +322,15 @@ def uninstall_some() -> int:
                 return 1
 
 
+def explain() -> list[str]:
+    """The window's explanation, with what's missing when no browser can run web apps."""
+    return EXPLAIN + ([""] + NO_BROWSER if not installed_browsers() else [])
+
+
 def in_window() -> int:
     """The window: what a web app is, then list, install or uninstall, until Close."""
     present("header")
-    present("box", *EXPLAIN)
+    present("box", *explain())
     status = 0
     actions = {ACTIONS[0]: lambda: list_apps() or 0, ACTIONS[1]: install_some, ACTIONS[2]: uninstall_some}
     while True:
@@ -328,7 +345,7 @@ def in_window() -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--window"]:
-        rows = present("rows", str(len(EXPLAIN)), str(len(ACTIONS) + 1), capture=True).stdout.strip() or "30"
+        rows = present("rows", str(len(explain())), str(len(ACTIONS) + 1), capture=True).stdout.strip() or "30"
         os.execv(str(PRESENT), [str(PRESENT), "window", "hyprdori-window", "Manage WebApps", "--rows", rows,
                                 str(SELF), "--in-window"])
     if argv[:1] == ["--in-window"]:

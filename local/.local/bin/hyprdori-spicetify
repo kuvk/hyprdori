@@ -64,7 +64,17 @@ missing() {
     [[ -t 1 ]] && echo "$1"
     exit 0
 }
-command -v spicetify >/dev/null || missing "Spicetify isn't installed (spicetify-cli)."
+if ! command -v spicetify >/dev/null; then
+    # once, when Spotify closes (the shell): the notification isn't repeated at every close
+    told=${XDG_STATE_HOME:-$HOME/.local/state}/hyprdori/spicetify-missing
+    if [[ ${1:-} == --wait && ! -e $told ]]; then
+        mkdir -p "${told%/*}" && : >"$told"
+        "$HOME/.local/bin/hyprdori-notify" spotify "Spotify's colors need spicetify-cli" \
+            "Update installs it (hyprdori-update), or: paru -S spicetify-cli" 2>/dev/null
+    fi
+    missing "Spicetify isn't installed (spicetify-cli)."
+fi
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/hyprdori/spicetify-missing"
 # Spotify installed (spotify-launcher downloads it on the first start), run, logged in
 [[ -x $spotify/spotify ]] || missing "Spotify isn't there yet: open it once (it downloads itself), log in, close it."
 grep -q '^autologin\.' "$prefs" 2>/dev/null || missing "Log in to Spotify once, then close it."

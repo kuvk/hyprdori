@@ -3,10 +3,12 @@
 # to from the boot menu (the newest 5 kept); then pacman and AUR packages (paru shows Arch news
 # first), Flatpak apps, the Limine menu when Limine or the kernels changed, Neovim plugins and
 # Mason tools, spicetify, Hyprdori itself (main pulled from GitHub, a fast-forward only), its
-# links and new migrations (hyprdori-migrate), and newer NVIDIA power settings and NumberPad
-# driver where they're installed (hyprdori-nvidia-power, hyprdori-numberpad). Then lists new
-# .pacnew files and says when a reboot is needed. DaVinci Resolve is left out: hyprdori-davinci
-# installs it from the zip downloaded by hand, whatever the AUR has.
+# links and new migrations (hyprdori-migrate), what goes with an app installed by hand since
+# (packages/apps.conf: spicetify-cli with Spotify; herdr's navigation plugin), and newer NVIDIA
+# power settings and NumberPad driver where they're installed (hyprdori-nvidia-power,
+# hyprdori-numberpad). Then lists new .pacnew files and says when a reboot is needed. DaVinci
+# Resolve is left out: hyprdori-davinci installs it from the zip downloaded by hand, whatever
+# the AUR has.
 #
 #   hyprdori-update           all of it, asking before each package transaction
 #   hyprdori-update --yes     no questions from paru, pacman or flatpak
@@ -369,6 +371,35 @@ fi
 
 step "Migrations"
 "$hyprdori/local/.local/bin/hyprdori-migrate" || note "A migration failed; hyprdori-update tries it again."
+
+# --- What goes with an app installed since by hand, which paru doesn't bring: a section of
+# packages/apps.conf named after an installed app ([spotify-launcher]: spicetify-cli), and herdr's
+# navigation plugin, as install.sh adds them ----------------------------------------------------
+declare -A have=()
+while read -r pkg; do have[$pkg]=1; done < <(pacman -Qq)
+companions=()
+while read -r app pkg; do
+    [[ -n ${have[$app]:-} && -z ${have[$pkg]:-} ]] && companions+=("$pkg")
+done < <(awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, "") }
+    /^\[.+\]$/ { section = substr($0, 2, length($0) - 2); next }
+    $0 != "" && section !~ /\+/ { print section, $0 }' "$hyprdori/packages/apps.conf")
+herdr_plugin=false
+command -v herdr >/dev/null && ! grep -q vim-herdr-navigation < <(herdr plugin list 2>/dev/null) && herdr_plugin=true
+if ((${#companions[@]})) || $herdr_plugin; then
+    step "With the apps"
+    if ((${#companions[@]})); then
+        echo "For the apps installed since: ${companions[*]}"
+        if $yes; then
+            paru -S --needed --noconfirm "${companions[@]}"
+        else
+            paru -S --needed "${companions[@]}"
+        fi || note "Not installed; hyprdori-update offers them again."
+    fi
+    if $herdr_plugin; then
+        herdr plugin install --yes paulbkim-dev/vim-herdr-navigation >/dev/null &&
+            echo "herdr's navigation plugin installed." || note "Couldn't install herdr's navigation plugin."
+    fi
+fi
 
 # The NVIDIA power settings and the NumberPad's driver, packages of Hyprdori's own
 # (packages/nvidia-laptop-power-cfg, packages/asus-numberpad): built again when the repo's PKGBUILD

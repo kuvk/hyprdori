@@ -74,7 +74,8 @@ Singleton {
             "Wallpapers": Icons.image,
             "Screenshot": Icons.camera,
             "Screen recording": Icons.video,
-            "Bluetooth": Icons.bluetooth
+            "Bluetooth": Icons.bluetooth,
+            "Web apps": Icons.globe
         })
 
     // The body is markup (the notification spec's), and its pictures are kept only from a local

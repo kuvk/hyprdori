@@ -78,7 +78,9 @@ web apps need a Chromium-based one.
 
 **Adding:** more packages go in `[apps]`, or a browser in `[browsers]`, from the repos, the AUR or
 Flathub. `install.sh` installs them with the rest; on a machine already installed, install them by
-hand (`paru -S NAME`, `flatpak install flathub ID`) or run `install.sh` again.
+hand (`paru -S NAME`, `flatpak install flathub ID`) or run `install.sh` again. An app installed by
+hand gets what goes with it (its section, such as `[spotify-launcher]`) at the next
+`hyprdori-update`, or at once from `install.sh` run again.
 
 **Removing:** anything in `apps.conf` is safe to take out: Hyprdori works without all of it. In
 `system.conf`, `[core]` is what the config uses: a package taken out there leaves a part without

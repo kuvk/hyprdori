@@ -7,7 +7,7 @@
 #   hyprdori-notify SENDER TITLE [BODY] [notify-send's options...]
 #
 # SENDER: theme, wallpapers, update, boot, lock, session, spotify, sysinfo, osd, hyprland,
-# screenshot, record, bluetooth. What follows goes to notify-send as it is (-u critical,
+# screenshot, record, bluetooth, webapps. What follows goes to notify-send as it is (-u critical,
 # -A update=Update, -c x-hyprdori.hint for a smaller key hint as the body), and what notify-send
 # prints (the button clicked) is printed.
 
@@ -32,8 +32,9 @@ case $1 in
     screenshot) sender=(-a Screenshot) ;;
     record) sender=(-a "Screen recording") ;;
     bluetooth) sender=(-a Bluetooth -i bluetooth) ;;
+    webapps) sender=(-a "Web apps") ;;
     *)
-        echo "hyprdori-notify: no sender $1 (theme, wallpapers, update, boot, lock, session, spotify, sysinfo, osd, hyprland, screenshot, record, bluetooth)" >&2; exit 1
+        echo "hyprdori-notify: no sender $1 (theme, wallpapers, update, boot, lock, session, spotify, sysinfo, osd, hyprland, screenshot, record, bluetooth, webapps)" >&2; exit 1
         ;;
 esac
 shift

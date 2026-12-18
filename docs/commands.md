@@ -186,8 +186,9 @@ Adwaita's colors, not `gtk.css`). A `userChrome.css` or `userContent.css` of the
 left alone, and wins. The rest of `user.js` is kept. Shown after the app's next start; Firefox's and
 Thunderbird's theme must be "System theme — auto".
 
-`hyprdori-theme-set` does the same on every run (also at login), so a profile made after the install
-is set up at the next login or theme switch. `hyprdori-mozilla-theme` does it now and says what
+`hyprdori-theme-set` does the same on every run (also at login), and the shell runs this when the
+last Firefox, Zen or Thunderbird window closes (`services/System.qml`), so a profile made after the
+install is themed from the app's second start. `hyprdori-mozilla-theme` does it now and says what
 changed; `--remove` takes the links and the block out (the prefs stay in `prefs.js`), until
 `hyprdori-theme-set` runs next. `uninstall.sh` runs `--remove`.
 
@@ -357,8 +358,8 @@ running, a notification. Called by `hyprdori-mode`, `hyprdori-single-window`,
 
 A notification from one of the commands, with the sender's name and icon kept in one place, so every
 notification of a kind looks the same. The shell knows the senders by these names
-(`services/Notifs.qml` gives Theme, Wallpapers, Screenshot, Screen recording and Bluetooth the bar's
-own icons). Without `notify-send` installed nothing happens.
+(`services/Notifs.qml` gives Theme, Wallpapers, Screenshot, Screen recording, Bluetooth and Web apps
+the bar's own icons). Without `notify-send` installed nothing happens.
 
 `hyprdori-notify SENDER TITLE [BODY] [notify-send's options...]`. What follows SENDER goes to
 `notify-send` as it is (`-u critical`, `-A update=Update` for a button, `-c x-hyprdori.hint` for a
@@ -380,6 +381,7 @@ smaller key hint as the body), and the button clicked is printed.
 | `screenshot` | Screenshot | `hyprdori-screenshot`: saved and copied, with an Edit button (satty) |
 | `record` | Screen recording | `hyprdori-record`: saved (a frame, its length and size, an Open button), or failed |
 | `bluetooth` | Bluetooth | `hyprdori-bluetooth`: a pairing to confirm (Confirm, Deny), a code to type on the device, or a failed pairing |
+| `webapps` | Web apps | `hyprdori-webapp`: a web app that can't open, with no Chromium-based browser installed |
 
 ### `hyprdori-nightlight`
 
@@ -569,7 +571,9 @@ browser when it's one of those, else the first installed. Their windows are name
 Brave and `chrome-<site>…` in Chromium and Chrome (the entries' `StartupWMClass`, which the bar uses
 for their icon and name; Hyprland's web app rules match both). Entries:
 `~/.local/share/applications/webapp-*.desktop`; icons: `~/.local/share/icons/hicolor/256x256/apps/`.
-Icons from a URL, a file, dashboardicons.com, or the site's favicon.
+Icons from a URL, a file, dashboardicons.com, or the site's favicon. With no Chromium-based browser
+installed, the window says so above its choices (and Install does), and an entry's launch fails with
+a notification (`webapps`) naming the site and how to install one (`paru -S chromium`).
 
 ### `hyprdori-spicetify`
 
@@ -583,14 +587,16 @@ config pointed at Spotify as spotify-launcher installs it
 preprocessing is outdated, and when Spotify updated itself (spotify-launcher, on opening; that also
 undoes the patch) the old backup cleared and a new one made (`clear`, `backup apply`). Only once
 Spotify has run with you logged in (`autologin.` in `~/.config/spotify/prefs`) and is closed;
-otherwise nothing (in a terminal it says what's missing). Done means our theme and a backup from the
-Spotify installed now (spotify-launcher's `state.json`): after Spotify updates itself, it's not
-done, and the next chance applies it again. `hyprdori-spicetify` (if not done), `--force` (again),
-`--wait` (after up to 20 s for Spotify to exit), `--check` (exit 0 if done). Called by
-`hyprdori-autostart` at every login, by the shell with `--wait` whenever Spotify's window closes
-(`services/System.qml`; a few file checks once done), by the update window's **Spotify's theme**;
-`hyprdori-update` runs `--force` once it's set up (Spotify closed; open, it says to close it and run
-that).
+otherwise nothing (in a terminal it says what's missing). Without `spicetify-cli` (Spotify installed
+by hand, without its `[spotify-launcher]` companion), the first close of Spotify brings a
+notification saying so, once (`~/.local/state/hyprdori/spicetify-missing` until it's installed).
+Done means our theme and a backup from the Spotify installed now (spotify-launcher's `state.json`):
+after Spotify updates itself, it's not done, and the next chance applies it again.
+`hyprdori-spicetify` (if not done), `--force` (again), `--wait` (after up to 20 s for Spotify to
+exit), `--check` (exit 0 if done). Called by `hyprdori-autostart` at every login, by the shell with
+`--wait` whenever Spotify's window closes (`services/System.qml`; a few file checks once done), by
+the update window's **Spotify's theme**; `hyprdori-update` runs `--force` once it's set up (Spotify
+closed; open, it says to close it and run that).
 
 ### `hyprdori-vm-clipboard`
 
@@ -625,12 +631,14 @@ git changes nothing and the update names the file to commit or undo; local commi
 another branch checked out, leave the repo as it is, with a note), the links (the repo's folders
 stowed again, as `install.sh` does: files added since the install linked, removed ones unlinked;
 with a file in the way it lists it and changes nothing), then Hyprdori's new migrations
-(`hyprdori-migrate`), and the NVIDIA power settings and the NumberPad's driver where they're
-installed (`hyprdori-nvidia-power install`, `hyprdori-numberpad install`, which build them again
-only when the repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot. With
-snapshots (snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/` ("Before
-update DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the boot
-menu. On battery it first asks whether to go on, keeps the machine awake while it runs
+(`hyprdori-migrate`), what goes with an app installed by hand since (a section of
+`packages/apps.conf` named after an installed app, such as `[spotify-launcher]`'s `spicetify-cli`,
+and herdr's navigation plugin), and the NVIDIA power settings and the NumberPad's driver where
+they're installed (`hyprdori-nvidia-power install`, `hyprdori-numberpad install`, which build them
+again only when the repo's PKGBUILD is newer); lists new `.pacnew` files and says when to reboot.
+With snapshots (snapper's `root` config, `install.sh` on a btrfs root) it first takes one of `/`
+("Before update DATE", the newest 5 kept, cleaned up at once), which limine-snapper-sync puts in the
+boot menu. On battery it first asks whether to go on, keeps the machine awake while it runs
 (`hyprdori-awake`), and asks for the password once at the start (`hyprdori-sudo-hold`). Ctrl+C stops
 it; when a step that runs through sudo (the snapshot, the packages, the boot menu) didn't finish, it
 asks whether to go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or

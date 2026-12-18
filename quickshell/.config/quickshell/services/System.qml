@@ -59,6 +59,15 @@ Singleton {
             root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-spicetify", "--wait"]);
     }
 
+    // Firefox's, Zen's and Thunderbird's colors (hyprdori-mozilla-theme): a profile made since
+    // login is set up when the app's last window closes, so its next start is in the theme's
+    // colors without waiting for the next login or theme switch; nothing to do once set up
+    readonly property bool mozillaOpen: ToplevelManager.toplevels.values.some(t => /^(firefox|zen|thunderbird)$/i.test(t.appId ?? ""))
+    onMozillaOpenChanged: {
+        if (!mozillaOpen)
+            root.launch([Quickshell.env("HOME") + "/.local/bin/hyprdori-mozilla-theme"]);
+    }
+
     // Updates the weekly check found (hyprdori-update --notify keeps the count in
     // ~/.local/state/hyprdori/updates-waiting until they're installed): the update button's dot
     property int updatesWaiting: 0
