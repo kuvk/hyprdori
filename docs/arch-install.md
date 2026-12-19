@@ -31,12 +31,15 @@ running it again starts the drives over.
 
 ## The questions
 
-It asks everything first, then shows a summary and asks once more before changing anything.
+It asks everything first, in Hyprdori's `install.sh` blocks (`==>` a title, `*` notes, the questions
+with their defaults in brackets, `->` the answer), then shows a summary: the drives and what goes on
+each, encryption, the file system, swap, the kernels, the packages pacstrap installs, the names, and
+the boot menu. It asks once more, ERASE or INSTALL typed, before changing anything.
 
 <!-- prettier-ignore -->
 | Question | Default | Notes |
 |---|---|---|
-| Console keyboard layout | `us` | `localectl list-keymaps` lists them |
+| Keyboard layout | `us` | `localectl list-keymaps` lists them |
 | Locales | `en_US.UTF-8` | space-separated; the first is the system's |
 | Time zone | `UTC` | `Region/City`, as `timedatectl list-timezones` lists them |
 | Hostname | `arch` (`archvm` in a VM) | |
@@ -46,8 +49,8 @@ It asks everything first, then shows a summary and asks once more before changin
 | Space left free at the end | 0 GiB | for another system later |
 | Encryption | yes | LUKS2 on every part, one password at every boot; asked whether it's the user's password too (no by default) |
 | File system | btrfs | btrfs: subvolumes `@`, `@home`, `@log`, `@pkg`, `@snapshots` (zstd, noatime), which Hyprdori's snapshots use. ext4: a root of a size asked (300 GiB, 20 in a VM), home gets the rest |
-| Swap | zram | zram (compressed in memory, up to half of it), disk (a volume to hibernate to: memory + 4 GiB by default) or none |
-| linux-lts | no | a second kernel to boot when a new one misbehaves; also later: install it, then the update window's "Boot menu and splash" |
+| Swap | zram | zram (compressed in memory, up to half of it), disk (a volume to hibernate to: memory + 4 GiB by default, at most what fits beside the root) or none |
+| Second kernel (linux-lts) | no | a second kernel to boot when a new one misbehaves; also later: install it, then the update window's "Boot menu and splash" |
 
 With Windows on a drive that stays, the summary also notes what to do first: BitLocker's recovery
 key, Fast Startup off, and Windows keeping the clock in UTC. Dual-booting with Windows isn't tested
