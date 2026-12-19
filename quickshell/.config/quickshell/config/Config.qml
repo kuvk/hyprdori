@@ -85,14 +85,14 @@ Singleton {
     // ({ "HDMI-A-1": ["displays"] }); a monitor not in it shows every module
     property alias barHidden: adapter.barHidden
 
-    // Screen & Sleep > Idle: minutes until the screen locks and the machine sleeps, 0 is never;
+    // Power & Sleep > Idle: minutes until the screen locks and the machine sleeps, 0 is never;
     // *Battery on battery (services/Idle.qml)
     property alias idleLock: adapter.idleLock
     property alias idleSuspend: adapter.idleSuspend
     property alias idleLockBattery: adapter.idleLockBattery
     property alias idleSuspendBattery: adapter.idleSuspendBattery
 
-    // Screen & Sleep > Night light
+    // Screen > Night light
     property alias nightlightSchedule: adapter.nightlightSchedule
     // the schedule may cross midnight
     property alias nightlightStart: adapter.nightlightStart
@@ -100,7 +100,7 @@ Singleton {
     // kelvin, read by hyprdori-nightlight
     property alias nightlightTemperature: adapter.nightlightTemperature
 
-    // Recording, read by hyprdori-record when a recording starts: frames a second; the sound
+    // Screen > Screen record, read by hyprdori-record when a recording starts: frames a second; the sound
     // besides the screen (both mixed into one track)
     property alias recordFps: adapter.recordFps
     property alias recordDesktopAudio: adapter.recordDesktopAudio
@@ -266,19 +266,19 @@ Singleton {
             // Bar > Per monitor
             property var barHidden: ({})
 
-            // Screen & Sleep > Idle
+            // Power & Sleep > Idle
             property int idleLock: 5
             property int idleSuspend: 20
             property int idleLockBattery: 3
             property int idleSuspendBattery: 5
 
-            // Screen & Sleep > Night light
+            // Screen > Night light
             property bool nightlightSchedule: false
             property string nightlightStart: "20:00"
             property string nightlightEnd: "07:00"
             property int nightlightTemperature: 4500
 
-            // Recording
+            // Screen > Screen record
             property int recordFps: 30
             property bool recordDesktopAudio: false
             property bool recordMicrophone: false

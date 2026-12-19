@@ -19,8 +19,8 @@ FloatingWindow {
         { id: "fonts", label: "Fonts", icon: Icons.font },
         { id: "bar", label: "Bar", icon: Icons.sliders },
         { id: "displays", label: "Displays", icon: Icons.display },
-        { id: "sleep", label: "Screen & Sleep", icon: Icons.bed },
-        { id: "recording", label: "Recording", icon: Icons.video }
+        { id: "power", label: "Power & Sleep", icon: Icons.power },
+        { id: "screen", label: "Screen", icon: Icons.video }
     ]
     // the page shown, chosen in the sidebar or by Panels.openSettings
     readonly property string section: Panels.settingsPage
@@ -57,7 +57,7 @@ FloatingWindow {
         return list[(i + step + list.length) % list.length];
     }
 
-    // Settings > Screen & Sleep > Idle: minutes, 0 is never
+    // Settings > Power & Sleep > Idle: minutes, 0 is never
     readonly property var idleSteps: [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180]
 
     function minutesText(minutes: int): string {
@@ -293,14 +293,14 @@ FloatingWindow {
                                 visible: root.section === "displays"
                             }
 
-                            SleepPage {
+                            PowerPage {
                                 settings: root
-                                visible: root.section === "sleep"
+                                visible: root.section === "power"
                             }
 
-                            RecordingPage {
+                            ScreenPage {
                                 settings: root
-                                visible: root.section === "recording"
+                                visible: root.section === "screen"
                             }
                         }
                     }

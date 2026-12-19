@@ -202,7 +202,7 @@ Scope {
             Panels.toggleSettings();
         }
 
-        // a page by its sidebar id: style, fonts, bar, displays, sleep, recording
+        // a page by its sidebar id: style, fonts, bar, displays, power, screen
         function open(page: string): void {
             Panels.openSettings(page);
         }

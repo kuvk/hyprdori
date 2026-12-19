@@ -385,7 +385,7 @@ smaller key hint as the body), and the button clicked is printed.
 
 ### `hyprdori-nightlight`
 
-The night light (hyprsunset) at Settings > Screen & Sleep > Night light's temperature, read from the
+The night light (hyprsunset) at Settings > Screen > Night light's temperature, read from the
 shell's settings file.
 
 `hyprdori-nightlight` (toggle: `SUPER+CTRL+N`, the Control Center tile), `on|off` (the schedule,
@@ -433,8 +433,8 @@ integrated one for its own screen), H.264 at a constant frame rate, into
 `~/Videos/Recordings/DATE_hyprdori.mp4`. Where it can't start (not installed, or a GPU it doesn't
 know) and no stop came first, wf-recorder records instead, on the CPU; it takes one sound device, so
 desktop and microphone together go through a sink made for the recording (`pactl`), unloaded after.
-Settings > Recording: the frame rate (30 to start with), the sound (the desktop's, the microphone's,
-both mixed into one AAC track, or none, the default).
+Settings > Screen > Screen record: the frame rate (30 to start with), the sound (the desktop's, the
+microphone's, both mixed into one AAC track, or none, the default).
 
 While it records it holds logind's idle lock (`systemd-inhibit --what=idle`), so idle doesn't lock
 or sleep, and tells the shell (`qs ipc call record state on|off`) for the bar's dot; `status` prints

@@ -5,41 +5,15 @@ import qs.config
 import qs.components
 import qs.services
 
-// Settings > Screen & Sleep: when the screen locks and the machine sleeps (Idle; a second pair
-// on battery where there is one), and the night light's warmth and schedule (Night light)
+// Settings > Screen: the night light's warmth and schedule (Night light), and how screen
+// recordings are made (Screen record: hyprdori-record, SUPER+PRINT, which reads them when a
+// recording starts)
 ColumnLayout {
-    // the Settings window: its helpers (clamp, cycle, minutesText, ...) and shared state
+    // the Settings window: its helpers (clamp, cycle, stepTime, ...) and shared state
     required property var settings
 
     Layout.fillWidth: true
     spacing: 12
-
-    SettingsSection {
-        title: "Idle"
-
-        Repeater {
-            model: [
-                { label: "Lock", key: "idleLock", battery: false },
-                { label: "Sleep", key: "idleSuspend", battery: false },
-                { label: "Lock on battery", key: "idleLockBattery", battery: true },
-                { label: "Sleep on battery", key: "idleSuspendBattery", battery: true }
-            ]
-
-            SettingRow {
-                id: idleRow
-
-                required property var modelData
-
-                visible: !modelData.battery || Battery.available
-                label: modelData.label
-
-                Stepper {
-                    text: settings.minutesText(Config[idleRow.modelData.key])
-                    onStep: d => Config[idleRow.modelData.key] = settings.cycle(settings.idleSteps, Config[idleRow.modelData.key], d)
-                }
-            }
-        }
-    }
 
     SettingsSection {
         title: "Night light"
@@ -84,6 +58,39 @@ ColumnLayout {
             Stepper {
                 text: Config.nightlightEnd
                 onStep: d => Config.nightlightEnd = settings.stepTime(Config.nightlightEnd, d * 15)
+            }
+        }
+    }
+
+    SettingsSection {
+        title: "Screen record"
+
+        SettingRow {
+            label: "Frame rate"
+            hint: "Fewer frames make smaller files"
+
+            Stepper {
+                text: `${Config.recordFps} fps`
+                onStep: d => Config.recordFps = settings.cycle([24, 30, 60], Config.recordFps, d)
+            }
+        }
+
+        SettingRow {
+            label: "Desktop audio"
+
+            Switch {
+                checked: Config.recordDesktopAudio
+                onToggled: Config.recordDesktopAudio = !Config.recordDesktopAudio
+            }
+        }
+
+        SettingRow {
+            label: "Microphone"
+            hint: Config.recordDesktopAudio && Config.recordMicrophone ? "Mixed into one track with desktop audio" : ""
+
+            Switch {
+                checked: Config.recordMicrophone
+                onToggled: Config.recordMicrophone = !Config.recordMicrophone
             }
         }
     }

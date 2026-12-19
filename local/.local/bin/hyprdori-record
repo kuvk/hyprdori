@@ -3,9 +3,10 @@
 # (hyprdori-pick), to ~/Videos/Recordings. gpu-screen-recorder encodes on the GPU the monitor is
 # connected to, so the CPU is left alone; where it can't start (it isn't installed, or doesn't
 # know the GPU), wf-recorder records instead, encoding on the CPU. The frame rate and sound are
-# Settings > Recording's: the desktop's, the microphone's, both mixed into one track, or none. While
-# it records, the bar shows a red dot (a click stops it), and idle doesn't lock or sleep; when it
-# stops, a notification shows a frame of it, its length and size, and offers Open.
+# Settings > Screen > Screen record's: the desktop's, the microphone's, both mixed into one
+# track, or none. While it records, the bar shows a red dot (a click stops it), and idle doesn't
+# lock or sleep; when it stops, a notification shows a frame of it, its length and size, and
+# offers Open.
 #
 #   hyprdori-record output      the monitor clicked (SUPER+PRINT)
 #   hyprdori-record window      the window clicked, as the rectangle it has now: what moves into
@@ -83,8 +84,8 @@ else
 fi
 [[ -n $monitor$w ]] || exit 0
 
-# Settings > Recording: the shell's defaults, then what it saved (the newest file last, should
-# there be more than one)
+# Settings > Screen > Screen record: the shell's defaults, then what it saved (the newest file
+# last, should there be more than one)
 mapfile -t saved < <(ls -1tr "$HOME"/.local/state/quickshell/by-shell/*/settings.json 2>/dev/null)
 read -r fps desktop microphone < <(jq -r -s 'add
     | "\(.recordFps // 30) \(.recordDesktopAudio // false) \(.recordMicrophone // false)"' \

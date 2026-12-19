@@ -109,10 +109,12 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
   keep their colors, the player's visualizer and its bar count); Per monitor (which modules each
   connected monitor's bar shows; a new monitor shows all of them).
 - **Displays:** the display settings, as in the bar's Displays dropdown (`DisplaysEditor`).
-- **Screen & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
-  second pair for battery); Night light (temperature and schedule).
-- **Recording:** Video (the frame rate, 24, 30 or 60, 30 to start with); Sound (the desktop's and
-  the microphone's, both off to start with). Read by `hyprdori-record` when a recording starts.
+- **Power & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
+  second pair for battery).
+- **Screen:** Night light (temperature and schedule); Screen record (the frame rate, 24, 30 or 60,
+  30 to start with; desktop audio and the microphone, both off to start with, with a hint that
+  they're mixed into one track while both are on). Read by `hyprdori-record` when a recording
+  starts.
 
 The ones for Default are dimmed in Game mode. A section starts with its heading in capitals; while a
 page doesn't fit the window its sections become dropdowns with dividers between them (the first
@@ -257,7 +259,7 @@ The shell does idle itself, using its own idle service and sleep lock.
 
 - **Idle** (`services/Idle.qml`): Hyprland reports the idle time (Quickshell's `IdleMonitor`, which
   respects apps' own idle inhibitors, like a playing video). The screen locks and the machine sleeps
-  after the times in Settings > Screen & Sleep > Idle, the battery ones while unplugged on a laptop;
+  after the times in Settings > Power & Sleep > Idle, the battery ones while unplugged on a laptop;
   any input starts over. Stay Awake and playing media hold both off, and so does any program holding
   logind's idle lock (`systemd-inhibit --what=idle`, as Hyprdori's long scripts do through
   `hyprdori-awake`): when the lock or sleep is due the shell asks logind once, then every minute
