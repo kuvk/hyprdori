@@ -28,8 +28,9 @@ None of these needs root or changes anything:
 | Check | Shows |
 |---|---|
 | `bash -n FILE`, `hyprdori-check` | syntax, shellcheck, and the values kept in two places (below) |
-| `./install.sh --dry-run` | the questions, the hardware found, packages missing, files in the way of the links, services, the boot parts chosen and what's there (ESP, boot loaders, login screen) |
-| `./uninstall.sh --dry-run`, `boot.sh` piped with `--dry-run` | every change it would make, printed |
+| `./install.sh --dry-run` | the questions and the summary (the configs in the way of the links, the system files changed); in the file it names, the hardware found, packages missing, services, the boot parts chosen and what's there (ESP, boot loaders, login screen) |
+| `./uninstall.sh --dry-run` | the questions and the summary; in the file it names, every change it would make |
+| `boot.sh` piped with `--dry-run` | every change it would make, printed |
 | a copy of the repo with a stub `hyprdori-installed` (exit 1) | `install.sh --dry-run`'s questions as on a machine without Hyprdori's parts |
 | `plymouth/install.sh --preview FILE` (`--preview-progress`, `--preview-farewell`) | the splash's screens as images |
 | `limine/install.sh --print`, `--preview FILE` | the boot menu's config, its wallpaper |

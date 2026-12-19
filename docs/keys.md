@@ -25,7 +25,7 @@ the screen instead, and pressing it again stops the recording.
   opens yazi and moves the shell to where you left it.
 - **herdr:** runs beside tmux with the same prefix and moves the same way, `Ctrl+H/J/K/L` across its
   panes and Neovim splits through its navigation plugin (`herdr/`). It draws in the terminal's
-  colors, so it follows the theme with kitty. `install.sh` installs it when picked (`herdr-bin`),
+  colors, so it follows the theme with kitty. `install.sh` installs it (`herdr-bin`, in `[core]`),
   and the plugin.
 - **yazi:** `M` plays the hovered folder or file, or everything selected, in mpv as one list.
 - **yazi:** `I` opens the hovered folder of pictures, or the hovered image's folder, in swayimg's

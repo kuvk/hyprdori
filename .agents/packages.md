@@ -21,11 +21,13 @@ each file's opening comment says how.
 - The boot parts, each installed only when chosen: `[menu]`, `[splash]`, `[login]`, `[snapshots]` (a
   btrfs root). A section named with `+` (`[menu+snapshots]`, `[vm+nvidia]`) installs when all its
   names are chosen.
-- `apps.conf`: the lists picked from name by name (`pick_lists` in `install.sh`): `[browsers]`,
-  `[email]`, `[terminal]` (apps for the terminal nothing else needs) and `[apps]` (additional apps,
-  mostly those with window rules in `rules.lua`; anything else to install goes here). Then, a
-  question each: `[gaming]`, `[vm]`. What an app of a list needs beside it goes in a section named
-  after the app (`[spotify-launcher]`).
+- `apps.conf`: the lists picked from name by name (`pick_lists` in `install.sh`, with each one's
+  heading and notes in its `choose` call): `[browsers]`, `[email]`, `[music]`, `[git-tools]`,
+  `[office]`, `[image-editor]`, `[sharing]`, `[extras]`. A new app goes in the list it belongs to. A
+  list's name must not be a package's: `hyprdori-update` installs a section named after an installed
+  package as what goes with it (hence `[git-tools]`, not `[git]`). Then, a question each: `[cuda]`
+  (NVIDIA only), `[gaming]`, `[vm]`. What an app of a list needs beside it goes in a section named
+  after the app (`[spotify-launcher]`), shown as `+ ...` beside it.
 - A package of `[core]`, of a hardware section or of `[menu]`, `[splash]`, `[login]` is needed: the
   install stops without it (`needed_lists` in `install.sh`). The rest only say what failed.
 

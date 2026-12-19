@@ -12,17 +12,18 @@
 # changes outside the home folder and what it installs is written to /etc/hyprdori/install.log,
 # which uninstall.sh reads.
 #
-# Steps: pacman.conf (multilib), mirrors (reflector), config links (stow; files in the way go to
-# ~/.hyprdori-backup), packages (packages/*.conf by detected hardware and answers), Flatpak,
+# Steps: pacman.conf (multilib), mirrors (reflector), config links (stow; configs in the way go
+# to ~/.hyprdori-backup, an app's folder whole), packages (packages/*.conf by detected hardware and answers), Flatpak,
 # services (and on ASUS laptops the NVIDIA card's power settings, and the NumberPad's driver where
 # the touchpad has one), zsh, the theme (and the login screen, with autologin if chosen),
 # snapshots on a btrfs root (snapper), then boot: the initramfs, the splash, the menu and its
 # kernel options.
 #
 #   install.sh --dry-run   what an install would do on this machine, and nothing done: the same
-#                          questions (their defaults, when not run in a terminal), then the
-#                          hardware found, the packages not installed yet, the files in the way of
-#                          the links, the services and what the boot step would find. No password.
+#                          questions (their defaults, when not run in a terminal) and summary,
+#                          with the configs that would move aside; the hardware found, the
+#                          packages not installed yet, the services and what the boot step would
+#                          find go to a file in /tmp it names. No password.
 
 # -h, --help: the comment above, then nothing else runs
 case ${1:-} in -h | --help)
@@ -51,6 +52,14 @@ done
 hyprdori=$(dirname "$(readlink -f "$0")")
 # Not stowed; hyprdori-update's Links step has the same list (hyprdori-check compares them)
 not_stowed=(docs limine migrations packages plymouth sddm)
+# Folders others write into, made real before linking, so stow links the files in them rather
+# than the whole folder into the repo, where whatever is saved there would land: ~/.local/bin
+# holds the user's own commands beside Hyprdori's, systemd keeps its timers' state next to the
+# user units, hyprdori-webapp writes web apps' entries, herdr its sessions, plugins and logs, and
+# ~/.local/lib is where pip and others put their own (Hyprdori's is lib/hyprdori, the commands'
+# shared parts). On a fresh install they don't exist yet; existing ones are left as they are.
+# hyprdori-update's Links step has the same list (hyprdori-check compares them)
+real_dirs=(.config/herdr .local/bin .local/lib .local/share/applications .local/share/systemd/user)
 packages=()
 for dir in "$hyprdori"/*/; do
     name=$(basename "$dir")
@@ -71,20 +80,60 @@ ask() {
     read -r -p "$1 $hint " answer </dev/tty
     [[ ${answer:-$2} =~ ^[yY] ]]
 }
-# choose "question" SECTION DEFAULT: the names of a section of apps.conf as a numbered list, each
-# with its comment from there, and which ones to install. The ones typed go to picks, in the order
-# typed. Enter picks the ones installed already, or where none is, DEFAULT (a name, all or none)
+# The questions' look: "==> TITLE", the packages in rows, then notes ("* NOTE"; a line break in
+# one indents what follows). Every question's wording is in the calls below "Questions"
+wrap=$(($(tput cols 2>/dev/null || echo 100) - 8))
+((wrap > 88)) && wrap=88
+block() {
+    local title=$1 pkgs=$2 line
+    shift 2
+    step "$title"
+    if [[ -n $pkgs ]]; then
+        echo
+        rows "    " "$pkgs"
+    fi
+    (($#)) && echo
+    for line; do printf '%s\n' "$line" | sed '1s/^/* /; 2,$s/^/  /'; done
+    return 0
+}
+# offer TITLE y|n PACKAGES [NOTE...]: one question, all or nothing, and what was answered
+offer() {
+    local title=$1 default=$2 pkgs=$3
+    shift 3
+    block "$title" "$pkgs" "$@"
+    if ask "Install?" "$default"; then
+        rows "-> " "Installing $pkgs."
+        return 0
+    fi
+    echo "-> Skipped."
+    return 1
+}
+# rows PREFIX TEXT: TEXT wrapped as the packages are, the first row after PREFIX, the rest under it
+rows() {
+    fold -s -w "$wrap" <<<"$2" |
+        awk -v first="$1" '{ sub(/ +$/, "") } NR == 1 { print first $0; gsub(/./, " ", first); next } { print first $0 }'
+}
+# A name as the lists show it, without the packaging's suffix (brave-bin: brave)
+shown() { sed -E 's/-(bin|git|fresh)$//' <<<"$1"; }
+# choose SECTION TITLE DEFAULT [NOTE...]: the names of a section of apps.conf as a numbered list,
+# with what goes with each ("+ ...", the section named after it), and which ones to install. The
+# ones typed go to picks, in the order typed. Enter picks the ones installed already, or where
+# none is, DEFAULT (a name, all or none)
 picks=()
 choose() {
-    local section=$2 default=$3 names=() notes=() preset=() taken=() answer='' name note i
-    while IFS=$'\t' read -r name note; do
+    local section=$1 title=$2 default=$3 names=() labels=() preset=() taken=() said=() answer='' name label with i
+    shift 3
+    while read -r name; do
         names+=("$name")
+        label=$(shown "$name")
+        with=$(list "$name" | xargs)
+        [[ -n $with ]] && label+=" (+ $with)"
         if pacman -Q "$name" &>/dev/null; then
             preset+=("${#names[@]}")
-            note="(installed) $note"
+            label+=" (installed)"
         fi
-        notes+=("$note")
-    done < <(notes_of "$section")
+        labels+=("$label")
+    done < <(list "$section")
     ((${#names[@]})) || return 0
     if ((${#preset[@]} == 0)); then
         for i in "${!names[@]}"; do
@@ -93,15 +142,17 @@ choose() {
     fi
     default=${preset[*]:-n}
     ((${#preset[@]} > 1 && ${#preset[@]} == ${#names[@]})) && default=a
-    printf '\n%s ([%s] in packages/apps.conf)\n' "$1" "$section"
-    for i in "${!names[@]}"; do
-        printf '  %2d) %-18s %s\n' $((i + 1)) "${names[i]}" "${notes[i]}"
-    done
+    block "$title" ""
+    echo
+    for i in "${!names[@]}"; do printf '    %d) %s\n' $((i + 1)) "${labels[i]}"; done
+    echo
+    for label; do printf '%s\n' "$label" | sed '1s/^/* /; 2,$s/^/  /'; done
+    echo "Numbers (1 3), a for all, n for none."
     while true; do
         if $dry && [[ ! -t 0 ]]; then
-            echo "Numbers (1 3), a for all, n for none [$default]"
+            echo "Install? [$default] $default"
         else
-            read -r -p "Numbers (1 3), a for all, n for none [$default]: " answer </dev/tty
+            read -r -p "Install? [$default] " answer </dev/tty
         fi
         answer=${answer:-$default}
         taken=()
@@ -128,6 +179,11 @@ choose() {
         break
     done
     picks+=("${taken[@]}")
+    for name in "${taken[@]}"; do
+        said+=("$(shown "$name")")
+        while read -r with; do said+=("$(shown "$with")"); done < <(list "$name")
+    done
+    rows "-> " "${said[*]:-none}"
 }
 # The package files: a section is named after what installs it (a list, a boot part, or several
 # joined by "+" that must all be chosen), one name a line under it
@@ -139,24 +195,57 @@ entries() {
         /^\[.+\]$/ { section = substr($0, 2, length($0) - 2); next }
         $0 != "" && section != "" { print section, $0 }' "${package_files[@]}"
 }
-# The names of one section, each followed by a tab and the comment on its line
-notes_of() {
-    awk -v s="$1" '/^\[.+\]/ { section = $1; next }
-        section == "[" s "]" && !/^[[:space:]]*(#|$)/ {
-            name = $1; sub(/^[^#]*#?[[:space:]]*/, ""); print name "\t" $0
-        }' "${package_files[@]}"
-}
 # The names of one section
 list() { entries | awk -v s="$1" '$1 == s { print $2 }'; }
 # A Flathub app ID (com.example.App: two dots or more), as against a package's name
 is_flathub() { [[ $1 =~ ^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$ ]]; }
-# Files where a link should go, which aren't links into Hyprdori already: their paths under the
-# home folder, each ended by a NUL
+# What's in the way of the links, as paths under the home folder, each ended by a NUL. An app's
+# config (its folder in ~/.config, or a file of the home folder or ~/.config) goes whole, so
+# the user's own moves aside in one piece and comes back so; with Neovim's, its plugins and
+# cache (its state, the undo history and marks, stays: it's about files, not the config). In
+# ~/.local, the real_dirs and a folder an earlier install linked into, only the files Hyprdori
+# brings
+whole_data=(.local/share/nvim .cache/nvim)
 in_the_way() {
-    local name file rel target
+    local name file rel unit target link
+    local -A seen=()
     for name in "${packages[@]}"; do
         while IFS= read -r -d '' file; do
             rel=${file#"$hyprdori/$name/"}
+            # only an app's folder in ~/.config goes whole; any other path, file by file
+            case $rel in
+                .config/*/*)
+                    unit=${rel#.config/}
+                    unit=.config/${unit%%/*}
+                    ;;
+                *) unit=$rel ;;
+            esac
+            [[ " ${real_dirs[*]} " == *" $unit "* ]] && unit=$rel
+            if [[ $unit != "$rel" && -z ${seen[$unit]:-} ]]; then
+                seen[$unit]=files
+                target=$HOME/$unit
+                if [[ ! -e $target && ! -L $target ]] || [[ $(readlink -f "$target") == "$hyprdori/$name/$unit" ]]; then
+                    seen[$unit]=clear
+                elif [[ ! -d $target || -L $target ]]; then
+                    seen[$unit]=moved
+                    printf '%s\0' "$unit"
+                else
+                    while IFS= read -r -d '' link; do
+                        [[ $(readlink -f "$link") == "$hyprdori"/* ]] && break
+                    done < <(find "$target" -type l -print0 2>/dev/null)
+                    if [[ $(readlink -f "${link:-/}") != "$hyprdori"/* ]]; then
+                        seen[$unit]=moved
+                        printf '%s\0' "$unit"
+                        if [[ $unit == .config/nvim ]]; then
+                            for link in "${whole_data[@]}"; do
+                                [[ -e $HOME/$link ]] && printf '%s\0' "$link"
+                            done
+                        fi
+                    fi
+                    link=
+                fi
+            fi
+            [[ $unit != "$rel" && ${seen[$unit]} != files ]] && continue
             target="$HOME/$rel"
             [[ -e $target || -L $target ]] || continue
             [[ $(readlink -f "$target") == "$file" ]] && continue
@@ -165,7 +254,7 @@ in_the_way() {
     done
 }
 # The sections picked from name by name (choose), in the order they're asked
-pick_lists=(browsers email terminal apps)
+pick_lists=(browsers email music git-tools office image-editor sharing extras)
 # The names picked from those, and the names of the sections whose lists, boot parts and picked
 # apps ([spotify-launcher]) are all chosen. With "needed", only the sections of needed_lists
 chosen_names() {
@@ -191,7 +280,7 @@ wanted_packages() {
 }
 # The packages the config can't do without: [core], the lists the hardware picked (the GPU's
 # driver, a virtual machine's agent) and the chosen boot parts' own. Without one of them the
-# install stops after the packages; what was picked or asked about ([apps], [gaming], ...)
+# install stops after the packages; what was picked or asked about ([music], [gaming], ...)
 # and those of several parts ([menu+snapshots]) only say what failed.
 needed_lists=(core guest nvidia intel amd hybrid menu splash login)
 needed_packages() {
@@ -263,7 +352,7 @@ dry_report() {
     done
     while IFS= read -r -d '' rel; do names+=("$rel"); done < <(in_the_way)
     if ((${#names[@]})); then
-        echo "${#names[@]} file(s) in the way would move to ~/.hyprdori-backup:"
+        echo "${#names[@]} config(s) in the way would move to ~/.hyprdori-backup (folders whole):"
         printf '  ~/%s\n' "${names[@]}"
     else
         echo "Nothing in the way."
@@ -311,8 +400,6 @@ dry_report() {
     else
         echo "Boot menu: left as it is${other_loaders:+ (${other_loaders[*]})}$($splash && echo "; the splash's kernel options are printed, to add to it")"
     fi
-    echo
-    echo "Nothing was changed."
 }
 
 # --- Checks -------------------------------------------------------------------------------------
@@ -345,6 +432,17 @@ fi
 # The AUR packages' build files (PKGBUILD and the rest paru would show for review) go next to it
 pkgbuilds=${HYPRDORI_INSTALL_LOG:-$logs/install-$(date +%F_%H-%M-%S).log}
 pkgbuilds=${pkgbuilds%.log}-pkgbuilds
+# Over an existing setup the configs move aside: said before anything is asked or changed
+if ! $dry; then
+    printf '\n\e[1;33m%s\e[0m\n' "WARNING"
+    echo "Hyprdori is made for a fresh Arch install. Installed over an existing setup, it moves
+your configs for the apps it sets up to ~/.hyprdori-backup (uninstall.sh puts them back),
+and things may not work as on a fresh install. Try it in a VM first, and run
+install.sh --dry-run to see what would be moved."
+    ask "Continue?" y || {
+        echo "Nothing installed."; exit 0
+    }
+fi
 # awake while it runs (on battery it asks first), then the password once: sudo keeps it until
 # the install ends, however long the downloads take
 if ! $dry; then
@@ -382,8 +480,8 @@ guest=false
 "$hw" vm && guest=true
 
 # --- Questions ----------------------------------------------------------------------------------
-# Every question is from here to "Continue?", its wording in the quotes after ask (y or n after it
-# is what Enter picks) or choose. --dry-run shows them all and changes nothing.
+# Every question is from here to "Continue?", its wording in the calls to offer (y or n after the
+# title is what Enter picks), choose and ask. --dry-run shows them all and changes nothing.
 groups=(core)
 $guest && groups+=(guest)
 has_gpu 0x10de && groups+=(nvidia)
@@ -391,34 +489,86 @@ has_gpu 0x8086 && groups+=(intel)
 has_gpu 0x1002 && groups+=(amd)
 # NVIDIA next to another GPU in a laptop: prime-run
 "$hw" hybrid && groups+=(hybrid)
-# Both asked on every machine, as not every laptop or desktop needs them; what the hardware
-# suggests is the default
-if ask "ASUS laptop: asusctl, ROG Control Center and the NVIDIA card's power settings ([laptop] in packages/system.conf)?" "$($asus_laptop && echo y || echo n)"; then
-    groups+=(laptop)
+# The titles of what was chosen besides the lists picked from, for the summary
+chosen=(Core)
+block Core "$(list core | xargs)"
+gpu_names=() hw_lists=()
+has_gpu 0x10de && gpu_names+=(NVIDIA)
+has_gpu 0x8086 && gpu_names+=(Intel)
+has_gpu 0x1002 && gpu_names+=(AMD)
+for sec in nvidia intel amd hybrid; do [[ " ${groups[*]} " == *" $sec "* ]] && hw_lists+=("$sec"); done
+found=()
+if ((${#hw_lists[@]})); then
+    printf -v names '%s, ' "${gpu_names[@]}"
+    block "Graphics (found: ${names%, })" "$(for sec in "${hw_lists[@]}"; do list "$sec"; done | xargs)"
+    chosen+=("Graphics (${names%, })")
+    found+=(graphics)
 fi
-# The NVIDIA card's power settings (it powers off while unused): a package of Hyprdori's own,
-# asus-linux's nvidia-laptop-power-cfg, on an ASUS laptop with an NVIDIA card next to another GPU
+if $guest; then
+    block "Virtual Machine" "$(list guest | xargs)"
+    chosen+=("Virtual Machine")
+    found+=("the virtual machine's tools")
+fi
+echo
+((${#found[@]})) && echo "* Picked from the hardware found."
+echo "* Must be installed for Hyprdori to work."
+ask "Install?" y || {
+    echo "-> Nothing installed."; exit 0
+}
+printf -v names ' and %s' "${found[@]}"
+echo "-> Installing Hyprdori core${found:+$names}."
+if [[ " ${groups[*]} " == *" nvidia "* ]] &&
+    offer CUDA n "$(list cuda | xargs)" "GPU computing: DaVinci Resolve, AI tools. Several GB."; then
+    groups+=(cuda)
+    chosen+=(CUDA)
+fi
+# Asked on every machine, as not every laptop or desktop needs them; what the hardware suggests
+# is the default. The NVIDIA card's power settings (it powers off while unused): a package of
+# Hyprdori's own, asus-linux's nvidia-laptop-power-cfg, on an ASUS laptop with an NVIDIA card next
+# to another GPU
 nvidia_power=false
-[[ " ${groups[*]} " == *" laptop "* ]] && "$hw" hybrid && nvidia_power=true
+if offer "ASUS Laptop" "$($asus_laptop && echo y || echo n)" \
+    "$(list laptop | xargs)$("$hw" hybrid && echo " nvidia-laptop-power-cfg")" \
+    "Tested on ROG Strix G16 G615LR (2025)."; then
+    groups+=(laptop)
+    chosen+=("ASUS Laptop")
+    "$hw" hybrid && nvidia_power=true
+fi
 # The NumberPad (number keys on the touchpad) of the one ASUS touchpad its driver is set up for
 numberpad=false
 if [[ " ${groups[*]} " == *" laptop "* ]] && "$hw" numberpad &&
-    ask "ASUS NumberPad: the driver for the number keys on the touchpad (hyprdori-numberpad)?" y; then
+    offer "ASUS NumberPad Driver" y hyprdori-asus-numberpad \
+        "Hyprdori patched asus-numberpad-driver (asus-linux-drivers/asus-numberpad-driver),
+working on ROG Strix G16 G615LR (2025) touchpad in Hyprland."; then
     numberpad=true
+    chosen+=("ASUS NumberPad Driver")
 fi
-if ask "Desktop PC: fan, pump and RGB control: CoolerControl, liquidctl, OpenRGB ([desktop] in packages/system.conf)?" "$($laptop || $guest && echo n || echo y)"; then
+if offer "Fan & RGB Control" "$($laptop || $guest && echo n || echo y)" "$(list desktop | xargs)" \
+    "Maintainer uses as part of [desktop] packages. Skip if not using."; then
     groups+=(desktop)
+    chosen+=("Fan & RGB Control")
 fi
-choose "Browsers: which ones? The first number typed is the default browser" browsers chromium
-choose "Email: which apps?" email none
-choose "Terminal apps: which ones?" terminal all
-choose "Additional apps: which ones?" apps all
-echo
-if ask "Gaming: Steam, Lutris, Gamescope, ProtonUp-Qt, and Heroic from Flathub ([gaming] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
+choose browsers Browser chromium "The first number typed is the default browser." \
+    "Web apps will not be available if at least one Chromium browser is not installed."
+choose email Email all "May add additional email clients in the future."
+choose music Music all "Choosing all or spotify-launcher installs spicetify-cli, so Hyprdori can style Spotify."
+choose git-tools "Git & GitHub" all
+choose office "Office & Notes" all "LibreOffice also gives yazi its previews of office files." \
+    "Papers is for annotations and forms; zathura stays the default PDF viewer."
+choose image-editor "Graphics Editor" all
+choose sharing Sharing all
+choose extras Extras all "Matrix rain in a terminal. otf-ipafont gives it its katakana chars."
+if offer Gaming "$($guest && echo n || echo y)" "$(list gaming | xargs)" \
+    "Heroic comes from Flathub, so this also installs flatpak."; then
     groups+=(gaming)
+    chosen+=(Gaming)
 fi
-if ask "Virtual machines and Docker ([vm] in packages/apps.conf)?" "$($guest && echo n || echo y)"; then
+vm_packages=$(list vm | xargs)
+[[ " ${groups[*]} " == *" nvidia "* ]] && vm_packages+=" $(list vm+nvidia | xargs)"
+if offer "Virtual Machines & Docker" "$($guest && echo n || echo y)" "$vm_packages" \
+    "Adds you to the libvirt group. Docker is used through sudo."; then
     groups+=(vm)
+    chosen+=("Virtual Machines & Docker")
 fi
 # The boot menu, splash and login screen ([menu], [splash], [login] in packages/system.conf):
 # each only when chosen, and kept once set up (uninstall.sh removes them). What's there already
@@ -481,15 +631,16 @@ dm=${dm%.service}
 
 parts=()
 login=none
+sddm_note="Hyprdori's SDDM login screen, in the theme's colors."
 if installed login; then
     login=sddm
 elif [[ $dm == sddm ]]; then
     login=kept
-    ask "Login screen: SDDM in Hyprdori's look and settings? (No: SDDM stays as it is)" y && login=sddm
+    offer "Login Screen" y sddm "$sddm_note" "No: SDDM stays as it is." && login=sddm
 elif [[ -n $dm ]]; then
     login=kept
-    ask "Login screen: keep $dm? (No: Hyprdori's, SDDM in the theme's colors, takes its place)" y || login=sddm
-elif ask "Login screen: Hyprdori's, SDDM in the theme's colors? (No: none; Hyprland is started from the console)" y; then
+    offer "Login Screen" n sddm "$sddm_note" "No: keeps $dm." && login=sddm
+elif offer "Login Screen" y sddm "$sddm_note" "No: Hyprland starts from the console."; then
     login=sddm
 fi
 [[ $login == sddm ]] && parts+=(login)
@@ -498,11 +649,12 @@ if installed splash; then
     splash=true
 elif [[ ! -f /etc/mkinitcpio.conf ]]; then
     note "Boot splash: the initramfs isn't made by mkinitcpio here; no splash."
-elif ask "Boot splash: Plymouth in the theme's colors, with the password field for encrypted drives?" y; then
+elif offer "Boot Splash" y plymouth "Hyprdori's Plymouth in the theme's colors, supports encrypted drives."; then
     splash=true
 fi
 $splash && parts+=(splash)
 menu=false
+limine_note="Hyprdori's Limine in the theme's colors."
 if installed menu; then
     menu=true
 elif [[ -z $esp_at ]]; then
@@ -512,39 +664,155 @@ elif ! $esp_room; then
 elif $own_limine && ((${#own_confs[@]} == 0)); then
     note "Boot menu: Limine is set up here with its own menu, on another ESP; it's left as it is."
 elif $own_limine; then
-    ask "Boot menu: Limine has its own menu here (${own_confs[*]}). Hyprdori's in its place, in the theme's colors?$( ((${#hooks[@]})) && echo " ${hooks[*]} would be removed: it writes the menu at every kernel update.") (No: it stays as it is. Yes: its menu is kept, and uninstall.sh offers to put it back)" n &&
-        menu=true
+    replaced=("$limine_note" "Replaces Limine's menu (${own_confs[*]}); uninstall.sh puts it back.")
+    ((${#hooks[@]})) && replaced+=("Removes ${hooks[*]}: it writes the menu at every kernel update.")
+    offer "Boot Menu" n "$(list menu | xargs)" "${replaced[@]}" && menu=true
 elif ((${#other_loaders[@]})); then
-    ask "Boot menu: Limine in the theme's colors, first in the boot order? (No: ${other_loaders[*]} stays the boot menu; it stays installed either way)" n && menu=true
+    offer "Boot Menu" n "$(list menu | xargs)" "$limine_note" \
+        "Made first in the boot order; ${other_loaders[*]} stays installed." && menu=true
 else
-    ask "Boot menu: Limine in the theme's colors?" y && menu=true
+    offer "Boot Menu" y "$(list menu | xargs)" "$limine_note" && menu=true
 fi
 $menu && parts+=(menu)
 # A btrfs root laid out as the install guide's (@ and @snapshots): snapshots, also in the boot
 # menu when it's Limine
 snapshots=false
-if "$hw" btrfs &&
-    ask "Snapshots: before and after every update$($menu && echo ", bootable from the boot menu") ([snapshots] in packages/system.conf)?" y; then
-    snapshots=true
-    groups+=(snapshots)
-    parts+=(snapshots)
+if "$hw" btrfs; then
+    snap_notes=("Snapshots before and after every update$($menu && echo ", bootable from the boot menu").")
+    $menu && snap_notes+=("limine-snapper-sync builds for minutes (a ~300 MB download).")
+    snap_packages=$(list snapshots | xargs)
+    $menu && snap_packages+=" $(list menu+snapshots | xargs)"
+    if offer Snapshots y "$snap_packages" "${snap_notes[@]}"; then
+        snapshots=true
+        groups+=(snapshots)
+        parts+=(snapshots)
+    fi
 fi
 # With encrypted drives the disk password already guards the machine, so autologin is the default
 encrypted=n
 "$hw" encrypted && encrypted=y
 autologin=--no-autologin
-if [[ $login == sddm ]] && ask "Log in automatically, without the login screen (autologin)?" "$encrypted"; then
-    autologin=--autologin
-    note "Autologin: the disk password is the only one at boot; your account's password still unlocks the
-lock screen and sudo. The keyring (saved browser and app passwords) isn't unlocked by a login: the
-first app to use it asks for a keyring password, then every boot. Left empty, it never asks (the
-encrypted disk still protects it)."
+if [[ $login == sddm ]]; then
+    block Autologin "" "Skips the SDDM login screen."
+    if ask "Enable?" "$encrypted"; then
+        autologin=--autologin
+        echo "-> Enabled."
+        echo
+        note "The keyring (saved browser and app passwords) isn't unlocked by a login: the first app to
+use it asks for a keyring password, then every boot. Left empty, it never asks (the encrypted
+disk still protects it). Your account's password still unlocks the lock screen and sudo."
+    else
+        echo "-> Skipped."
+    fi
 fi
 
+# The presets Hyprdori writes, a kernel and its image in the menu's kernels folder: every one
+# not there yet, or with the ESP at /boot (the stock presets' place) only one that builds a
+# unified kernel image instead (archinstall can set that up), as Limine's menu boots a kernel
+# and its image
+needs_preset() {
+    if [[ $kernels == /boot ]]; then
+        grep -qE '^[[:space:]]*default_uki=' "$1"
+    elif grep -q "^ALL_kver=\"$kernels/" "$1"; then
+        return 1
+    fi
+}
+presets=()
+if $menu; then
+    for preset in /etc/mkinitcpio.d/*.preset; do
+        [[ -e $preset ]] && needs_preset "$preset" && presets+=("$preset")
+    done
+fi
+
+block Summary ""
 echo
-echo "Package lists: ${groups[*]}; picked: ${picks[*]:-none}; boot parts: ${parts[*]:-none}$([[ $autologin == --autologin ]] && echo "; autologin")"
+printf -v names '%s, ' "${chosen[@]}"
+rows "    " "${names%, }"
+echo
+# What was picked, then the packages of the boot parts chosen
+said=()
+for name in "${picks[@]}"; do said+=("$(shown "$name")"); done
+for part in "${parts[@]}"; do mapfile -t -O "${#said[@]}" said < <(list "$part"); done
+$menu && $snapshots && mapfile -t -O "${#said[@]}" said < <(list menu+snapshots)
+rows "    Picked: " "${said[*]:-none}"
+# The boot loader: Hyprdori's Limine, and what uninstall.sh puts back in its place
+others=()
+for name in "${other_loaders[@]}"; do [[ $name == Limine ]] || others+=("$name"); done
+if $menu; then
+    back=()
+    ((${#others[@]})) && back+=("${others[@]}")
+    ((${#own_confs[@]})) && back+=("Limine's own menu")
+    printf -v names '%s and ' "${back[@]}"
+    echo
+    rows "    Bootloader: " "Limine$( ((${#back[@]})) && echo " (uninstall.sh restores ${names% and } and rebuilds initramfs)")"
+elif ((${#others[@]})); then
+    echo
+    rows "    Bootloader: " "${others[*]} (unchanged)"
+fi
+# The user's own configs the links take the place of
+moving=()
+while IFS= read -r -d '' rel; do moving+=('~'/"$rel"); done < <(in_the_way)
+echo
+if ((${#moving[@]})); then
+    echo "    User files install.sh will move to ~/.hyprdori-backup:"
+    echo
+    printf -v names '    %s,\n' "${moving[@]}"
+    printf '%s\n' "${names%,$'\n'}"
+else
+    echo "    User files install.sh will move to ~/.hyprdori-backup: none"
+fi
+# The system files the steps below change, and where each keeps the original: decided as they
+# decide it
+system=("/etc/pacman.conf (kept as pacman.conf.bak)")
+[[ -f /etc/pacman.d/mirrorlist.bak ]] || system+=("/etc/pacman.d/mirrorlist (kept as mirrorlist.bak)")
+[[ -f /etc/mkinitcpio.conf ]] && { $splash || [[ $login == sddm ]]; } &&
+    system+=("/etc/mkinitcpio.conf (kept as mkinitcpio.conf.bak)")
+for preset in "${presets[@]}"; do system+=("$preset (kept as ${preset##*/}.bak)"); done
+if $menu; then
+    for file in "${own_confs[@]}"; do system+=("$file (moved to ${file##*/}.hyprdori-bak)"); done
+    ((${#own_confs[@]})) && [[ -e /etc/default/limine ]] && system+=("/etc/default/limine (kept as limine.hyprdori-bak)")
+fi
+plyconf=/etc/plymouth/plymouthd.conf
+$splash && [[ -f $plyconf ]] && ! grep -qx 'Theme=hyprdori' "$plyconf" &&
+    system+=("$plyconf (kept as plymouthd.conf.bak)")
+! "$hyprdori/local/.local/bin/hyprdori-resolved" status &>/dev/null && [[ -e /etc/resolv.conf || -L /etc/resolv.conf ]] &&
+    system+=("/etc/resolv.conf (kept as resolv.conf.hyprdori-dns-bak)")
+if [[ $login == sddm ]]; then
+    [[ -f /usr/share/sddm/hypr/hyprland.lua ]] && system+=("/usr/share/sddm/hypr/hyprland.lua (kept as hyprland.lua.bak)")
+    for file in /etc/sddm.conf.d/* /etc/sddm.conf.d/.[!.]*; do
+        [[ -e $file ]] || continue
+        case ${file##*/} in hyprdori.conf | autologin.conf) ;; *) system+=("$file (moved to /etc/sddm.hyprdori-backup/)") ;; esac
+    done
+    [[ -f /etc/sddm.conf ]] && ! grep -qE '^# Local SDDM settings' /etc/sddm.conf &&
+        ! grep -q '^# /etc/sddm.conf, installed by sddm/install.sh' /etc/sddm.conf &&
+        system+=("/etc/sddm.conf (moved to /etc/sddm.hyprdori-backup/)")
+fi
+echo
+echo "    System files install.sh will change, the originals kept:"
+echo
+printf -v names '    %s,\n' "${system[@]}"
+printf '%s\n' "${names%,$'\n'}"
+if [[ $login == sddm && -n $dm && $dm != sddm ]]; then
+    echo
+    echo "    Turned off: $dm (SDDM takes its place)"
+fi
+if $menu && ((${#own_confs[@]} && ${#hooks[@]})); then
+    echo
+    rows "    Removed: " "${hooks[*]} (they'd write Limine's menu over Hyprdori's)"
+fi
+if [[ $(getent passwd "$USER" | cut -d: -f7) != */zsh ]]; then
+    echo
+    echo "    Login shell: zsh"
+fi
+echo
+echo "    * uninstall.sh puts them back"
+echo
+# A dry run's details (packages, services, the boot step) go to a file: on a console the
+# screen can't scroll back to the summary
 if $dry; then
-    dry_report
+    report=$(mktemp /tmp/hyprdori-dry-run-XXXXXX.txt)
+    dry_report >"$report"
+    echo "Nothing was changed. The details (hardware, packages, services, boot): less -R $report"
     exit 0
 fi
 ask "Continue?" y || exit 0
@@ -582,23 +850,18 @@ sudo systemctl enable --now reflector.timer
 step "Links"
 sudo pacman -Syu --needed --noconfirm base-devel git stow
 backup="$HOME/.hyprdori-backup/$(date +%F_%H-%M-%S)"
-# Files in the way of the links move aside
+# What's in the way of the links moves aside, folders whole: those are listed beside the backup
+# (BACKUP.whole), so uninstall.sh puts each back whole
 moved=0
 while IFS= read -r -d '' rel; do
     [[ -e $HOME/$rel || -L $HOME/$rel ]] || continue
     mkdir -p "$backup/$(dirname "$rel")"
+    [[ -d $HOME/$rel && ! -L $HOME/$rel ]] && echo "$rel" >>"$backup.whole"
     mv "$HOME/$rel" "$backup/$rel"
     moved=$((moved + 1))
 done < <(in_the_way)
-((moved)) && note "Moved $moved file(s) that were in the way to $backup" && record home-backup "$backup"
-# Folders others write into made real first, so stow links the files in them rather than the
-# whole folder into the repo, where whatever is saved there would land: ~/.local/bin holds the
-# user's own commands beside Hyprdori's, systemd keeps its timers' state next to the user units,
-# hyprdori-webapp writes web apps' entries, herdr its sessions, plugins and logs, and
-# ~/.local/lib is where pip and others put their own (Hyprdori's is lib/hyprdori, the commands'
-# shared parts). On a fresh install they don't exist yet; existing ones are left as they are.
-# hyprdori-update's Links step has the same list (hyprdori-check compares them)
-real_dirs=(.config/herdr .local/bin .local/lib .local/share/applications .local/share/systemd/user)
+((moved)) && note "Moved $moved config(s) that were in the way to $backup" && record home-backup "$backup"
+# Folders others write into made real first (real_dirs, above)
 for dir in "${real_dirs[@]}"; do mkdir -p "$HOME/$dir"; done
 stow -d "$hyprdori" -t "$HOME" --restow "${packages[@]}"
 echo "Linked: ${packages[*]}"
@@ -1008,24 +1271,12 @@ if $splash; then
 fi
 has_option() { [[ " $1 " == *" ${2%%=*}="* || " $1 " == *" $2 "* ]]; }
 
-# The presets Hyprdori writes, a kernel and its image in the menu's kernels folder: every one
-# not there yet, or with the ESP at /boot (the stock presets' place) only one that builds a
-# unified kernel image instead (archinstall can set that up), as Limine's menu boots a kernel
-# and its image
-needs_preset() {
-    if [[ $kernels == /boot ]]; then
-        grep -qE '^[[:space:]]*default_uki=' "$1"
-    elif grep -q "^ALL_kver=\"$kernels/" "$1"; then
-        return 1
-    fi
-}
 stale_ukis=()
 
 if $menu; then
     # Kernels and images on the ESP, where Limine can read them (it reads only FAT)
     [[ $kernels == /boot ]] || sudo install -d "$kernels"
-    for preset in /etc/mkinitcpio.d/*.preset; do
-        [[ -e $preset ]] && needs_preset "$preset" || continue
+    for preset in "${presets[@]}"; do
         kernel=$(basename "$preset" .preset)
         [[ -e $preset.bak ]] || { sudo cp "$preset" "$preset.bak" && record backup "$preset" "$preset.bak"; }
         # its unified kernel images, removed once Limine is in place: they'd keep the old kernel

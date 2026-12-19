@@ -113,7 +113,7 @@ leave a machine that doesn't boot or log in. They are tested in VMs first, then 
 - One machine's own settings stay out of git: Hyprland's in `~/.config/hypr/user/`
   (`hyprdori-default.lua`, its keyboard among them, and `hyprdori-game.lua` for Game mode), the rest
   in `~/.config/hyprdori/` (`backgrounds.json`). Packages to install go in `packages/*.conf`, mostly
-  `[apps]` in `apps.conf`.
+  a list in `apps.conf`.
 - A one-time fix for machines installed earlier: `migrations/<epoch>.sh`.
 - A change `install.sh` makes outside the home folder: a `record` line, and its undoing in
   `uninstall.sh` (`.agents/boot-install.md`). Code for the boot menu, splash or login screen asks

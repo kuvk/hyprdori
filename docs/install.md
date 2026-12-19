@@ -47,20 +47,22 @@ doesn't build), it goes on and names it at the end.
 **A fresh install or an existing one:** Hyprdori is made for a fresh Arch install, from
 [hyprdori-archinstall](arch-install.md) or any other way. It also works on an Arch install that's
 already in use, but it takes over: its links replace the config of every app it covers (Hyprland,
-kitty, zsh, Neovim and the rest of the folders in [structure.md](structure.md)), the files in the
-way moving to `~/.hyprdori-backup/<date>/`; it adds its packages and services; and the boot menu,
-splash and login screen it sets up when chosen replace what's there. Back up first: the home
-folder's configs, and with the boot parts the ESP and `/etc`. `install.sh --dry-run` shows what it
-would change, and `uninstall.sh` takes it out again.
+kitty, zsh, Neovim and the rest of the folders in [structure.md](structure.md)), what's in the way
+moving to `~/.hyprdori-backup/<date>/` (an app's folder whole, Neovim's with its plugins and cache;
+`uninstall.sh` puts them back), and it says so in a warning before anything else; it adds its
+packages and services; and the boot menu, splash and login screen it sets up when chosen replace
+what's there. Back up first: the home folder's configs, and with the boot parts the ESP and `/etc`.
+`install.sh --dry-run` shows what it would change, and `uninstall.sh` takes it out again.
 
 ## Packages
 
 Every package is in one of two files, under a section named after what installs it:
 
-- `packages/apps.conf`: the optional ones. `[browsers]`, `[email]`, `[terminal]` (apps for the
-  terminal) and `[apps]` (additional apps) are lists to pick from; `[gaming]`, `[vm]` (virtual
-  machines and Docker) and `[vm+nvidia]` are a question each, all or nothing. A section named after
-  an app (`[spotify-launcher]`, `[unimatrix-git]`) is what goes with it.
+- `packages/apps.conf`: the optional ones. `[browsers]`, `[email]`, `[music]`, `[git-tools]`,
+  `[office]`, `[image-editor]`, `[sharing]` and `[extras]` are lists to pick from; `[cuda]` (with an
+  NVIDIA GPU), `[gaming]`, `[vm]` (virtual machines and Docker) and `[vm+nvidia]` are a question
+  each, all or nothing. A section named after an app (`[spotify-launcher]`, `[unimatrix-git]`) is
+  what goes with it.
 - `packages/system.conf`: `[base]` (what the Arch install must have already), `[core]` (what the
   config needs on every machine), the hardware's sections (`[nvidia]`, `[intel]`, `[amd]`,
   `[hybrid]`, `[guest]`, `[laptop]`, `[desktop]`) and the boot parts' (`[menu]`, `[splash]`,
@@ -70,17 +72,18 @@ One package per line; a comment after `#` says why it's there, and `# AUR` marks
 installs both). A name with two dots or more is a Flathub app ID, installed with flatpak: list
 `flatpak` in its section too, as `[gaming]` does.
 
-**Picking:** each list shows its names with their comments from the file. Type the numbers wanted
-(`1 3`), `a` for all or `n` for none. Enter picks what's installed already or, where nothing of the
-list is, Chromium, no email app, and every terminal and additional app. The first browser typed is
-the default one (`hyprdori-browser set` changes it later). With none, the browser key says so, and
-web apps need a Chromium-based one.
+**Picking:** each list shows its names (without `-bin`, `-git` or `-fresh`), what goes with each
+(`+ spicetify-cli`) and which are installed. Type the numbers wanted (`1 3`), `a` for all or `n` for
+none. Enter picks what's installed already or, where nothing of the list is, Chromium and every app
+of the other lists. The first browser typed is the default one (`hyprdori-browser set` changes it
+later). With none, the browser key says so, and web apps need a Chromium-based one.
 
-**Adding:** more packages go in `[apps]`, or a browser in `[browsers]`, from the repos, the AUR or
-Flathub. `install.sh` installs them with the rest; on a machine already installed, install them by
-hand (`paru -S NAME`, `flatpak install flathub ID`) or run `install.sh` again. An app installed by
-hand gets what goes with it (its section, such as `[spotify-launcher]`) at the next
-`hyprdori-update`, or at once from `install.sh` run again.
+**Adding:** more packages go in the list they belong to (a new list needs its heading in
+`install.sh`'s `choose` calls and `pick_lists`), from the repos, the AUR or Flathub. `install.sh`
+installs them with the rest; on a machine already installed, install them by hand (`paru -S NAME`,
+`flatpak install flathub ID`) or run `install.sh` again. An app installed by hand gets what goes
+with it (its section, such as `[spotify-launcher]`) at the next `hyprdori-update`, or at once from
+`install.sh` run again.
 
 **Removing:** anything in `apps.conf` is safe to take out: Hyprdori works without all of it. In
 `system.conf`, `[core]` is what the config uses: a package taken out there leaves a part without
@@ -98,6 +101,13 @@ uninstall it; `uninstall.sh` offers to remove what `install.sh` added.
 An ESP mounted for root only (archinstall's) is read through sudo: the dry run sees the boot loaders
 on it (GRUB, systemd-boot) only when sudo has the password already (`sudo -v` first), and says so
 otherwise.
+
+It asks everything first, in `install.sh`'s blocks (what each is about, notes, the answer), then
+shows a summary: what is removed, what is kept, the login shell, the boot loader (with the kernels
+back where it reads them and the initramfs built again), the files it leaves as they are
+(pacman.conf, the mirrors, mkinitcpio.conf: the originals in `.bak`), and every file that comes
+back, the system's included. Nothing changes before the last "Continue?"; then it runs without
+asking. The dry run ends with the summary and writes the changes it would make to a file it names.
 
 It removes what `install.sh` changed, read back from its record (`/etc/hyprdori/install.log`), and
 Hyprdori's own files where they're known by name, on a machine installed before the record too:
@@ -124,13 +134,14 @@ Hyprdori's own files where they're known by name, on a machine installed before 
    wallpaper choice, the machine's own Hyprland settings in `~/.config/hypr/user` (in the clone when
    `~/.config/hypr` was a link to it), `~/.config/hyprdori`, `~/.local/state/hyprdori` with the
    install logs), kept by default for a new install.
-6. **Packages:** the NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however
-   it was installed), pacman asking; the ones `install.sh` added, still installed, go to
-   `pacman -Rnsu`, which lists them and asks (no keeps them all); `limine` only when Limine itself
-   was removed, as it boots the machine otherwise. Then the Flathub apps it added, asked. SDDM
-   removed with them while it was the login screen takes its `display-manager.service` link along:
-   the console is the way in. Without a record (installed before it existed) nothing is offered.
-7. **The clone:** asked, kept by default.
+6. **Packages:** asked once, kept by default: the ones `install.sh` added, still installed, and the
+   NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however it was installed)
+   go to `pacman -Rnsu`, which keeps what other packages still need; `limine` only when Limine
+   itself was removed, as it boots the machine otherwise. Then the Flathub apps it added, asked.
+   SDDM removed with them while it was the login screen takes its `display-manager.service` link
+   along: the console is the way in. Without a record (installed before it existed) nothing is
+   offered.
+7. **The repo:** asked, kept by default.
 
 Left as they are: pacman.conf's repos and the mirrors (their `.bak` files are the originals), the
 general services (network, bluetooth, ...), the GPU drivers in the initramfs, apps' own plugins
@@ -142,10 +153,11 @@ general services (network, bluetooth, ...), the GPU drivers in the initramfs, ap
 (`hyprdori-sudo-hold`), however long the downloads take. On a laptop running on battery it first
 asks whether to go on, and while it runs the machine doesn't lock or sleep on idle
 (`hyprdori-awake`). `install.sh --dry-run` changes nothing and needs no password: it asks the same
-questions (taking their defaults when not run in a terminal), then lists the hardware found, the
-packages not installed yet, the files in the way of the links, the services and what the boot step
-would find. `install.sh --help` prints what it does, and any other option is refused before anything
-runs.
+questions (taking their defaults when not run in a terminal) and ends with the summary, which names
+the configs that would move aside and the system files it would change, with where each original is
+kept; the hardware found, the packages not installed yet, the services and what the boot step would
+find go to a file in `/tmp` it names (on a console the screen can't scroll back).
+`install.sh --help` prints what it does, and any other option is refused before anything runs.
 
 After the questions nothing asks again until it's done: paru takes what Enter would pick (the first
 of several providers, yes to proceed) and builds AUR packages without showing their build files.
@@ -163,28 +175,37 @@ It runs these steps, in order:
 
 1. **Hardware:** the GPUs (NVIDIA, Intel, AMD, and which one boots), a laptop or desktop, an ASUS
    laptop, a virtual machine. These pick the package sections and the default answers.
-2. **Questions:** ASUS laptop (`[laptop]` in `packages/system.conf`, and with an NVIDIA card next to
-   another GPU its power settings), and with it the NumberPad's driver where the touchpad has the
-   one it's set up for (`hyprdori-hw numberpad`), desktop PC (`[desktop]`), which browsers, email
-   apps, terminal apps and additional apps ([above](#packages): `[browsers]`, `[email]`,
-   `[terminal]`, `[apps]` in `packages/apps.conf`), games (`[gaming]`: packages and Flathub's Heroic
-   together), virtual machines and Docker (`[vm]`), the login screen, the boot splash and the boot
-   menu ([above](#install)), snapshots on a btrfs root (`[snapshots]`), autologin with Hyprdori's
-   login screen (yes by default with encrypted drives). Then a last "Continue?". The questions are
-   together in `install.sh` under "Questions", their wording in the quotes after `ask` and `choose`.
+2. **Questions:** first a warning that the configs it covers move aside, then each as a block: a
+   title, its packages, notes marked `*`, and after the answer what was chosen (`->`). Core and the
+   hardware's packages (one question: no ends the install), CUDA with an NVIDIA GPU (`[cuda]`), ASUS
+   laptop (`[laptop]` in `packages/system.conf`, and with an NVIDIA card next to another GPU its
+   power settings), and with it the NumberPad's driver where the touchpad has the one it's set up
+   for (`hyprdori-hw numberpad`), fan and RGB control (`[desktop]`), the lists to pick from
+   ([above](#packages)), games (`[gaming]`: packages and Flathub's Heroic together), virtual
+   machines and Docker (`[vm]`), the login screen, the boot splash and the boot menu
+   ([above](#install)), snapshots on a btrfs root (`[snapshots]`), autologin with Hyprdori's login
+   screen (yes by default with encrypted drives). Then a summary and a last "Continue?": the groups
+   chosen; the apps picked with the boot parts' packages; the boot loader and what `uninstall.sh`
+   puts back in Limine's place; the user files moved aside; the system files changed, each with
+   where its original is kept; another login screen turned off; the login shell. The questions are
+   together in `install.sh` under "Questions", their wording in the calls to `offer`, `choose` and
+   `ask`.
 3. **pacman.conf:** multilib, colors, Pac-Man as the progress bar (`ILoveCandy`), parallel
    downloads. The ASUS-Linux project's own repo, `[ogc]`, isn't added: `hyprdori-ogc add` adds it
    later ([commands.md](commands.md#hyprdori-ogc)).
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
-   is stowed into your home folder; files in the way move to `~/.hyprdori-backup/<date>/`. Folders
-   others write into (`~/.local/bin`, `~/.local/lib`, `~/.local/share/applications`,
-   `~/.local/share/systemd/user`, `~/.config/herdr`) are made first, so stow links the files in them
-   and the commands and files of your own or of other apps stay out of the repo.
-   `~/.config/hypr/user/hyprdori-default.lua` and `hyprdori-game.lua`, the machine's own Hyprland
-   settings in Default and in Game mode, are made from `~/.config/hypr/user-templates/` with every
-   setting commented out, unless they exist. Every migration so far counts as done
-   (`hyprdori-migrate --mark-done`).
+   is stowed into your home folder; what's in the way moves to `~/.hyprdori-backup/<date>/`: an
+   app's config whole (its folder in `~/.config`, or a file such as `~/.tmux.conf`), Neovim's with
+   `~/.local/share/nvim` and `~/.cache/nvim` (its undo history in `~/.local/state/nvim` stays), the
+   folders listed in `<date>.whole` for `uninstall.sh` to put back whole; in `~/.local` and a folder
+   an earlier install linked into, only the files Hyprdori brings. Folders others write into
+   (`~/.local/bin`, `~/.local/lib`, `~/.local/share/applications`, `~/.local/share/systemd/user`,
+   `~/.config/herdr`) are made first, so stow links the files in them and the commands and files of
+   your own or of other apps stay out of the repo. `~/.config/hypr/user/hyprdori-default.lua` and
+   `hyprdori-game.lua`, the machine's own Hyprland settings in Default and in Game mode, are made
+   from `~/.config/hypr/user-templates/` with every setting commented out, unless they exist. Every
+   migration so far counts as done (`hyprdori-migrate --mark-done`).
 6. **Packages:** paru (built from the AUR if missing), then `[core]`, the chosen boot parts'
    sections and the chosen and detected ones (`[nvidia]`, `[intel]`, `[amd]`, `[hybrid]`, `[guest]`
    in a VM, `[vm+nvidia]` with NVIDIA and Docker), repo and AUR packages in one go; then the Flathub

@@ -141,7 +141,7 @@ x-scheme-handler/rtsp=mpv.desktop
 x-scheme-handler/rtmp=mpv.desktop
 x-scheme-handler/mms=mpv.desktop
 x-scheme-handler/mmsh=mpv.desktop
-# Office files: LibreOffice ([apps] in packages/apps.conf, optional; without it these open with whatever
+# Office files: LibreOffice ([office] in packages/apps.conf, optional; without it these open with whatever
 # else claims them)
 # documents: Word, OpenDocument text, RTF
 application/msword=libreoffice-writer.desktop

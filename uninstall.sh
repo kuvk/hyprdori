@@ -4,9 +4,10 @@
 # menu stays bootable: Limine keeps a plain menu, or goes when another boot loader is there and
 # removing it is chosen. The packages install.sh added are offered for removal, never removed
 # without asking, and so is the NumberPad's driver (hyprdori-asus-numberpad, Hyprdori's own
-# package) however it was installed. Left as they are: pacman.conf's repos and the mirrors (their .bak files are
-# the originals), the general services (network, bluetooth, ...), the GPU drivers in the
-# initramfs, apps' own plugins (Neovim, yazi) and GNOME settings (fonts, cursor, icons).
+# package) however it was installed. Left as they are: pacman.conf's repos and the mirrors
+# (their .bak files are the originals), the general services (network, bluetooth, ...), the GPU
+# drivers in the initramfs, apps' own plugins (Neovim's, unless install.sh moved the user's own
+# config aside: then the user's come back), yazi's, and GNOME settings (fonts, cursor, icons).
 #
 #   ~/.src/hyprdori/uninstall.sh
 #   curl -fsSL https://raw.githubusercontent.com/kuvk/hyprdori/main/uninstall.sh | bash
@@ -113,23 +114,38 @@ uninstall() {
         mapfile -t others < <(printf '%s\n' "${others[@]}" | sed '/^$/d' | sort -u)
     }
 
-    cat <<MSG
-This removes Hyprdori from this machine:
-  the links into the repo, and the files moved out of their way put back
-  the boot menu's look$($menu && echo " (Limine: a plain menu, or removed if another boot loader boots this machine)")
-  $($splash && echo "the boot splash (Plymouth's hook and theme), the initramfs built again" || echo "no boot splash of Hyprdori's here")
-  $($login && echo "the login screen's look and settings (SDDM's own come back)" || echo "no login screen of Hyprdori's here")
-  Hyprdori's system files (logind's lock delay, the Wi-Fi's power saving, a masked power-profiles-daemon, the browsers' color policy, /var/lib/hyprdori, /etc/hyprdori)
-  then it offers to remove $($have_record && echo "the packages install.sh added" || echo "nothing more: no record of what install.sh added")$(pacman -Q hyprdori-asus-numberpad &>/dev/null && echo ", and the NumberPad's driver")
-MSG
+    # The questions' look, as install.sh's: "==> TITLE", what it's about in rows, notes ("* NOTE"),
+    # then what was answered ("->"). Every question is asked here, before anything is changed
+    local wrap=$(($(tput cols 2>/dev/null || echo 100) - 8))
+    ((wrap > 88)) && wrap=88
+    rows() {
+        fold -s -w "$wrap" <<<"$2" |
+            awk -v first="$1" '{ sub(/ +$/, "") } NR == 1 { print first $0; gsub(/./, " ", first); next } { print first $0 }'
+    }
+    block() {
+        local title=$1 shown=$2 line
+        shift 2
+        step "$title"
+        if [[ -n $shown ]]; then
+            echo
+            rows "    " "$shown"
+        fi
+        [[ -n $shown ]] || (($#)) && echo
+        for line; do rows "* " "$line"; done
+        return 0
+    }
+    # A home folder path as ~/...
+    tilde() { printf '%s\n' "${1/#"$HOME"/"~"}"; }
+
+    printf '\n\e[1;33m%s\e[0m\n' "WARNING"
+    echo "This removes Hyprdori from this machine. Your configs moved aside at install come
+back; packages are removed only if you choose so below."
     if $dry; then
-        echo "(A dry run: nothing is changed; the questions below take their defaults without a terminal.)"
+        echo "(A dry run: nothing is changed; without a terminal the questions take their defaults.)"
     else
-        ask "Remove Hyprdori?" n || {
+        ask "Continue?" n || {
             echo "Nothing changed."; exit 0
         }
-    fi
-    if ! $dry; then
         "$bin/hyprdori-awake" $$ "the removal" || {
             echo "Nothing changed."; exit 0
         }
@@ -140,6 +156,305 @@ MSG
     find_others
     if $dry && [[ -n $esp && ! -x $esp ]] && ! sudo -n true 2>/dev/null; then
         note "The ESP ($esp) is root's: a dry run without sudo's password doesn't see boot loaders on it (sudo -v first, then the dry run)."
+    fi
+    # What the summary lists: removed, kept, and the files that come back
+    local -a gone=() kept=() restored=()
+
+    # --- Links ----------------------------------------------------------------------------------
+    local not_stowed=(docs limine migrations packages plymouth sddm) packages=() dir name
+    for dir in "$hyprdori"/*/; do
+        name=$(basename "$dir")
+        [[ " ${not_stowed[*]} " == *" $name "* ]] || packages+=("$name")
+    done
+    # What install.sh moved out of the links' way: the folders it moved whole (BACKUP.whole), and
+    # every other file
+    local backups=() back rel whole=() folder inside moved_aside=()
+    for back in "$HOME"/.hyprdori-backup/*/; do [[ -d $back ]] && backups+=("${back%/}"); done
+    for back in "${backups[@]}"; do
+        whole=()
+        [[ -f $back.whole ]] && mapfile -t whole <"$back.whole"
+        for rel in "${whole[@]}"; do [[ -e $back/$rel ]] && moved_aside+=("$(tilde "$HOME/$rel")"); done
+        while IFS= read -r -d '' rel; do
+            inside=false
+            for folder in "${whole[@]}"; do [[ $rel == "$folder"/* ]] && inside=true; done
+            $inside || moved_aside+=("$(tilde "$HOME/$rel")")
+        done < <(cd "$back" && find . \( -type f -o -type l \) -printf '%P\0')
+    done
+    mapfile -t moved_aside < <(printf '%s\n' "${moved_aside[@]}" | sed '/^$/d' | sort -u)
+    local put_back=false
+    if ((${#moved_aside[@]})); then
+        printf -v name '%s, ' "${moved_aside[@]}"
+        block Links "${packages[*]}" "Hyprdori's links in your home folder are removed." "Moved aside at install: ${name%, }"
+        if ask "Put them back?" y; then
+            put_back=true
+            rows "-> " "Putting back ${name%, }."
+            restored+=("${moved_aside[@]}")
+        else
+            echo "-> Kept in ~/.hyprdori-backup."
+            kept+=('~'/.hyprdori-backup)
+        fi
+    else
+        block Links "${packages[*]}" "Hyprdori's links in your home folder are removed."
+    fi
+    gone+=(links)
+
+    # --- Boot menu ------------------------------------------------------------------------------
+    local remove_limine=false own_menu=false boot_menu=
+    if $menu; then
+        if ((${#set_aside[@]})); then
+            local menu_notes=("Limine had its own menu before Hyprdori ($(printf '%s ' "${set_aside[@]%% *}" | xargs))."
+                "No: a plain menu of Hyprdori's entries.")
+            ((${#tools[@]})) && menu_notes+=("Its menu tools come back: ${tools[*]}.")
+            block "Boot Menu" limine "${menu_notes[@]}"
+            if ask "Put it back?" y; then
+                own_menu=true
+                echo "-> Putting back Limine's own menu."
+                local line
+                for line in "${set_aside[@]}"; do restored+=("${line%% *}"); done
+            else
+                echo "-> A plain menu of Hyprdori's entries."
+            fi
+        fi
+        if ! $own_menu && ((${#others[@]})); then
+            ((${#set_aside[@]})) || block "Boot Menu" limine "${others[*]} also boots this machine." "No: Limine stays, with a plain menu of Hyprdori's entries."
+            if ask "Remove Limine? ${others[*]} then boots this machine." n; then
+                remove_limine=true
+                echo "-> Removing Limine; ${others[*]} boots this machine."
+            else
+                echo "-> Limine stays, with a plain menu."
+            fi
+        fi
+        local preset
+        if $own_menu || $remove_limine; then
+            for preset in /etc/mkinitcpio.d/*.preset.bak; do [[ -e $preset ]] && restored+=("${preset%.bak}"); done
+        fi
+        # the presets put back build unified kernel images again, or kernels and images in /boot
+        local ukis=false
+        grep -qsE '^[[:space:]]*[a-z]+_uki=' /etc/mkinitcpio.d/*.preset.bak && ukis=true
+        if $own_menu; then
+            boot_menu="Limine's own menu (its presets back, the initramfs built again)"
+            ((${#tools[@]})) && restored+=("${tools[@]/%/ (installed again)}")
+        elif $remove_limine && $ukis; then
+            boot_menu="${others[*]} (Limine removed; the unified kernel images built again)"
+            gone+=(Limine)
+        elif $remove_limine; then
+            boot_menu="${others[*]} (Limine removed; the kernels back in /boot, the initramfs built again)"
+            gone+=(Limine)
+        else
+            boot_menu="Limine, a plain menu of Hyprdori's entries"
+        fi
+    fi
+
+    # --- Boot splash, login screen, system files: no question -------------------------------------
+    local -a shown_titles=() shown_notes=() system=(logind\'s\ lock\ delay)
+    if $splash; then
+        shown_titles+=("Boot Splash")
+        shown_notes+=("Plymouth's hook and theme removed, the initramfs built again.")
+        gone+=("boot splash")
+        [[ -f /etc/plymouth/plymouthd.conf.bak ]] && restored+=(/etc/plymouth/plymouthd.conf)
+    fi
+    if $login; then
+        shown_titles+=("Login Screen")
+        local unit
+        read -r unit < <(logged disable | head -1) || unit=
+        if [[ -n $unit ]]; then
+            shown_notes+=("SDDM's own look and settings come back; ${unit%.service} is the login screen again.")
+            restored+=("$unit (enabled again)")
+        else
+            shown_notes+=("SDDM's own look and settings come back; it stays the login screen.")
+        fi
+        gone+=("login screen")
+        [[ -f /usr/share/sddm/hypr/hyprland.lua.bak ]] && restored+=(/usr/share/sddm/hypr/hyprland.lua)
+        local set_aside_dir file
+        for set_aside_dir in /etc/sddm.hyprdori-backup/*/; do
+            [[ -d $set_aside_dir ]] || continue
+            for file in "$set_aside_dir"* "$set_aside_dir".[!.]*; do
+                [[ -e $file ]] || continue
+                if [[ ${file##*/} == sddm.conf ]]; then
+                    [[ -e /etc/sddm.conf ]] || restored+=(/etc/sddm.conf)
+                else
+                    [[ -e /etc/sddm.conf.d/${file##*/} ]] || restored+=("/etc/sddm.conf.d/${file##*/}")
+                fi
+            done
+        done
+    fi
+    [[ -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] && system+=("Wi-Fi power saving")
+    if [[ -e /etc/systemd/resolved.conf.d/hyprdori-dns.conf || -e /etc/resolv.conf.hyprdori-dns-bak ]]; then
+        system+=("DNS through systemd-resolved")
+        [[ -e /etc/resolv.conf.hyprdori-dns-bak ]] && restored+=(/etc/resolv.conf)
+    fi
+    local masked
+    while read -r masked; do
+        [[ -n $masked && $(systemctl is-enabled "$masked" 2>/dev/null) == masked ]] && system+=("${masked%.service} unmasked")
+    done < <(logged mask | sort -u)
+    [[ -e /usr/local/bin/browser-theme-policy ]] && system+=("the browsers' color policy")
+    system+=(/etc/hyprdori)
+    printf -v name '%s, ' "${system[@]}"
+    shown_titles+=("System Files")
+    shown_notes+=("${name%, }.")
+    gone+=("system files")
+    printf -v name '%s, ' "${shown_titles[@]}"
+    block "${name%, }" "" "${shown_notes[@]}"
+
+    # --- Snapshots --------------------------------------------------------------------------------
+    local delete_snapshots=false
+    if grep -q '^root ' < <(sudo -n snapper list-configs 2>/dev/null); then
+        block Snapshots "" "Snapshots of / taken before and after updates."
+        if ask "Keep them?" y; then
+            echo "-> Kept."
+            kept+=(snapshots)
+        else
+            delete_snapshots=true
+            echo "-> Deleting them."
+            gone+=(snapshots)
+        fi
+    fi
+
+    # --- Login shell: the one from before (install.sh's record), or bash when asked -------------
+    local shell now_shell
+    shell=$(logged shell | tail -1)
+    now_shell=$(getent passwd "$USER" | cut -d: -f7)
+    if [[ -n $shell ]]; then
+        block "Login Shell" "" "${now_shell##*/} is your login shell now; ${shell##*/} was before."
+        echo "-> ${shell##*/}."
+    elif [[ $now_shell == */zsh ]]; then
+        block "Login Shell" "" "zsh is your login shell now."
+        if ask "Back to bash?" y; then
+            shell=/bin/bash
+            echo "-> bash."
+        else
+            echo "-> zsh."
+        fi
+    fi
+
+    # --- Settings and state -----------------------------------------------------------------------
+    local state=() delete_state=false
+    for rel in .config/hyprdori .config/hypr/user .local/state/hyprdori .local/state/quickshell .local/state/wallpaper; do
+        [[ -e $HOME/$rel ]] && state+=("$(tilde "$HOME/$rel")")
+    done
+    if ((${#state[@]})); then
+        block "Settings & State" "${state[*]}" "Settings choices, the wallpaper, this machine's Hyprland settings, install logs." \
+            "Kept, a new install starts where this one left off."
+        if ask "Delete?" n; then
+            delete_state=true
+            echo "-> Deleting them."
+            gone+=("settings & state")
+        else
+            echo "-> Kept."
+            kept+=("settings & state")
+        fi
+    fi
+
+    # --- Packages ---------------------------------------------------------------------------------
+    # The NumberPad's driver is Hyprdori's own package, from install.sh or hyprdori-numberpad;
+    # Limine stays where it still boots this machine (a plain menu, or its own back)
+    local pkgs=() apps=() pkg numberpad=false remove_pkgs=false remove_apps=false
+    pacman -Q hyprdori-asus-numberpad &>/dev/null && numberpad=true
+    if $have_record; then
+        while read -r pkg; do
+            [[ $pkg == limine ]] && ! $remove_limine && continue
+            [[ $pkg == hyprdori-asus-numberpad ]] && continue
+            pacman -Q "$pkg" &>/dev/null && pkgs+=("$pkg")
+        done < <(logged package | sort -u)
+        while read -r pkg; do flatpak info "$pkg" &>/dev/null && apps+=("$pkg"); done < <(logged flatpak | sort -u)
+    fi
+    if ((${#pkgs[@]})) || $numberpad; then
+        local listed=()
+        ((${#pkgs[@]})) && listed+=("${#pkgs[@]} packages install.sh added: ${pkgs[*]}")
+        $numberpad && listed+=(hyprdori-asus-numberpad)
+        step Packages
+        echo
+        for name in "${listed[@]}"; do rows "    " "$name"; done
+        echo
+        echo "* Packages other apps still need stay installed."
+        if ask "Remove?" n; then
+            remove_pkgs=true
+            local count=${#pkgs[@]}
+            $numberpad && count=$((count + 1))
+            echo "-> Removing $count packages."
+            gone+=("$count packages")
+        else
+            echo "-> Kept."
+            kept+=(packages)
+        fi
+    elif ! $have_record; then
+        block Packages "" "No record of what install.sh added (it was installed before the record was kept): packages/*.conf lists what it installs."
+    fi
+    if ((${#apps[@]})); then
+        block "Flathub Apps" "${apps[*]}"
+        if ask "Remove?" n; then
+            remove_apps=true
+            echo "-> Removing them."
+            gone+=("Flathub apps")
+        else
+            echo "-> Kept."
+            kept+=("Flathub apps")
+        fi
+    fi
+
+    # --- The repo ---------------------------------------------------------------------------------
+    local delete_repo=false
+    block "Hyprdori Repo" "$(tilde "$hyprdori")" "Kept, install.sh there installs Hyprdori again."
+    if ask "Delete?" n; then
+        delete_repo=true
+        echo "-> Deleting it."
+        gone+=("the Hyprdori repo")
+    else
+        echo "-> Kept."
+        kept+=("the Hyprdori repo")
+    fi
+
+    # --- Summary ----------------------------------------------------------------------------------
+    block Summary ""
+    echo
+    printf -v name '%s, ' "${gone[@]}"
+    rows "    Removed: " "${name%, }"
+    if ((${#kept[@]})); then
+        echo
+        printf -v name '%s, ' "${kept[@]}"
+        rows "    Kept: " "${name%, }"
+    fi
+    if [[ -n $shell ]]; then
+        echo
+        echo "    Login shell: ${shell##*/}"
+    fi
+    if [[ -n $boot_menu ]]; then
+        echo
+        rows "    Bootloader: " "$boot_menu"
+    fi
+    echo
+    # changed by install.sh and left so: their originals stay in .bak (pacman.conf's repos, as
+    # multilib, still serve packages installed from them)
+    local left=() file
+    for file in /etc/pacman.conf /etc/pacman.d/mirrorlist /etc/mkinitcpio.conf; do
+        [[ -e $file.bak ]] && left+=("$file")
+    done
+    if ((${#left[@]})); then
+        echo "    Left as they are:"
+        echo
+        printf -v name '    %s,\n' "${left[@]}"
+        printf '%s\n' "${name%,$'\n'}"
+        echo
+        echo "    * the originals in .bak"
+        echo
+    fi
+    if ((${#restored[@]})); then
+        echo "    User files restored:"
+        echo
+        printf -v name '    %s,\n' "${restored[@]}"
+        printf '%s\n' "${name%,$'\n'}"
+    else
+        echo "    User files restored: none"
+    fi
+    echo
+    # A dry run's details (every change it would make) go to a file: on a console the screen
+    # can't scroll back to the summary
+    local report=
+    if $dry; then
+        report=$(mktemp /tmp/hyprdori-uninstall-dry-run-XXXXXX.txt)
+        exec 3>&1 >"$report" 2>&1
+    elif ! ask "Continue?" y; then
+        echo "Nothing changed."; exit 0
     fi
     local rebuild=false
     local -a removed_options=()
@@ -154,20 +469,6 @@ MSG
         run sudo mv "$1.bak" "$1"
         [[ -n $image ]] && ! $old_builds_image && run sudo rm -f "$image"
     }
-
-    # --- Boot menu ------------------------------------------------------------------------------
-    local remove_limine=false own_menu=false
-    if $menu; then
-        step "Boot menu"
-        if ((${#set_aside[@]})); then
-            ask "Put back the boot menu Limine had before Hyprdori ($(printf '%s ' "${set_aside[@]%% *}")$( ((${#tools[@]})) && echo "and ${tools[*]}"))? (No: a plain menu of Hyprdori's entries)" y &&
-                own_menu=true
-        fi
-        if ! $own_menu && ((${#others[@]})); then
-            ask "Remove Limine too? ${others[*]} then boots this machine (its own menu must list the kernels, which go back to /boot)" n &&
-                remove_limine=true
-        fi
-    fi
 
     # --- Splash -----------------------------------------------------------------------------------
     local splash_options=(splash initramfs_async=0 systemd.tty.term.console=dumb plymouth.ignore-serial-consoles rd.luks.options=timeout=90s,tries=3 systemd.default_device_timeout_sec=infinity)
@@ -340,10 +641,7 @@ MSG
     elif $menu; then
         run sudo "$hyprdori/limine/install.sh" --plain
     fi
-    if grep -q '^root ' < <(sudo -n snapper list-configs 2>/dev/null); then
-        ask "Keep the snapshots of / (snapper's root config and its snapshots)?" y ||
-            run sudo snapper -c root delete-config
-    fi
+    $delete_snapshots && run sudo snapper -c root delete-config
     run sudo rm -rf /var/lib/hyprdori
 
     # --- The home folder --------------------------------------------------------------------------
@@ -385,24 +683,36 @@ PY
     # Obsidian's vaults: the Hyprdori theme Hyprdori wrote (hyprdori-obsidian-theme)
     run "$bin/hyprdori-obsidian-theme" --remove
     # The links
-    local not_stowed=(docs limine migrations packages plymouth sddm) packages=() dir name
-    for dir in "$hyprdori"/*/; do
-        name=$(basename "$dir")
-        [[ " ${not_stowed[*]} " == *" $name "* ]] || packages+=("$name")
-    done
     run stow -D -d "$hyprdori" -t "$HOME" "${packages[@]}"
     echo "Unlinked: ${packages[*]}"
-    # Files that were in the way of the links, back where they were (oldest first: the ones
-    # from before Hyprdori), where nothing is in their place
-    local backups=() back rel
-    for back in "$HOME"/.hyprdori-backup/*/; do [[ -d $back ]] && backups+=("${back%/}"); done
-    if ((${#backups[@]})) && ask "Put back the files moved out of the links' way (${#backups[@]} backup(s) in ~/.hyprdori-backup)?" y; then
+    # What was in the way of the links, back where it was (oldest first: from before Hyprdori),
+    # where nothing is in its place. A folder install.sh moved whole (listed in BACKUP.whole)
+    # comes back whole, or stays in the backup when something is in its place; Neovim's plugins
+    # and cache made for Hyprdori's config give way to the user's own
+    if $put_back; then
         for back in "${backups[@]}"; do
+            whole=()
+            [[ -f $back.whole ]] && mapfile -t whole <"$back.whole"
+            for rel in "${whole[@]}"; do
+                [[ -e $back/$rel ]] || continue
+                if [[ -e $HOME/$rel || -L $HOME/$rel ]]; then
+                    case $rel in
+                        .local/share/nvim | .cache/nvim) run rm -rf "$HOME/$rel" ;;
+                        *) continue ;;
+                    esac
+                fi
+                run mkdir -p "$(dirname "$HOME/$rel")"
+                run mv "$back/$rel" "$HOME/$rel"
+            done
             while IFS= read -r -d '' rel; do
                 [[ -e $HOME/$rel || -L $HOME/$rel ]] && continue
+                inside=false
+                for folder in "${whole[@]}"; do [[ $rel == "$folder"/* ]] && inside=true; done
+                $inside && continue
                 run mkdir -p "$(dirname "$HOME/$rel")"
                 run mv "$back/$rel" "$HOME/$rel"
             done < <(cd "$back" && find . \( -type f -o -type l \) -printf '%P\0')
+            [[ -f $back.whole ]] && run rm -f "$back.whole"
         done
         run find "$HOME/.hyprdori-backup" -depth -type d -empty -delete
     fi
@@ -420,10 +730,6 @@ PY
         run rm -f "$HOME/.config/mimeapps.list"
     fi
     # The login shell from before
-    local shell
-    shell=$(logged shell | tail -1)
-    [[ -z $shell && $(getent passwd "$USER" | cut -d: -f7) == */zsh ]] &&
-        ask "Login shell back to bash?" y && shell=/bin/bash
     [[ -n $shell ]] && run sudo chsh -s "$shell" "$USER"
     # Hyprdori's backgrounds: each theme's own and live wallpapers' converted copies, made again by
     # a new install, and the copies of pictures set from elsewhere (added/, whose originals stay;
@@ -431,55 +737,37 @@ PY
     run rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/hyprdori"
     # The machine's own Hyprland settings (~/.config/hypr/user) are in the clone when
     # ~/.config/hypr was a link to it, which went with the links above
-    if ask "Delete Hyprdori's settings and state too: the Settings choices, the wallpaper choice, the machine's own Hyprland settings (~/.config/hypr/user), ~/.config/hyprdori and ~/.local/state/hyprdori (with the install logs)? Kept, a new install starts with them" n; then
+    if $delete_state; then
         run rm -rf "$HOME/.config/hyprdori" "$HOME/.local/state/hyprdori" "$HOME/.local/state/quickshell" "$HOME/.local/state/wallpaper" \
             "$HOME/.config/hypr/user" "$hyprdori/hypr/.config/hypr/user"
     fi
 
     # --- Packages ---------------------------------------------------------------------------------
     step "Packages"
-    # The NumberPad's driver is Hyprdori's own package, from install.sh or hyprdori-numberpad
-    if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
-        echo "The NumberPad's driver (hyprdori-asus-numberpad); pacman asks:"
-        run sudo pacman -Rns hyprdori-asus-numberpad || note "Kept the NumberPad's driver."
+    # pacman leaves out what other packages still need ("removing ... from target list")
+    if $remove_pkgs; then
+        $numberpad && { run sudo pacman -Rns --noconfirm hyprdori-asus-numberpad || note "Kept the NumberPad's driver."; }
+        ((${#pkgs[@]})) && { run sudo pacman -Rnsu --noconfirm "${pkgs[@]}" || note "Kept the packages."; }
     fi
-    if $have_record; then
-        local pkgs=() apps=() pkg
-        # Limine stays where it still boots this machine (a plain menu, or its own back)
-        while read -r pkg; do
-            [[ $pkg == limine ]] && ! $remove_limine && continue
-            pacman -Q "$pkg" &>/dev/null && pkgs+=("$pkg")
-        done < <(logged package | sort -u)
-        if ((${#pkgs[@]})); then
-            echo "install.sh added ${#pkgs[@]} package(s) still installed; pacman lists them and asks (n keeps them all):"
-            run sudo pacman -Rnsu "${pkgs[@]}" || note "Kept the packages."
-        else
-            echo "None of the packages install.sh added is installed."
-        fi
-        # SDDM removed with them while still the login screen: its link goes too, so the boot
-        # reaches the console without a failed unit
-        local dm_link=/etc/systemd/system/display-manager.service
-        if ! $dry && [[ -L $dm_link && ! -e $dm_link ]]; then
-            run sudo rm -f "$dm_link"
-            echo "No login screen: log in on the console"
-        fi
-        while read -r pkg; do flatpak info "$pkg" &>/dev/null && apps+=("$pkg"); done < <(logged flatpak | sort -u)
-        if ((${#apps[@]})) && ask "Remove the Flathub apps install.sh added (${apps[*]})?" n; then
-            run sudo flatpak uninstall -y "${apps[@]}"
-        fi
-    else
-        echo "No record of what install.sh added (it was installed before the record was kept): packages/*.conf lists what it installs."
+    # SDDM removed with them while still the login screen: its link goes too, so the boot reaches
+    # the console without a failed unit
+    local dm_link=/etc/systemd/system/display-manager.service
+    if ! $dry && [[ -L $dm_link && ! -e $dm_link ]]; then
+        run sudo rm -f "$dm_link"
+        echo "No login screen: log in on the console"
     fi
+    $remove_apps && run sudo flatpak uninstall -y "${apps[@]}"
     run sudo rm -rf /etc/hyprdori
 
-    # --- The clone --------------------------------------------------------------------------------
+    # --- The repo ---------------------------------------------------------------------------------
     step "Done"
-    if ask "Delete the clone too ($hyprdori)?" n; then
-        run rm -rf "$hyprdori"
+    $delete_repo && run rm -rf "$hyprdori"
+    if $dry; then
+        exec >&3 2>&3
+        echo "Nothing was changed. The details (every change it would make): less -R $report"
     else
-        echo "The clone stays in $hyprdori; install.sh there installs Hyprdori again."
+        echo "Reboot to finish."
     fi
-    $dry && echo "Nothing was changed (a dry run)." || echo "Reboot to finish."
 }
 
 main "$@"
