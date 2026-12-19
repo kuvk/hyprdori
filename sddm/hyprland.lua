@@ -53,7 +53,21 @@ hl.on("hyprland.start", function()
   hl.timer(reveal, { timeout = 10000, type = "oneshot" })
 end)
 
+-- Hyprland's own windows never on the login screen: as the sddm user it keeps its own state, so
+-- after an update it would show its update news there (and its donation and welcome windows).
+-- The news and the nag are turned off, and any of its windows that opens anyway (class
+-- hyprland-welcome, hyprland-update-screen, hyprland-donate-screen, hyprland-dialog) is closed.
+hl.on("window.open", function(window)
+  if tostring(window.class or ""):match("^hyprland%-") then
+    hl.dispatch(hl.dsp.window.close({ window = window }))
+  end
+end)
+
 hl.config({
+  ecosystem = {
+    no_update_news = true,
+    no_donation_nag = true,
+  },
   misc = {
     disable_hyprland_logo = true,
     disable_splash_rendering = true,

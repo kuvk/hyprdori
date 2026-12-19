@@ -273,7 +273,8 @@ It runs these steps, in order:
 Everything this changes outside the home folder, and every package and Flathub app it adds, is a
 line in `/etc/hyprdori/install.log`, for `uninstall.sh`. Then reboot. The login screen gets your
 monitor layout by itself: `hyprdori-monitors` writes it (`/var/lib/hyprdori/monitors.conf`) at every
-login, monitor change and Apply in Displays.
+login, monitor change and Apply in Displays. Hyprland's own windows (its update news, donation and welcome
+windows) never show there: its config turns the first two off and closes any of them that opens.
 
 The other installers run on their own too, all as root through sudo:
 
