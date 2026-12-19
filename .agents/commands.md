@@ -96,6 +96,28 @@ this is how one is written.
   arrives. Test in a pseudo-terminal from Python (`pty.fork`, then write `\x03`), with
   `script -qec CMD /dev/null` standing in for sudo; a job started with `&` in a script ignores
   Ctrl+C, so it proves nothing.
+- A script with a window (`hyprdori-present`) is laid out as `hyprdori-update` is, and
+  `hyprdori-theme-boot` follows it:
+  - **The explanation:** an `explain=( ... )` array, one entry per line, already wrapped, each line
+    at most 90 characters: the box's border, padding and margin take the rest of the window's 100
+    columns. A longer line wraps in the terminal and breaks the box apart. Short, as
+    `docs/design.md`'s "Script windows" says.
+  - **The height:** `rows=$("$present" rows "${#explain[@]}")`, counted from the array, not from the
+    text after wrapping; with a list to choose from, its length after (`"${#choices[@]}"`, as
+    `hyprdori-update`).
+  - **Two flags:** `--window` execs
+    `"$present" window hyprdori-window TITLE --rows "$rows" "$self" ... --in-window`, and
+    `--in-window` draws `header`, `box "${explain[@]}"`, `confirm` (or `choose`), a `step` heading
+    before each part that runs, then `"$present" done "$status"; exit "$status"`. The shell starts
+    it with `--window`.
+  - **Space between:** a question asked again after a step's output (a menu shown again, "Install
+    another?") has an empty line above it, as `step` puts one above its heading
+    (`hyprdori-webapp`).
+  - **The same text in a terminal:** a script that also asks in a terminal prints the same array
+    there (`printf '%s\n' "${explain[@]}"`), so there is one text to keep.
+  - **Checking the look:** render the box with gum
+    (`gum style --border rounded --padding "1 2" --margin "0 2" "${explain[@]}"`) and measure its
+    widest row: 100 columns at most. Opening the window itself may start what it asks about.
 - A shell variable never runs straight into a command's name (`"$bin-name"`): `hyprdori-check` fails
   it.
 - A wrapper named after the program it runs (`local/.local/bin/btop`) gets that program's signals
