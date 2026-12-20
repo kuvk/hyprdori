@@ -24,6 +24,9 @@ Singleton {
     property bool awakeForGamemode: false
     // A screen recording runs (hyprdori-record reports it over IPC): the bar's red dot
     property bool recording: false
+    // A screenshot is being taken, from the start until it's saved or cancelled (hyprdori-screenshot
+    // reports it over IPC): the bar's screenshot icon in the text color
+    property bool screenshotting: false
     // the selection being recorded, "X Y W H" in the layout's coordinates (hyprdori-record region
     // reports it): RecordFrame draws a frame around it; "" for none
     property string recordFrame: ""
@@ -175,6 +178,11 @@ Singleton {
 
     function stopRecording(): void {
         root.launch([scripts + "hyprdori-record", "stop"]);
+    }
+
+    // a screenshot of "output", "window" or "region" (hyprdori-screenshot)
+    function screenshot(kind: string): void {
+        root.launch([scripts + "hyprdori-screenshot", kind]);
     }
 
     // a recording of "output", "window" or "region", picked as for a screenshot (hyprdori-record)

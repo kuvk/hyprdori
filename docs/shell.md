@@ -39,6 +39,7 @@ name.
 | On-screen display (bars one width; states as wide as the widest state name, at the current text size), centered 10% above the bottom of the focused monitor, gone after 1.5 s (grey while off: muted, a light at 0): a bar for volume, screen brightness and the keyboard light (with a mark at each of its levels); the state for mute, microphone mute, the power mode and the graphics mode; a line from a script (`hyprdori-osd`: the mode, Single window, live wallpapers paused, logging out). Each stays quiet while a panel with its own control for it is open | `modules/osd/OsdPopup.qml` + `services/Osd.qml` (`kinds`: what each one shows; PipeWire for sound, sysfs for brightness, the keyboard light and the power mode (platform_profile, so plugging in or out shows too), else power-profiles-daemon) | the keys, or anything else that changes them |
 | Night light | `hyprdori-nightlight` + `services/System.qml` | the Control Center tile, or `SUPER+CTRL+N`; temperature and schedule in Settings |
 | Stay awake | `services/System.qml` | the coffee icon or the Control Center's Stay Awake tile: no idle lock or sleep; the same while media plays. The icon is orange while on, dimmed while off |
+| Screenshot: an icon in the bar (a frame), dimmed, in the text color from a screenshot's start until it's saved or cancelled (`hyprdori-screenshot`) | `services/System.qml` (`screenshotting`, set over IPC, and `screenshot`), `modules/bar/ModuleSlot.qml` | click it: a monitor; right-click: a window; middle-click: a selection |
 | Screen recording: a dot in the bar, a step smaller than the icons around it (`Theme.barSmallIconSize` on the right, `Theme.barSmallestIconSize` beside the clock), dimmed, red while a recording runs (`hyprdori-record`); while a selection is recorded, a frame in the accent just outside it, on top of everything and not in the recording | `services/System.qml` (`recording` and `recordFrame`, set over IPC, and `record`), `modules/bar/ModuleSlot.qml`, `modules/osd/RecordFrame.qml` | click the dot: record a monitor; right-click: a window; middle-click: a selection; any click while recording stops it |
 | Mode: **Default** and **Game** (no blur, animations or rounding, own gaps, live wallpapers paused, the bar full width, Stay Awake, then the machine's own `hyprdori-game.lua` in place of `hyprdori-default.lua`; on a laptop in Eco graphics, a notification that Game mode works properly only in Hybrid) | `hyprdori-mode` + `services/System.qml` | `SUPER+G`, the rocket or Control Center's Game tile (On or Off): Game on or off. The rocket (`Icons.rocket`, magenta in Game, dimmed in Default), the tile (accent in Game) and the on-screen display ("Game on", "Game off") |
 | Displays | `modules/displays/DisplaysDropdown.qml` (a dropdown) and Settings > Displays, both `DisplaysEditor.qml` | the monitor icon, or `SUPER+CTRL+M` |
@@ -114,16 +115,20 @@ Preferences are set in Settings, one sidebar entry per page, each page in sectio
   clock and those on the right; Reveal when active, locked while not hidden, for those with an
   active state, shown in the bar while active: the network (Wi-Fi on), Bluetooth (on), volume (audio
   on), the graphics mode (the dGPU suspended or running, not disabled in Eco), Game and Stay Awake
-  (on), screen recording (recording), the player (playing) and the keyboard layout (another than the
-  first); a switch per connected monitor, all on for a new monitor, a choice kept while the monitor
-  is unplugged). Turning the clock off turns Hidden off for the enabled modules beside it, and
-  Hidden is locked there while it's off. The center's and the right side's modules have a grip
-  before their name: dragged by it, a module follows the pointer and the others move out of its way;
-  let go, the bar takes the new order. The right side's list also holds the hidden icons' arrow,
-  dragged the same way. A right-side module with an active state (the player, screen recording, Stay
-  Awake, Game, the graphics mode, volume, Bluetooth, the network) can be dragged over to the center
-  and back: an accent line shows where it will land. To start with every module is on everywhere and
-  only the system tray is hidden.
+  (on), a screenshot (from the start until it's saved or cancelled), screen recording (recording),
+  the player (playing) and the keyboard layout (another than the first); a switch per connected
+  monitor, all on for a new monitor, a choice kept while the monitor is unplugged). Turning the
+  clock off turns Hidden off for the enabled modules beside it, and Hidden is locked there while
+  it's off. The center's and the right side's modules have a grip before their name: dragged by it,
+  a module follows the pointer and the others move out of its way; let go, the bar takes the new
+  order. The right side's list also holds the hidden icons' arrow, dragged the same way. A
+  right-side module with an active state (the player, screenshot, screen recording, Stay Awake,
+  Game, the graphics mode, volume, Bluetooth, the network) can be dragged over to the center and
+  back: an accent line shows where it will land. To start with (`defaults.json`) every module is on
+  everywhere and the bar is full width; screenshot, screen recording, Stay Awake and the keyboard
+  layout are before the clock, hidden and revealed while active, and the weather after it; on the
+  right the player is before the arrow, and behind it the tray, Game and the graphics mode, the last
+  two revealed while active.
 - **Displays:** the display settings, as in the bar's Displays dropdown (`DisplaysEditor`).
 - **Power & Sleep:** Idle (minutes until the screen locks and the machine sleeps; on a laptop a
   second pair for battery); Graphics (Eco or Hybrid, on a laptop with Cardwire).
@@ -329,7 +334,7 @@ restored at login.
 
 Each theme has its own wallpapers in `backgrounds/default/<theme>/`, and the carousel lists only the
 current theme's folder (your folders show with every theme). One of them is the theme's background:
-the standard one (the logo and text logo in magenta on the theme's dark background, drawn by
+the standard one (the logo and text logo in magenta on the theme's background, drawn by
 `hyprdori-theme-set`), one made with the app launcher's **Wallpaper generator**, or any `dori*`
 image there you pick in the carousel; with the chosen one deleted, the newest left, and with none
 the standard one again. While the desktop shows the theme's background (the default), it changes
@@ -444,6 +449,7 @@ in `hypr/configs/bindings.lua`.
 | `osd message ICON TEXT MS` | a line on the on-screen display: an icon by its name in `config/Icons.qml`, for MS ms (0: 1.5 s) | `hyprdori-osd` |
 | `theme reload` | read `~/.config/theme/current/quickshell.json` again | `hyprdori-theme-set` |
 | `theme mode default\|game` | the mode's look in the shell | `hyprdori-mode` |
+| `screenshot state on\|off` | a screenshot started, or saved or cancelled: the bar's screenshot icon in the text color or dimmed | `hyprdori-screenshot` |
 | `record state on\|off` | a screen recording started or ended: the bar's dot red or dimmed | `hyprdori-record` |
 | `record frame "X Y W H"` | the selection being recorded, framed in the accent until the recording ends | `hyprdori-record region` |
 | `lock lock` / `isLocked` / `status` / `focus` | lock; whether locked; `{requested, secure}` as JSON; every screen takes the keys again (only while locked) | `` SUPER+` ``, `hyprdori-lid-close`, `hyprdori-sleep-lock`; `focus` from `hyprdori-sleep-monitor` after a wake |

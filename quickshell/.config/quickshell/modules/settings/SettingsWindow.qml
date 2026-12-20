@@ -20,7 +20,7 @@ FloatingWindow {
         { id: "bar", label: "Bar", icon: Icons.sliders },
         { id: "displays", label: "Displays", icon: Icons.display },
         { id: "power", label: "Power & Sleep", icon: Icons.power },
-        { id: "screen", label: "Screen", icon: Icons.video }
+        { id: "screen", label: "Screen", icon: Icons.screen }
     ]
     // the page shown, chosen in the sidebar or by Panels.openSettings
     readonly property string section: Panels.settingsPage

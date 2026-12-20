@@ -178,8 +178,8 @@ Game mode also switches to a plain US keyboard and keeps the screen awake. Neith
   (`~/.local/state/hyprdori/theme-backgrounds.json`: set by the Wallpaper generator,
   `hyprdori-logo-wallpaper --window`, or by picking a `dori*` image in the folder), with that one
   gone the newest `dori*` image there, and with none the standard one: the logos in magenta on
-  `dark_background` (`dori-theme-<magenta>-on-<dark background>-<logo>.png`, drawn again when the
-  colors or logos change). `hyprdori-theme-set` passes its path to Quickshell (`quickshell.json`,
+  `background`, 30 % of the screen's height (`dori-theme-<magenta>-on-<background>-<logo>.png`,
+  drawn again when the colors or logos change). `hyprdori-theme-set` passes its path to Quickshell (`quickshell.json`,
   `Theme.backgroundImage`).
 - **Desktop follows the theme** while it shows the theme's background (on in the saved defaults):
   picking another wallpaper stops that, picking the theme's own, or Settings > Style > Background >

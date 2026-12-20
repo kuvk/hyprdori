@@ -133,6 +133,7 @@ Singleton {
         { id: "media", label: "Media player", section: "right", hides: true, reveals: true },
         { id: "arrow", label: "Hidden icons arrow", section: "right", arrow: true },
         { id: "tray", label: "System tray", section: "right", hides: true },
+        { id: "screenshot", label: "Screenshot", section: "right", hides: true, reveals: true },
         { id: "recording", label: "Screen recording", section: "right", hides: true, reveals: true },
         { id: "stayAwake", label: "Stay Awake", section: "right", hides: true, reveals: true },
         { id: "workGame", label: "Game", section: "right", hides: true, reveals: true },
@@ -298,13 +299,13 @@ Singleton {
             property bool windowButtons: false
 
             // Style > Shell
-            property real barOpacity: 0.986
-            property real shellOpacity: 0.986
+            property real barOpacity: 0.98
+            property real shellOpacity: 0.98
             property int notificationTimeout: 5
 
             // Style > Hyprland
-            property real activeOpacity: 0.983
-            property real inactiveOpacity: 0.968
+            property real activeOpacity: 0.98
+            property real inactiveOpacity: 0.956
             property int gapsIn: 5
             property int gapsOut: 10
             property int gameGapsIn: 0
@@ -325,7 +326,7 @@ Singleton {
             property string fontAntialiasing: "rgba"
 
             // Bar > General
-            property bool barFloating: true
+            property bool barFloating: false
             property int barMargin: 4
             property bool barTransparent: false
             property string clockFormat: "dddd HH:mm"
@@ -339,10 +340,10 @@ Singleton {
 
             // Bar > Modules (the per-monitor choices kept their name from before the Hidden toggle)
             property var barDisabled: []
-            property var barTucked: ["tray"]
-            property var barRevealActive: []
+            property var barTucked: ["tray", "layout", "graphics", "stayAwake", "workGame", "screenshot", "recording"]
+            property var barRevealActive: ["layout", "media", "graphics", "stayAwake", "workGame", "screenshot", "recording"]
             property var barHidden: ({})
-            property var barOrder: ({})
+            property var barOrder: ({ "center": ["screenshot", "recording", "stayAwake", "layout", "clock", "weather"], "right": ["media", "arrow", "tray", "workGame", "graphics", "audio", "bluetooth", "network", "battery", "displays", "controlCenter", "power"] })
 
             // Power & Sleep > Idle
             property int idleLock: 5

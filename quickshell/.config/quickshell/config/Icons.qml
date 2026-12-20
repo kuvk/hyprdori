@@ -30,7 +30,10 @@ Singleton {
     // md-drag_vertical: the grip a row is dragged by
     readonly property string drag: g(0xf01dd)
     readonly property string rocket: g(0xf135)
-    readonly property string camera: g(0xf030)
+    // md-image_filter_center_focus: screenshots, in the bar and their notifications
+    readonly property string screenshot: g(0xf02f1)
+    // md-fit_to_screen: Settings > Screen
+    readonly property string screen: g(0xf18f4)
     readonly property string video: g(0xf03d)
     readonly property string recording: g(0xf111)
     readonly property string bolt: g(0xf0e7)

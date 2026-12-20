@@ -2,7 +2,8 @@
 # A screenshot of a monitor, a window or a region, saved to ~/Pictures/Screenshots and copied to
 # the clipboard. The screen freezes first (hyprpicker), so whatever the shell has open is in it;
 # the picker is hyprdori-pick's. The notification's Edit opens it in satty to draw on, crop or
-# blur parts, then save or copy it.
+# blur parts, then save or copy it. From the start until it's saved or cancelled, the bar's
+# screenshot icon is in the text color (and revealed, when set to); the frozen screen shows it.
 #
 #   hyprdori-screenshot output   the monitor clicked (PRINT)
 #   hyprdori-screenshot window   the window clicked (CTRL+PRINT)
@@ -33,9 +34,15 @@ field_radius=6
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/hyprdori-screenshot.lock"
 flock -n 9 || exit 0
 
+# The bar's icon lit before the screen freezes, its slide out done; dimmed again at the end,
+# saved or cancelled
+qs ipc call screenshot state on >/dev/null 2>&1
+trap 'qs ipc call screenshot state off >/dev/null 2>&1' EXIT
+sleep 0.2
+
 hyprpicker -r -z &
 freeze=$!
-trap 'kill "$freeze" 2>/dev/null' EXIT
+trap 'kill "$freeze" 2>/dev/null; qs ipc call screenshot state off >/dev/null 2>&1' EXIT
 # the frozen frame is up before the picker opens over it
 sleep 0.2
 
@@ -49,6 +56,7 @@ grim -g "$geometry" "$file" || exit 1
 kill "$freeze" 2>/dev/null
 # wl-copy stays to serve the clipboard: without the lock
 wl-copy --type image/png <"$file" 9>&-
+qs ipc call screenshot state off >/dev/null 2>&1
 
 # The notification waits for a click on Edit until it closes; the key press is done by then, and
 # the lock is let go (9>&-) so the next screenshot doesn't wait for it

@@ -93,6 +93,15 @@ Scope {
         }
     }
 
+    // hyprdori-screenshot, when a screenshot starts ("on") and when it's saved or cancelled ("off")
+    IpcHandler {
+        target: "screenshot"
+
+        function state(on: string): void {
+            System.screenshotting = on === "on";
+        }
+    }
+
     // hyprdori-record, when a recording starts ("on") and when it ends ("off")
     IpcHandler {
         target: "record"

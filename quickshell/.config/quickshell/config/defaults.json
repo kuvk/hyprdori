@@ -4,19 +4,56 @@
     "hackerman": "sapphire",
     "nord": "sapphire"
   },
-  "activeOpacity": 0.983,
+  "activeOpacity": 0.98,
   "animations": true,
-  "barFloating": true,
   "barDisabled": [],
+  "barFloating": false,
   "barHidden": {},
-  "barOrder": {},
-  "barRevealActive": [],
-  "barTucked": [
-    "tray"
-  ],
   "barMargin": 4,
+  "barOpacity": 0.98,
+  "barOrder": {
+    "center": [
+      "screenshot",
+      "recording",
+      "stayAwake",
+      "layout",
+      "clock",
+      "weather"
+    ],
+    "right": [
+      "media",
+      "arrow",
+      "tray",
+      "workGame",
+      "graphics",
+      "audio",
+      "bluetooth",
+      "network",
+      "battery",
+      "displays",
+      "controlCenter",
+      "power"
+    ]
+  },
+  "barRevealActive": [
+    "layout",
+    "media",
+    "graphics",
+    "stayAwake",
+    "workGame",
+    "screenshot",
+    "recording"
+  ],
   "barTransparent": false,
-  "barOpacity": 0.986,
+  "barTucked": [
+    "tray",
+    "layout",
+    "graphics",
+    "stayAwake",
+    "workGame",
+    "screenshot",
+    "recording"
+  ],
   "blur": true,
   "borderWidth": 2,
   "cava": true,
@@ -37,7 +74,7 @@
   "idleLockBattery": 3,
   "idleSuspend": 20,
   "idleSuspendBattery": 5,
-  "inactiveOpacity": 0.968,
+  "inactiveOpacity": 0.956,
   "lockAvatar": false,
   "lockFollowsTheme": true,
   "lockImage": "",
@@ -53,7 +90,7 @@
   "recordDesktopAudio": false,
   "recordFps": 30,
   "recordMicrophone": false,
-  "shellOpacity": 0.986,
+  "shellOpacity": 0.98,
   "trayKeepColors": "",
   "trayMonochrome": false,
   "trayTint": false,

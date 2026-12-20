@@ -76,6 +76,7 @@ Item {
             weather: weather,
             media: media,
             tray: tray,
+            screenshot: screenshot,
             recording: recording,
             stayAwake: stayAwake,
             workGame: workGame,
@@ -157,6 +158,27 @@ Item {
                 model: SystemTray.items
 
                 TrayButton {}
+            }
+        }
+    }
+
+    // Screenshot: a frame, dimmed, in the text color while one is taken (from the click to the
+    // notification). Click: a monitor; right click: a window; middle click: a selection
+    // (hyprdori-screenshot)
+    Component {
+        id: screenshot
+
+        BarButton {
+            sidePadding: root.bar.iconPadding
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            tooltip: "Screenshot\nClick: a monitor\nRight-click: a window\nMiddle-click: a selection"
+            onClicked: mouse => System.screenshot(mouse.button === Qt.RightButton ? "window" : mouse.button === Qt.MiddleButton ? "region" : "output")
+
+            Icon {
+                font.pixelSize: root.iconSize
+                width: root.bar.iconSlot
+                text: Icons.screenshot
+                color: Hues.screenshot
             }
         }
     }

@@ -69,14 +69,14 @@ def theme_background(theme: dict) -> Path | None:
     """This theme's own background, which the wallpaper and the lock screen show while they
     follow the theme (Settings): the image chosen for it (a dori* image in its folder, set by the
     wallpaper generator or by picking one, --theme-default); with that gone, the newest dori*
-    image there; with none, the standard one, the logos in magenta on the dark background
+    image there; with none, the standard one, the logos in magenta on the background
     (hyprdori-logo-wallpaper), drawn again when the colors or the logos change."""
     colors, name = theme["colors"], theme["strings"]["theme"]
     folder = theme_folder(name)
     drawn = logo_checksum(HOME / ".local/bin/hyprdori-logo-wallpaper")
     standard = (
         folder
-        / f"dori-theme-{colors['magenta'][1:]}-on-{colors['dark_background'][1:]}-{drawn}.png"
+        / f"dori-theme-{colors['magenta'][1:]}-on-{colors['background'][1:]}-{drawn}.png"
     )
     chosen = (
         folder / theme_defaults().get(name, "") if theme_defaults().get(name) else None
@@ -117,7 +117,7 @@ def theme_background(theme: dict) -> Path | None:
             [
                 str(HOME / ".local/bin/hyprdori-logo-wallpaper"),
                 "--bg",
-                colors["dark_background"],
+                colors["background"],
                 "--fg",
                 colors["magenta"],
                 "--output",

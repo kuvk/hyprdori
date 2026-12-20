@@ -12,8 +12,8 @@ hl.config({
   decoration = {
     rounding = theme.rounding or 6,
     rounding_power = 2,
-    active_opacity = theme.active_opacity or 0.983,
-    inactive_opacity = theme.inactive_opacity or 0.968,
+    active_opacity = theme.active_opacity or 0.98,
+    inactive_opacity = theme.inactive_opacity or 0.956,
     fullscreen_opacity = 1.0,
 
     -- no shadows anywhere

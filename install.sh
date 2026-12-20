@@ -1157,7 +1157,7 @@ sudo "$HOME/.local/bin/hyprdori-browser-theme-setup" >/dev/null
 # Backgrounds: ~/.local/share/hyprdori/backgrounds/default (wallpapers) and /live, and
 # ~/.config/hyprdori/backgrounds.json for more folders. The desktop, lock screen and login
 # screen get the theme's background, which hyprdori-theme-set just drew (the logo in magenta on
-# the dark background), unless a wallpaper is chosen already. Both follow
+# the theme's background), unless a wallpaper is chosen already. Both follow
 # the theme from then on.
 wall=$(jq -r '.background // empty' "$HOME/.config/theme/current/quickshell.json" 2>/dev/null) || wall=
 "$HOME/.local/bin/hyprdori-wallpaper" default ${wall:+"$wall"}

@@ -72,7 +72,7 @@ Singleton {
     readonly property var appGlyphs: ({
             "Theme": Icons.palette,
             "Wallpapers": Icons.image,
-            "Screenshot": Icons.camera,
+            "Screenshot": Icons.screenshot,
             "Screen recording": Icons.video,
             "Bluetooth": Icons.bluetooth,
             "Web apps": Icons.globe,

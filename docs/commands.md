@@ -141,7 +141,7 @@ logo (`dori-logo`) above it and the text logo (`dori-text`) below, centered acro
 theme's names or hex values; lists make every combination.
 
 `hyprdori-logo-wallpaper [--bg COLORS] [--fg COLORS] [--text-fg COLORS] [--size PERCENTS] [--res WxH] [--output-dir DIR] [--logo FILE] [--text FILE|none] [--output FILE]`:
-defaults magenta on `dark_background`, the text in the logo's color, both together 30 % of the
+defaults magenta on `background`, the text in the logo's color, both together 30 % of the
 screen height (the logo ending 6 % of the height above the middle and the text starting 12 % below
 it; with that space never more than 50 % of the height, nor 60 % of the width; the numbers at the
 top of the command), the largest connected monitor's own resolution (the first of its modes, not a
@@ -435,14 +435,17 @@ unblurred. Called by `hyprdori-screenshot` and `hyprdori-record`.
 ### `hyprdori-screenshot`
 
 A screenshot: `output` (the monitor clicked, `PRINT`), `window` (the window clicked, `CTRL+PRINT`)
-or `region` (a dragged region, `SHIFT+PRINT`), picked with `hyprdori-pick`; Escape cancels. The
-screen freezes first (`hyprpicker -r -z`), so whatever the shell has open (dropdowns, launchers, the
-Control Center) is in the picture even though the picker takes the keyboard and closes it. grim
-saves `~/Pictures/Screenshots/DATE_hyprdori.png`, wl-copy puts it on the clipboard, and a
-notification (sender `screenshot`) offers **Edit**, which opens it in satty (floated and centered at
-80% of the screen by `rules.lua`): draw arrows, boxes and text, crop or blur parts, then save it
-over the file or copy it, which closes it. One at a time
-(`$XDG_RUNTIME_DIR/hyprdori-screenshot.lock`).
+or `region` (a dragged region, `SHIFT+PRINT`), picked with `hyprdori-pick`, or a left, right or
+middle click on the bar's screenshot icon; Escape cancels. The screen freezes first (`hyprpicker -r
+-z`), so whatever the shell has open (dropdowns, launchers, the Control Center) is in the picture
+even though the picker takes the keyboard and closes it. grim saves
+`~/Pictures/Screenshots/DATE_hyprdori.png`, wl-copy puts it on the clipboard, and a notification
+(sender `screenshot`) offers **Edit**, which opens it in satty (floated and centered at 80% of the
+screen by `rules.lua`): draw arrows, boxes and text, crop or blur parts, then save it over the file
+or copy it, which closes it. One at a time (`$XDG_RUNTIME_DIR/hyprdori-screenshot.lock`). From the
+start until it's saved or cancelled it tells the shell (`qs ipc call screenshot state on|off`),
+which shows the bar's screenshot icon in the text color; it's lit 0.2 s before the screen freezes,
+so a revealed icon has slid out by then, and is in the picture.
 
 ### `hyprdori-record`
 

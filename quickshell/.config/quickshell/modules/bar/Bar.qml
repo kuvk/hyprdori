@@ -26,7 +26,8 @@ PanelWindow {
 
     // A module with states (Config.barModules' `reveals`) that is active now: Wi-Fi, Bluetooth or
     // audio on; the dGPU suspended or running (not disabled in Eco); Game or Stay Awake on; a
-    // screen recording running; a track playing; a keyboard layout other than the first
+    // screenshot being taken; a screen recording running; a track playing; a keyboard layout other
+    // than the first
     function isActive(id: string): bool {
         switch (id) {
         case "network":
@@ -41,6 +42,8 @@ PanelWindow {
             return System.gamemode;
         case "stayAwake":
             return System.stayAwake;
+        case "screenshot":
+            return System.screenshotting;
         case "recording":
             return System.recording;
         case "media":

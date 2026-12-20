@@ -189,7 +189,8 @@ except (OSError, ValueError) as e:
 builtin = {}
 for name, value in re.findall(r"^\s*property \w+ (\w+): (.+)$", qml, re.M):
     try:
-        builtin[name] = json.loads("{}" if value == "({})" else value)
+        # an object is written in parentheses in QML, ({ "key": value })
+        builtin[name] = json.loads(value[1:-1] if value.startswith("({") and value.endswith("})") else value)
     except ValueError:
         pass
 builtin.pop("version", None)
