@@ -21,10 +21,13 @@ ColumnLayout {
     property int ticks: 0
     // Only used in Default: dimmed and locked in Game mode
     property bool normalOnly: false
+    // dimmed and locked for a reason of the page's own, which its hint gives (Bar opacity while
+    // the bar is transparent)
+    property bool locked: false
     signal changed(real value)
 
     Layout.fillWidth: true
-    enabled: !normalOnly || !Theme.gamemode
+    enabled: !locked && (!normalOnly || !Theme.gamemode)
     opacity: enabled ? 1 : 0.4
     spacing: 4
 
@@ -46,7 +49,7 @@ ColumnLayout {
     Caption {
         Layout.fillWidth: true
         visible: text !== ""
-        text: root.enabled ? root.hint : "Not used in Game mode"
+        text: root.normalOnly && Theme.gamemode ? "Not used in Game mode" : root.hint
         color: Theme.dimText
         font.weight: Font.Normal
         font.capitalization: Font.MixedCase

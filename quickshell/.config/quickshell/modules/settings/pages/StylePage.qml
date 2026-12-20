@@ -266,9 +266,12 @@ ColumnLayout {
     SettingsSection {
         title: "Shell"
 
+        // no use while Bar > General > Transparent takes the bar's background away
         SettingSlider {
             label: "Bar opacity"
+            hint: Config.barTransparent ? "Bar set to fully transparent" : ""
             normalOnly: true
+            locked: Config.barTransparent
             from: 0.3
             value: Config.barOpacity
             onChanged: v => Config.barOpacity = v
