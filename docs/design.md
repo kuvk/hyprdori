@@ -85,7 +85,7 @@ is the bar alone, unless Bar > Transparent clears it.
 | `SettingSlider` | an option set by dragging: the label and value above (`SectionLabel`), a `SliderRow` below, no hint; the fill shows the value itself (90% fills 90%), and dragging stops at `from`; Displays' text size snaps to its steps through it |
 | `StyledSlider` | every slider's look: a bar in the text color on a faint track, no knob |
 | `SliderRow` | a slider framed while hovered, in dropdowns and Displays |
-| `Dropdown` | every bar dropdown: at most `Theme.popupHeight(screen)` tall (the Control Center's height), its content scrolling past that; Settings is never taller than the smallest of those across the screens |
+| `Dropdown` | every bar dropdown: centered under the item that opened it, or as near that as fits, against the monitor's nearer side; it follows the item while open, when the bar's layout moves it (`BarButton`'s `follow`); at most `Theme.popupHeight(screen)` tall (the Control Center's height), its content scrolling past that; Settings is never taller than the smallest of those across the screens |
 | `ScrollBar` | every list's scroll bar; finds the bordered surface around it and sits 1 px inside its right border, in the padding |
 | `StyledText` | every text in the shell, plain: markup only where it's set, in a notification's body and the bar's tooltips (escaped there, then the line breaks as `<br>`). Names and titles come from others (Wi-Fi, Bluetooth, windows, media), and Qt draws text that looks like HTML as HTML, loading the pictures it names |
 | `BarText` | every text in the bar: semibold at the text size; workspace dots and the tray's arrow a step smaller (`Theme.barSmallIconSize`). No shadows anywhere: Hyprland's are off, the shell draws none |
