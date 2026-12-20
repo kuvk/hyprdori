@@ -3,7 +3,8 @@
 # gaps (Settings), live wallpapers paused, the bar full width and Stay Awake on; and the
 # machine's own Game settings, ~/.config/hypr/user/hyprdori-game.lua, in place of Default's
 # hyprdori-default.lua (anything Hyprland can set: keyboard layouts, a mouse's acceleration,
-# tearing). Back in Default, all of it is undone.
+# tearing). Back in Default, all of it is undone. On a laptop in Eco graphics
+# (hyprdori-gpu-mode), a notification says Game mode works properly only in Hybrid.
 #
 #   hyprdori-mode game     Game mode, or back to Default if already in it (SUPER+G, the bar
 #                          and Control Center)
@@ -42,6 +43,11 @@ set_mode() {
 
     if [[ $target == game ]]; then
         "$HOME/.local/bin/hyprdori-osd" rocket "Game on"
+        # Games can't use the laptop's dGPU in Eco (nothing without Cardwire)
+        if [[ $("$HOME/.local/bin/hyprdori-gpu-mode" current 2>/dev/null) == eco ]]; then
+            "$HOME/.local/bin/hyprdori-notify" graphics "Game mode in Eco" \
+                "For Game mode to work properly, switch graphics to Hybrid."
+        fi
     else
         "$HOME/.local/bin/hyprdori-osd" rocket "Game off"
     fi

@@ -13,6 +13,7 @@
 #                                   has the dGPU open (its monitors work). Without Cardwire:
 #                                   {"mode": "", "modes": [], "desktop": false, "gpus": []}, exit 1
 #   hyprdori-gpu-mode eco|hybrid    switch; a notification says what still keeps the old mode
+#   hyprdori-gpu-mode current       the mode alone (eco or hybrid); nothing without Cardwire
 #   hyprdori-gpu-mode users         what has the dGPU open, a name a line (the system's own
 #                                   holders left out)
 #   hyprdori-gpu-mode watch         the JSON above now and at every change Cardwire announces on
@@ -35,6 +36,11 @@ from_cardwire() {
         integrated) echo eco ;;
         hybrid) echo hybrid ;;
     esac
+}
+
+current() {
+    command -v cardwire >/dev/null || return 1
+    from_cardwire "$(cardwire get 2>/dev/null | sed -n 's/^Current Mode: //p')"
 }
 
 available() {
@@ -148,9 +154,10 @@ watch() {
 case ${1:-} in
     "") status ;;
     eco | hybrid) switch "$1" ;;
+    current) current ;;
     users) users ;;
     watch) watch ;;
     *)
-        echo "hyprdori-gpu-mode: eco, hybrid, users or watch, not $1" >&2; exit 1
+        echo "hyprdori-gpu-mode: eco, hybrid, current, users or watch, not $1" >&2; exit 1
         ;;
 esac

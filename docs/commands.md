@@ -333,7 +333,9 @@ layouts, a mouse's acceleration, tearing: anything Hyprland can set).
 undoes on the way back whatever Game set, and a reload in Game (a saved config file, Displays) keeps
 it. The script then tells the shell (`qs ipc call theme mode MODE`), which sets the gaps, the bar
 and Stay Awake, and pauses or resumes live wallpapers (`hyprdori-wallpaper pause`). The new mode
-shows on the on-screen display (`hyprdori-osd`).
+shows on the on-screen display (`hyprdori-osd`). Game turned on while the laptop's graphics are in
+Eco (`hyprdori-gpu-mode current`) gets a notification (`graphics`): Game mode works properly only in
+Hybrid.
 
 ### `hyprdori-gpu-mode`
 
@@ -350,11 +352,11 @@ Strix G16.
 whether Hyprland has the card open; without Cardwire, no modes and exit 1. `eco` and `hybrid` switch
 (`cardwire set integrated|hybrid`); a notification (`graphics`) asks for a logout or reboot whenever
 the desktop's GPUs differ from the new mode, and after a switch to Eco names the apps still on the
-card. `users` lists what has the card open, without the system's own holders. `watch` prints the
-JSON again at every change Cardwire announces on the system D-Bus (the mode, a GPU waking or
-sleeping): one `dbus-monitor`, asleep in between, for the whole shell; Cardwire itself reads the
-card's power state twice a second. The shell shows the switch on the on-screen display, whoever made
-it.
+card. `current` prints the mode alone (for `hyprdori-mode`). `users` lists what has the card open,
+without the system's own holders. `watch` prints the JSON again at every change Cardwire announces
+on the system D-Bus (the mode, a GPU waking or sleeping): one `dbus-monitor`, asleep in between, for
+the whole shell; Cardwire itself reads the card's power state twice a second. The shell shows the
+switch on the on-screen display, whoever made it.
 
 ### `hyprdori-session`
 
