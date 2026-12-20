@@ -63,8 +63,39 @@ ColumnLayout {
         }
     }
 
+    // The themes, for Theme: hyprdori-theme-set's list, once (the current one is Theme.theme)
+    property var themes: []
+
+    Process {
+        running: true
+        command: [Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", "--json"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    themes = JSON.parse(text);
+                } catch (e) {
+                    console.warn("Settings: bad theme list from hyprdori-theme-set", e);
+                }
+            }
+        }
+    }
+
     SettingsSection {
         title: "System"
+
+        // The theme, by its accent; a pick switches to it as the theme picker does
+        ColorDropdown {
+            label: "Theme"
+            names: themes.map(t => t.theme)
+            // (no Object.fromEntries in the shell's JavaScript)
+            colors: themes.reduce((all, t) => (all[t.theme] = t.colors?.accent ?? "transparent", all), {})
+            titles: themes.reduce((all, t) => (all[t.theme] = t.name, all), {})
+            value: Theme.theme
+            onPicked: name => {
+                if (name !== Theme.theme)
+                    SwitchFx.run([Quickshell.env("HOME") + "/.local/bin/hyprdori-theme-set", name], 1, 100);
+            }
+        }
 
         // The running theme's accent: its own, or another of its colors (hyprdori-theme-set reads
         // accentOverrides; older saves hold { accent: name })

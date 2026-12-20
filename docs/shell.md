@@ -93,7 +93,8 @@ track. Selected text and focus are the theme's accent, and each bar item keeps i
 
 Preferences are set in Settings, one sidebar entry per page, each page in sections:
 
-- **Style:** System, what the shell and Hyprland share (the accent per theme, the background: the
+- **Style:** System, what the shell and Hyprland share (the theme, from a list showing each
+  theme's accent, switched as the theme picker does; the accent per theme, the background: the
   theme's or your choice from the wallpaper picker, corner radius, border width, cursor and size,
   icon theme, blur, animations, window buttons, Monospace only: the monospace font in the shell,
   Hyprland and the login screen, apps keeping the display font); Shell (bar and shell opacity,

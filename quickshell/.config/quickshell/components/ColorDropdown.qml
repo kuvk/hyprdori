@@ -5,7 +5,8 @@ import qs.services
 
 // A theme color by name: the label on the left, the current color (swatch and name) on the
 // right; a click unfolds the list below, a pick folds it. `value` is the color's name in
-// Theme. With `defaultLabel`, the list starts with that choice, picked as "".
+// Theme. With `defaultLabel`, the list starts with that choice, picked as "". With `colors` and
+// `titles` it lists other things by a color of theirs (Settings > Style's themes).
 ColumnLayout {
     id: root
 
@@ -18,6 +19,9 @@ ColumnLayout {
     // the theme's accent, then every color the themes name
     property var names: ["accent", ...palette]
     readonly property var palette: ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "brown", "bright_red", "bright_yellow", "bright_green", "bright_cyan", "bright_blue", "bright_magenta", "foreground", "light_foreground", "bright_foreground", "dark_foreground", "muted", "selection", "lighter_background", "background", "dark_background", "darker_background"]
+    // instead of Theme's colors and the names' own words: { name: color }, { name: title }
+    property var colors: null
+    property var titles: null
     property bool open: false
     // the entry the keyboard is on while unfolded
     property int cursor: 0
@@ -29,6 +33,8 @@ ColumnLayout {
     function title(name: string): string {
         if (name === "")
             return root.defaultLabel;
+        if (root.titles)
+            return root.titles[name] ?? name;
         const spaced = name.replace(/_/g, " ");
         return spaced[0].toUpperCase() + spaced.slice(1);
     }
@@ -191,7 +197,7 @@ ColumnLayout {
         width: 14
         height: 14
         radius: 7
-        color: name === "" ? root.defaultColor : (Theme.named(name) ?? "transparent")
+        color: name === "" ? root.defaultColor : root.colors ? (root.colors[name] ?? "transparent") : (Theme.named(name) ?? "transparent")
         border.color: Theme.faintText
         border.width: 1
     }
