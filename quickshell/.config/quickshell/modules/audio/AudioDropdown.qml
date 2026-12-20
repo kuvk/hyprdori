@@ -160,7 +160,7 @@ Dropdown {
     }
 
     FooterLink {
-        text: "Volume control"
+        text: "Volume Control"
         onClicked: {
             Panels.dropdown = "";
             System.run(["pavucontrol"]);

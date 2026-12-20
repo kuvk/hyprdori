@@ -110,6 +110,15 @@ Singleton {
             System.launch([root.script, name]);
     }
 
+    // ROG Control Center is installed (an ASUS laptop): the dropdown links to it. Asked once.
+    property bool rogControl: false
+
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v rog-control-center"]
+        onExited: code => root.rogControl = code === 0
+    }
+
     // What has the card open, asked when the dropdown opens: a name each
     property var users: []
 

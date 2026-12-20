@@ -90,6 +90,7 @@ is the bar alone, unless Bar > Transparent clears it.
 | `StyledText` | every text in the shell, plain: markup only where it's set, in a notification's body and the bar's tooltips (escaped there, then the line breaks as `<br>`). Names and titles come from others (Wi-Fi, Bluetooth, windows, media), and Qt draws text that looks like HTML as HTML, loading the pictures it names |
 | `BarText` | every text in the bar: semibold at the text size; workspace dots and the tray's arrow a step smaller (`Theme.barSmallIconSize`). No shadows anywhere: Hyprland's are off, the shell draws none |
 | `TextButton`, `Switch`, `Stepper`, `IconButton`, `ListItem` | controls: hairline border while idle, lighter under the cursor, the selected fill when chosen |
+| `FooterLink` | a dropdown's last line: its status on the left, when there is one; on the right a link in the accent that opens the full app or acts (Weather's `wttr.in` and "Try Again" fetch it again), each word capitalized (Volume Control, Network Connections, Bluetooth Manager, ROG Control) |
 | A Background choice | hint "Theme's default active" with a **Choose** button, or "User's choice active" with **Theme's** (Style > Background and Style > Lock screen) |
 
 ---

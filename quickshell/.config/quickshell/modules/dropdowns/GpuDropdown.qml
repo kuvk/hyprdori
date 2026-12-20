@@ -4,8 +4,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// The laptop's graphics: the NVIDIA card's state, each GPU, what keeps the card awake, and the
-// graphics mode (services/Gpu.qml)
+// The laptop's graphics: the NVIDIA card's state, each GPU, what keeps the card awake, the
+// graphics mode (services/Gpu.qml), and a link to ROG Control Center where it's installed
 Dropdown {
     id: root
 
@@ -122,6 +122,15 @@ Dropdown {
                 current: Gpu.mode === modelData.mode
                 onClicked: Gpu.setMode(modelData.mode)
             }
+        }
+    }
+
+    FooterLink {
+        visible: Gpu.rogControl
+        text: "ROG Control"
+        onClicked: {
+            Panels.dropdown = "";
+            System.run(["rog-control-center"]);
         }
     }
 }

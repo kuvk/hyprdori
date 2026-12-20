@@ -156,7 +156,7 @@ Dropdown {
         // what the search is doing, as Wi-Fi's footer says what its scan is
         status: !Bluetooth.enabled ? "" : Bluetooth.discovering ? "Searching…" : Bluetooth.others.length === 0 ? "No new devices nearby" : ""
         statusColor: Theme.subtext
-        text: "Bluetooth manager"
+        text: "Bluetooth Manager"
         onClicked: {
             Panels.dropdown = "";
             System.run(["blueman-manager"]);

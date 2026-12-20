@@ -450,7 +450,7 @@ Dropdown {
             return Network.scanning ? "Scanning Wi-Fi…" : Network.networks.length === 0 ? "No networks found" : "";
         }
         statusColor: Network.error !== "" ? Theme.red : Theme.subtext
-        text: "Connection editor"
+        text: "Network Connections"
         onClicked: {
             Panels.dropdown = "";
             System.run(["nm-connection-editor"]);

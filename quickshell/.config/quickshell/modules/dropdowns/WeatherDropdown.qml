@@ -107,8 +107,10 @@ Dropdown {
         }
     }
 
+    // when it was last fetched on the left; on the right a fetch now, named after the source
     FooterLink {
-        text: Weather.ready ? `Updated ${Qt.formatTime(Weather.updated, "HH:mm")} · wttr.in` : "Try again"
+        status: Weather.ready ? `Last updated ${Qt.formatTime(Weather.updated, "HH:mm")}` : ""
+        text: Weather.ready ? "wttr.in" : "Try Again"
         onClicked: Weather.refresh()
     }
 }
