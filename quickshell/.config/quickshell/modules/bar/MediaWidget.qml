@@ -3,37 +3,57 @@ import qs.config
 import qs.components
 import qs.services
 
+// The player: its visualizer (Settings can turn it off; idle bar bottoms while nothing sounds),
+// a space's width apart from its title, bright cyan while playing; in the bar or behind the arrow
+// (ModuleSlot, which shows it while there's a track). Click: its dropdown; right click: play or
+// pause; middle click: the next player; scroll: the previous or next track
 BarButton {
     id: root
 
-    property bool shown: true
+    // the bar it's in: its dropdowns
+    required property var bar
 
-    visible: shown && Media.active !== null && Media.label !== ""
+    active: bar.isOpen("media")
+    tooltip: `${Media.active?.identity ?? ""}\n${Media.label}`
+    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    onClicked: mouse => {
+        if (mouse.button === Qt.LeftButton)
+            bar.toggle("media", root);
+        else if (mouse.button === Qt.RightButton)
+            Media.active?.togglePlaying();
+        else
+            Media.cyclePlayer();
+    }
     onWheel: wheel => wheel.angleDelta.y > 0 ? Media.active?.previous() : Media.active?.next()
+    Component.onCompleted: Cava.barUsers++
+    Component.onDestruction: Cava.barUsers--
 
-    // Small fixed-size visualizer in place of the player icon (Settings can
-    // turn it off); idle bar bottoms show when nothing sounds
-    CavaBars {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: Config.cava
-        width: 26
-        height: Theme.iconSize
-        count: 8
-        spacing: 1
-        minHeight: 2
-    }
+    Row {
+        spacing: Math.round(space.advanceWidth)
 
-    Icon {
-        font.pixelSize: Theme.barIconSize
-        visible: !Config.cava
-        // a waveform while playing, an outlined note when paused
-        text: Media.active?.isPlaying ? Icons.waveform : Icons.musicOutline
-        color: Media.active?.isPlaying ? Theme.brightCyan : Theme.subtext
-    }
+        CavaBars {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: Config.cava
+            width: 26
+            height: Theme.iconSize
+            count: 8
+            spacing: 1
+            minHeight: 2
+        }
 
-    BarText {
-        width: Math.min(implicitWidth, 260)
-        text: Media.label
-        color: Media.active?.isPlaying ? Theme.brightCyan : Theme.subtext
+        BarText {
+            id: title
+
+            width: Math.min(implicitWidth, 260)
+            text: Media.label
+            color: Media.active?.isPlaying ? Theme.brightCyan : Theme.subtext
+        }
+
+        TextMetrics {
+            id: space
+
+            font: title.font
+            text: " "
+        }
     }
 }

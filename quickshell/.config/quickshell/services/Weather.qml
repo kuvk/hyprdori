@@ -28,6 +28,12 @@ Singleton {
         proc.running = true;
     }
 
+    // a fetch started again: one still waiting from before the network was up is stopped
+    function retry(): void {
+        proc.running = false;
+        proc.running = true;
+    }
+
     // Settings changes refetch right away
     readonly property string query: Config.weatherLocation + Config.weatherFahrenheit
     onQueryChanged: refresh()
@@ -62,6 +68,23 @@ Singleton {
         running: true
         repeat: true
         onTriggered: root.refresh()
+    }
+
+    // Without weather yet (at login the first fetch runs before the network is up): fetched again
+    // as soon as a connection comes up or gets through to the internet, not at the next retry
+    Connections {
+        target: Network
+        enabled: !root.ready
+
+        function onTypeChanged(): void {
+            if (Network.type !== "none")
+                root.retry();
+        }
+
+        function onConnectivityChanged(): void {
+            if (Network.connectivity === "full")
+                root.retry();
+        }
     }
 
     // Retry sooner while offline

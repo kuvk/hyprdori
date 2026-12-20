@@ -81,9 +81,22 @@ Singleton {
     property alias cava: adapter.cava
     property alias cavaBars: adapter.cavaBars
 
-    // Bar > Per monitor: modules hidden per monitor, by its connector name
-    // ({ "HDMI-A-1": ["displays"] }); a monitor not in it shows every module
+    // Bar > Modules, each module by its id in barModules:
+    // Disabled: off on every monitor
+    property alias barDisabled: adapter.barDisabled
+    // Hidden: on the right, behind the tray's arrow; in the center, beside the clock while it's
+    // hovered
+    property alias barTucked: adapter.barTucked
+    // Reveal when active: a hidden module with states (`reveals`) shows in the bar while on
+    property alias barRevealActive: adapter.barRevealActive
+    // Monitors: modules off per monitor, by its connector name ({ "HDMI-A-1": ["displays"] }); a
+    // monitor not in it shows every module, and a choice stays while the monitor is unplugged
     property alias barHidden: adapter.barHidden
+    // the order of the center's and the right side's modules, dragged in Settings
+    // ({ "right": ["tray", "media", ...] }); a part not in it, or a module missing from its list,
+    // keeps barModules' order. A right-side module with an active state can be dragged to the
+    // center and back: the list it's in says its part (barSection).
+    property alias barOrder: adapter.barOrder
 
     // Power & Sleep > Idle: minutes until the screen locks and the machine sleeps, 0 is never;
     // *Battery on battery (services/Idle.qml)
@@ -106,31 +119,91 @@ Singleton {
     property alias recordDesktopAudio: adapter.recordDesktopAudio
     property alias recordMicrophone: adapter.recordMicrophone
 
-    // In the bar's order, left to right
+    // In the bar's order, left to right, by the part of the bar they're in. `hides`: it can be
+    // Hidden; `reveals`: it has an active state (Bar.isActive), so it can be revealed while
+    // active. `arrow`: the hidden modules' arrow, which only moves: those hidden before it slide
+    // out to its left, those after it to its right
     readonly property var barModules: [
-        { id: "launcher", label: "App launcher" },
-        { id: "workspaces", label: "Workspaces" },
-        { id: "windowTitle", label: "Window title" },
-        { id: "layout", label: "Keyboard layout" },
-        { id: "clock", label: "Clock" },
-        { id: "weather", label: "Weather" },
-        { id: "media", label: "Media player" },
-        { id: "tray", label: "System tray" },
-        { id: "recording", label: "Screen recording" },
-        { id: "graphics", label: "Graphics mode" },
-        { id: "stayAwake", label: "Stay Awake" },
-        { id: "workGame", label: "Game" },
-        { id: "audio", label: "Volume" },
-        { id: "bluetooth", label: "Bluetooth" },
-        { id: "network", label: "Network" },
-        { id: "battery", label: "Battery" },
-        { id: "displays", label: "Displays" },
-        { id: "controlCenter", label: "Control Center" },
-        { id: "power", label: "Power menu" }
+        { id: "launcher", label: "App launcher", section: "left" },
+        { id: "workspaces", label: "Workspaces", section: "left" },
+        { id: "windowTitle", label: "Window title", section: "left" },
+        { id: "layout", label: "Keyboard layout", section: "center", hides: true, reveals: true },
+        { id: "clock", label: "Clock", section: "center" },
+        { id: "weather", label: "Weather", section: "center", hides: true },
+        { id: "media", label: "Media player", section: "right", hides: true, reveals: true },
+        { id: "arrow", label: "Hidden icons arrow", section: "right", arrow: true },
+        { id: "tray", label: "System tray", section: "right", hides: true },
+        { id: "recording", label: "Screen recording", section: "right", hides: true, reveals: true },
+        { id: "stayAwake", label: "Stay Awake", section: "right", hides: true, reveals: true },
+        { id: "workGame", label: "Game", section: "right", hides: true, reveals: true },
+        { id: "graphics", label: "Graphics mode", section: "right", hides: true, reveals: true },
+        { id: "audio", label: "Volume", section: "right", hides: true, reveals: true },
+        { id: "bluetooth", label: "Bluetooth", section: "right", hides: true, reveals: true },
+        { id: "network", label: "Network", section: "right", hides: true, reveals: true },
+        { id: "battery", label: "Battery", section: "right", hides: true },
+        { id: "displays", label: "Displays", section: "right", hides: true },
+        { id: "controlCenter", label: "Control Center", section: "right", hides: true },
+        { id: "power", label: "Power menu", section: "right", hides: true }
     ]
 
+    // Enabled, and on for the monitor
     function barShows(monitor: string, id: string): bool {
-        return !(barHidden[monitor] ?? []).includes(id);
+        return !barDisabled.includes(id) && !(barHidden[monitor] ?? []).includes(id);
+    }
+
+    // A part's modules ("left", "center", "right") in the bar's order: barOrder's. One it doesn't
+    // name (new since the order was saved) goes just before the next one in barModules' order
+    // that it does name, or at the end.
+    function barOrdered(section: string): var {
+        const all = barModules.filter(m => barSection(m.id) === section);
+        const saved = barOrder[section] ?? [];
+        const rank = m => {
+            const i = all.indexOf(m);
+            if (saved.includes(m.id))
+                return saved.indexOf(m.id);
+            const next = all.slice(i + 1).find(n => saved.includes(n.id));
+            return next ? saved.indexOf(next.id) - 0.5 + i * 0.001 : saved.length + i;
+        };
+        return all.slice().sort((a, b) => rank(a) - rank(b));
+    }
+
+    function setBarOrder(section: string, ids: var): void {
+        const all = Object.assign({}, barOrder);
+        all[section] = ids;
+        barOrder = all;
+    }
+
+    // The part of the bar a module is in: the center's or the right side's list in barOrder holds
+    // it (one dragged from the right to the center), or its own
+    function barSection(id: string): string {
+        for (const section of ["center", "right"])
+            if ((barOrder[section] ?? []).includes(id))
+                return section;
+        return barModules.find(m => m.id === id)?.section ?? "";
+    }
+
+    // It can be dragged between the right side and the center: a right-side module with an active
+    // state
+    function barMovable(id: string): bool {
+        const m = barModules.find(n => n.id === id);
+        return (m?.section === "right" && m?.reveals) ?? false;
+    }
+
+    // Moves a module to `index` in a part's order, out of the other part's if it was there
+    function moveBarModule(id: string, section: string, index: int): void {
+        const all = Object.assign({}, barOrder);
+        for (const other of ["center", "right"])
+            all[other] = barOrdered(other).map(m => m.id).filter(m => m !== id);
+        all[section].splice(index, 0, id);
+        barOrder = all;
+    }
+
+    // Adds or removes a module in barDisabled, barTucked or barRevealActive
+    function setBarList(name: string, id: string, on: bool): void {
+        const list = root[name].filter(m => m !== id);
+        if (on)
+            list.push(id);
+        root[name] = list;
     }
 
     function setBarModule(monitor: string, id: string, shown: bool): void {
@@ -264,8 +337,12 @@ Singleton {
             property bool cava: true
             property int cavaBars: 40
 
-            // Bar > Per monitor
+            // Bar > Modules (the per-monitor choices kept their name from before the Hidden toggle)
+            property var barDisabled: []
+            property var barTucked: ["tray"]
+            property var barRevealActive: []
             property var barHidden: ({})
+            property var barOrder: ({})
 
             // Power & Sleep > Idle
             property int idleLock: 5

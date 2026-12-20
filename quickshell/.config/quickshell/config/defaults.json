@@ -7,18 +7,13 @@
   "activeOpacity": 0.983,
   "animations": true,
   "barFloating": true,
-  "barHidden": {
-    "HDMI-A-1": [
-      "displays",
-      "power",
-      "launcher"
-    ],
-    "eDP-1": [
-      "displays",
-      "power",
-      "launcher"
-    ]
-  },
+  "barDisabled": [],
+  "barHidden": {},
+  "barOrder": {},
+  "barRevealActive": [],
+  "barTucked": [
+    "tray"
+  ],
   "barMargin": 4,
   "barTransparent": false,
   "barOpacity": 0.986,

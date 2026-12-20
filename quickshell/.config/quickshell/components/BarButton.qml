@@ -21,7 +21,8 @@ MouseArea {
     implicitHeight: Theme.barHeight
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    // left clicks; a module with right or middle click actions takes those buttons too
+    acceptedButtons: Qt.LeftButton
 
     onContainsMouseChanged: {
         if (containsMouse) {

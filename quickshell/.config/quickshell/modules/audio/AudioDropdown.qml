@@ -22,7 +22,7 @@ Dropdown {
 
         Switch {
             checked: !Audio.muted
-            onToggled: Audio.toggleMute(Audio.sink)
+            onToggled: Audio.toggleAudio()
         }
     }
 

@@ -27,6 +27,8 @@ Singleton {
     readonly property string gamepad: g(0xf11b)
     readonly property string keyboard: g(0xf11c)
     readonly property string coffee: g(0xf0f4)
+    // md-drag_vertical: the grip a row is dragged by
+    readonly property string drag: g(0xf01dd)
     readonly property string rocket: g(0xf135)
     readonly property string camera: g(0xf030)
     readonly property string video: g(0xf03d)

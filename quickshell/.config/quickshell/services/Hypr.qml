@@ -12,6 +12,8 @@ Singleton {
     id: root
 
     property string layout: ""
+    // the keyboard's first layout, the one it starts in
+    property string mainLayout: ""
     property string layoutName: ""
 
     function dispatch(lua: string): void {
@@ -111,6 +113,7 @@ Singleton {
                         return;
                     root.layoutName = kb.active_keymap ?? "";
                     const layouts = (kb.layout ?? "").split(",");
+                    root.mainLayout = layouts[0] ?? "";
                     const idx = kb.active_layout_index ?? -1;
                     root.layout = idx >= 0 && idx < layouts.length ? layouts[idx] : (kb.active_keymap ?? "").slice(0, 2).toLowerCase();
                 } catch (e) {

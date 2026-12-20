@@ -15,6 +15,8 @@ Singleton {
     readonly property color stayAwake: System.stayAwake ? Theme.orange : off
     // Game mode magenta
     readonly property color mode: System.gamemode ? Theme.magenta : off
+    // a screen recording running red
+    readonly property color recording: System.recording ? Theme.red : off
     // muted dimmed, quiet magenta, medium blue, loud green
     readonly property color audio: {
         if (Audio.muted)

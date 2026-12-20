@@ -19,9 +19,50 @@ PanelWindow {
     // the bar's 12 px. Less padding than other bar items keeps them no wider than before.
     readonly property int iconSlot: Math.ceil(Theme.barIconSize * 1.2)
     readonly property int iconPadding: 9
-    // Settings > Bar > Per monitor: this monitor's modules, all of them for one not set yet
+    // Settings > Bar > Modules: enabled, and on for this monitor (all of them for one not set yet)
     function shows(id: string): bool {
         return Config.barShows(screen?.name ?? "", id);
+    }
+
+    // A module with states (Config.barModules' `reveals`) that is active now: Wi-Fi, Bluetooth or
+    // audio on; the dGPU suspended or running (not disabled in Eco); Game or Stay Awake on; a
+    // screen recording running; a track playing; a keyboard layout other than the first
+    function isActive(id: string): bool {
+        switch (id) {
+        case "network":
+            return !Network.hasWifi || Network.wifiEnabled;
+        case "bluetooth":
+            return Bluetooth.enabled;
+        case "audio":
+            return !Audio.muted;
+        case "graphics":
+            return Gpu.state === "running" || Gpu.state === "suspended";
+        case "workGame":
+            return System.gamemode;
+        case "stayAwake":
+            return System.stayAwake;
+        case "recording":
+            return System.recording;
+        case "media":
+            return Media.active?.isPlaying ?? false;
+        case "layout":
+            return Hypr.layout !== "" && Hypr.layout !== Hypr.mainLayout;
+        }
+        return false;
+    }
+
+    // Hidden: behind the tray's arrow, or beside the clock until it's hovered; out while active
+    // with Reveal when active. Beside a clock that isn't shown, nothing could reveal them: they
+    // show.
+    function tucked(id: string): bool {
+        if (Config.barSection(id) === "center" && !shows("clock"))
+            return false;
+        return Config.barTucked.includes(id) && !(Config.barRevealActive.includes(id) && isActive(id));
+    }
+
+    // Shown here, hidden (true) or in the bar (false)
+    function placed(id: string, hidden: bool): bool {
+        return shows(id) && tucked(id) === hidden;
     }
 
     // Open a dropdown centered under `item`
@@ -31,9 +72,35 @@ PanelWindow {
         Panels.toggleDropdown(name, screen, pos.x + Theme.barMargin);
     }
 
-    // SUPER+CTRL+M: the Displays dropdown from this bar's monitor icon
+    // the Displays icon, in the bar or behind the arrow (ModuleSlot); null while it isn't shown
+    property Item displaysButton: null
+
+    // the module each dropdown belongs to: one of a hidden module's keeps the center or the
+    // arrow's drawer open
+    readonly property var owners: ({
+            traymenu: "tray",
+            weather: "weather",
+            media: "media",
+            gpu: "graphics",
+            audio: "audio",
+            bluetooth: "bluetooth",
+            network: "network",
+            battery: "battery",
+            displays: "displays"
+        })
+
+    // the open dropdown on this monitor is one of these modules'
+    function dropdownOf(ids: var): bool {
+        return Panels.dropdownScreen === screen && Panels.dropdown in owners && ids.includes(owners[Panels.dropdown]);
+    }
+
+    // SUPER+CTRL+M: the Displays dropdown from this bar's monitor icon, or at the bar's right end
+    // without one
     function toggleDisplays(): void {
-        toggle("displays", displaysButton);
+        if (displaysButton)
+            toggle("displays", displaysButton);
+        else
+            Panels.toggleDropdown("displays", screen, width - 120);
     }
 
     function isOpen(name: string): bool {
@@ -112,7 +179,26 @@ PanelWindow {
         }
     }
 
-    // Center: the clock sits exactly in the middle; layout to its left, weather to its right
+    // Center: the clock sits exactly in the middle, the modules before it in barOrdered("center")
+    // to its left and those after it to its right (ModuleSlot, those dragged there from the right
+    // side too). Hidden ones slide out from the clock while it or they are hovered, and stay a
+    // moment after, or while a dropdown of theirs is open.
+    readonly property var centerOrder: Config.barOrdered("center").map(m => m.id)
+    property int centerHovers: 0
+    readonly property bool centerOpen: centerHovers > 0 || centerDelay.running || dropdownOf(centerOrder)
+
+    function centerHover(on: bool): void {
+        centerHovers = Math.max(0, centerHovers + (on ? 1 : -1));
+        if (!on)
+            centerDelay.restart();
+    }
+
+    Timer {
+        id: centerDelay
+
+        interval: 500
+    }
+
     BarButton {
         id: clockButton
 
@@ -121,6 +207,7 @@ PanelWindow {
         active: barWindow.isOpen("calendar")
         tooltip: Qt.formatDateTime(Time.date, "dddd\nd MMMM yyyy")
         onClicked: barWindow.toggle("calendar", clockButton)
+        onContainsMouseChanged: barWindow.centerHover(containsMouse)
 
         BarText {
             text: Qt.formatDateTime(Time.date, Config.clockFormat)
@@ -128,215 +215,77 @@ PanelWindow {
         }
     }
 
-    BarButton {
+    Row {
         anchors.right: clockButton.left
         anchors.verticalCenter: parent.verticalCenter
-        visible: barWindow.shows("layout") && Hypr.layout !== ""
-        tooltip: `Keyboard layout\n${Hypr.layoutName || Hypr.layout}`
-        onClicked: Hypr.nextLayout()
 
-        BarText {
-            text: Hypr.layout
-            color: Theme.foreground
+        Repeater {
+            model: barWindow.centerOrder.slice(0, barWindow.centerOrder.indexOf("clock"))
+
+            ModuleSlot {
+                required property string modelData
+
+                moduleId: modelData
+                bar: barWindow
+                inCenter: true
+                towardLeft: true
+            }
         }
     }
 
-    BarButton {
-        id: weatherButton
-
+    Row {
         anchors.left: clockButton.right
         anchors.verticalCenter: parent.verticalCenter
-        visible: barWindow.shows("weather") && Weather.ready
-        active: barWindow.isOpen("weather")
-        tooltip: `${Weather.description}\nFeels like ${Weather.feelsLike}${Weather.unit}\n${Weather.location}`
-        onClicked: barWindow.toggle("weather", weatherButton)
 
-        Icon {
-            font.pixelSize: Theme.barIconSize
-            text: Weather.icon
-            color: Hues.weather
-        }
+        Repeater {
+            model: barWindow.centerOrder.slice(barWindow.centerOrder.indexOf("clock") + 1)
 
-        BarText {
-            text: `${Weather.temp}°`
-            color: Theme.foreground
+            ModuleSlot {
+                required property string modelData
+
+                moduleId: modelData
+                bar: barWindow
+                inCenter: true
+            }
         }
     }
 
-    // Right: media, tray, status, control center
+    // Right: its modules in barOrdered("right")'s order (ModuleSlot), with the arrow in its place
+    // there: the Hidden modules before it slide out to its left, those after it to its right
+    // (ArrowDrawer)
+    readonly property var rightOrder: Config.barOrdered("right").map(m => m.id)
+    readonly property var beforeArrow: rightOrder.slice(0, rightOrder.indexOf("arrow"))
+    readonly property var afterArrow: rightOrder.slice(rightOrder.indexOf("arrow") + 1)
+
     Row {
         anchors.right: parent.right
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
 
-        MediaWidget {
-            id: media
+        Repeater {
+            model: barWindow.beforeArrow
 
-            shown: barWindow.shows("media")
-            active: barWindow.isOpen("media")
-            tooltip: `${Media.active?.identity ?? ""}\n${Media.label}`
-            onClicked: mouse => {
-                if (mouse.button === Qt.LeftButton)
-                    barWindow.toggle("media", media);
-                else if (mouse.button === Qt.MiddleButton)
-                    Media.active?.togglePlaying();
-                else
-                    Media.cyclePlayer();
+            ModuleSlot {
+                required property string modelData
+
+                moduleId: modelData
+                bar: barWindow
+                towardLeft: true
             }
         }
 
-        // the tray, then graphics, and Stay Awake and Game while they're off
-        Tray {
+        ArrowDrawer {
             bar: barWindow
         }
 
-        // A screen recording runs: a red dot. Click: stop it
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            visible: System.recording && barWindow.shows("recording")
-            tooltip: "Stop Recording"
-            onClicked: System.stopRecording()
+        Repeater {
+            model: barWindow.afterArrow
 
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.recording
-                color: Theme.red
-            }
-        }
+            ModuleSlot {
+                required property string modelData
 
-        // Stay Awake and Game while they're on
-        StatusToggles {
-            bar: barWindow
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            id: audioButton
-
-            visible: barWindow.shows("audio")
-            active: barWindow.isOpen("audio")
-            tooltip: `${Audio.muted ? "Muted" : `Volume ${Math.round(Audio.volume * 100)}%`}\n${Audio.nodeName(Audio.sink)}`
-            onClicked: mouse => mouse.button === Qt.RightButton ? Audio.toggleMute(Audio.sink) : barWindow.toggle("audio", audioButton)
-            onWheel: wheel => Audio.setVolume(Audio.sink, Audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Audio.icon
-                color: Hues.audio
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            id: btButton
-
-            visible: barWindow.shows("bluetooth")
-            active: barWindow.isOpen("bluetooth")
-            tooltip: !Bluetooth.enabled ? "Bluetooth\nOff" : Bluetooth.connected.length > 0 ? `Bluetooth\n${Bluetooth.connected.map(d => d.name).join("\n")}` : "Bluetooth\nOn, nothing connected"
-            onClicked: mouse => mouse.button === Qt.RightButton ? Bluetooth.toggle() : barWindow.toggle("bluetooth", btButton)
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: !Bluetooth.enabled ? Icons.bluetoothOff : (Bluetooth.connected.length > 0 ? Icons.bluetoothConnected : Icons.bluetooth)
-                color: Hues.bluetooth
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            id: netButton
-
-            visible: barWindow.shows("network")
-            active: barWindow.isOpen("network")
-            tooltip: Network.tooltip
-            onClicked: barWindow.toggle("network", netButton)
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Network.icon
-                // disabled color when Wi-Fi is off, like Bluetooth
-                color: Hues.network
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            id: batteryButton
-
-            visible: barWindow.shows("battery") && Battery.available
-            active: barWindow.isOpen("battery")
-            tooltip: Battery.summary.split(" · ").join("\n")
-            onClicked: barWindow.toggle("battery", batteryButton)
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Battery.icon
-                color: Hues.battery
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            id: displaysButton
-
-            visible: barWindow.shows("displays")
-            active: barWindow.isOpen("displays")
-            tooltip: "Displays"
-            onClicked: barWindow.toggle("displays", displaysButton)
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.display
-                color: Hues.system
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            visible: barWindow.shows("controlCenter")
-            active: Panels.controlCenter && Panels.overlayScreen === barWindow.screen
-            tooltip: `Control Center\nNotifications: ${Notifs.count}${Notifs.dnd ? "\nDo not disturb" : ""}`
-            onClicked: mouse => mouse.button === Qt.RightButton ? (Notifs.dnd = !Notifs.dnd) : Panels.toggleControlCenter()
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.sliders
-                color: Hues.notifications
-
-                // Unread notifications
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.rightMargin: -4
-                    anchors.topMargin: -1
-                    width: 7
-                    height: 7
-                    radius: 4
-                    color: Theme.accent
-                    visible: Notifs.count > 0 && !Notifs.dnd
-                }
-            }
-        }
-
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            visible: barWindow.shows("power")
-            active: Panels.powerMenu
-            tooltip: "Power Menu"
-            onClicked: Panels.togglePowerMenu()
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.power
-                color: Hues.power
+                moduleId: modelData
+                bar: barWindow
             }
         }
     }

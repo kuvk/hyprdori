@@ -448,9 +448,11 @@ over the file or copy it, which closes it. One at a time
 
 Records the screen: `output` (the monitor clicked, `SUPER+PRINT`), `window` (the window clicked,
 `SUPER+CTRL+PRINT`) or `region` (dragged, or the window or monitor clicked, `SUPER+SHIFT+PRINT`),
-picked with `hyprdori-pick`; any of them again, `stop` or a click on the bar's red dot stops it. A
-window is recorded as the rectangle it has when picked: what moves into it is recorded, the window
-moved away isn't. A region that is a whole monitor is recorded as that monitor.
+picked with `hyprdori-pick`, or a left, right or middle click on the bar's recording dot; any of
+them again, `stop` or a click on the dot while it's red stops it. A window is recorded as the
+rectangle it has when picked: what moves into it is recorded, the window moved away isn't. A region
+that is a whole monitor is recorded as that monitor. Any other region is framed in the accent while
+it records (the shell's `record frame`), just outside it, so the frame isn't recorded.
 
 gpu-screen-recorder encodes on the GPU the monitor is connected to (on a hybrid laptop the
 integrated one for its own screen), H.264 at a constant frame rate, into

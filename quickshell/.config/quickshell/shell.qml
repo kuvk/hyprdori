@@ -58,6 +58,13 @@ ShellRoot {
         Bar {}
     }
 
+    // A frame around a selection being recorded
+    Variants {
+        model: Quickshell.screens
+
+        RecordFrame {}
+    }
+
     // Theme and wallpaper switch animation, above everything
     Variants {
         model: Quickshell.screens

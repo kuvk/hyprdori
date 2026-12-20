@@ -44,6 +44,26 @@ Singleton {
         node.audio.volume = Math.max(0, Math.min(1.2, value));
     }
 
+    // Audio on or off (the volume dropdown's switch, a right click on the bar's icon): off mutes
+    // the output and the microphone; on unmutes the output and gives the microphone back the
+    // state it had before
+    property bool micMutedBefore: true
+
+    function toggleAudio(): void {
+        if (!sink?.ready || !sink.audio)
+            return;
+        if (!muted) {
+            micMutedBefore = micMuted;
+            sink.audio.muted = true;
+            if (source?.ready && source.audio)
+                source.audio.muted = true;
+        } else {
+            sink.audio.muted = false;
+            if (source?.ready && source.audio)
+                source.audio.muted = micMutedBefore;
+        }
+    }
+
     function toggleMute(node: PwNode): void {
         if (node?.ready && node.audio)
             node.audio.muted = !node.audio.muted;

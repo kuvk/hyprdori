@@ -5,13 +5,16 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Audio visualizer data for the player: runs cava (raw text output) while
-// something plays. `values` holds 0..1 per bar; Settings > Bar sets
-// the number of bars.
+// Audio visualizer data for the player: runs cava (raw text output) while something plays and
+// the bar has the player (`barUsers`, MediaWidget) or the media dropdown or the Control Center
+// shows its card. `values` holds
+// 0..1 per bar; Settings > Bar sets the number of bars.
 Singleton {
     id: root
 
-    readonly property bool active: Config.cava && (Media.active?.isPlaying ?? false)
+    // the bar's players there are, in the bar or behind its arrow
+    property int barUsers: 0
+    readonly property bool active: Config.cava && (Media.active?.isPlaying ?? false) && (barUsers > 0 || Panels.dropdown === "media" || Panels.controlCenter)
     readonly property int bars: Config.cavaBars
     property var values: []
 

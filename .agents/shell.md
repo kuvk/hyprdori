@@ -63,8 +63,15 @@ of these that fits:
 ## A bar item, a dropdown
 
 - A bar item: an entry in `Config.barModules` (`config/Config.qml`, in the bar's order, with its
-  `id` and label), and a `BarButton` in `modules/bar/Bar.qml` with `visible: barWindow.shows(id)`.
-  Settings > Bar lists it from `barModules` on its own (shown or hidden per monitor).
+  `id`, label and `section`; `hides` if it can be Hidden, `reveals` if it has an active state,
+  which `Bar.isActive` then names), and a `BarButton` in `modules/bar/Bar.qml` with
+  `visible: barWindow.shows(id)`. In the center or on the right it's a component in
+  `modules/bar/ModuleSlot.qml` instead (its `sourceComponent` map, and `shown` for a condition of
+  its own): the bar builds those in the order dragged in Settings, the right side's both in the bar
+  and in the arrow's drawers, and a right-side one with `reveals` may be dragged to the center, so
+  it must work in both. Its dropdown goes in `Bar.qml`'s `owners`, so a hidden one's open dropdown
+  keeps the center or the drawer open. Settings > Bar > Modules lists it from `barModules` on its
+  own.
 - A dropdown: a file in `modules/dropdowns/` (or the feature's folder) whose root is `Dropdown` with
   a `name`, instantiated in `Bar.qml` with the others; the item opens it with
   `barWindow.toggle(name, item)`, which goes through `Panels.toggleDropdown`.

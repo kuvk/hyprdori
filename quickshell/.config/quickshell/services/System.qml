@@ -24,6 +24,10 @@ Singleton {
     property bool awakeForGamemode: false
     // A screen recording runs (hyprdori-record reports it over IPC): the bar's red dot
     property bool recording: false
+    // the selection being recorded, "X Y W H" in the layout's coordinates (hyprdori-record region
+    // reports it): RecordFrame draws a frame around it; "" for none
+    property string recordFrame: ""
+    onRecordingChanged: if (!recording) recordFrame = ""
     // Something is playing: idle is held off too
     readonly property bool mediaPlaying: Media.players.some(p => p.isPlaying)
 
@@ -171,6 +175,11 @@ Singleton {
 
     function stopRecording(): void {
         root.launch([scripts + "hyprdori-record", "stop"]);
+    }
+
+    // a recording of "output", "window" or "region", picked as for a screenshot (hyprdori-record)
+    function record(kind: string): void {
+        root.launch([scripts + "hyprdori-record", kind]);
     }
 
     // Game mode on or off; the script reports back through `qs ipc call theme mode`

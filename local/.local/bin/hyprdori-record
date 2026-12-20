@@ -4,15 +4,16 @@
 # connected to, so the CPU is left alone; where it can't start (it isn't installed, or doesn't
 # know the GPU), wf-recorder records instead, encoding on the CPU. The frame rate and sound are
 # Settings > Screen > Screen record's: the desktop's, the microphone's, both mixed into one
-# track, or none. While it records, the bar shows a red dot (a click stops it), and idle doesn't
-# lock or sleep; when it stops, a notification shows a frame of it, its length and size, and
+# track, or none. While it records, the bar's recording dot is red (a click stops it), and idle
+# doesn't lock or sleep; when it stops, a notification shows a frame of it, its length and size, and
 # offers Open.
 #
 #   hyprdori-record output      the monitor clicked (SUPER+PRINT)
 #   hyprdori-record window      the window clicked, as the rectangle it has now: what moves into
 #                               it is recorded, the window moved away isn't (SUPER+CTRL+PRINT)
 #   hyprdori-record region      a dragged region, or the window or monitor clicked
-#                               (SUPER+SHIFT+PRINT)
+#                               (SUPER+SHIFT+PRINT); while it records, the shell frames it in the
+#                               accent (but a whole monitor)
 #   hyprdori-record stop        stop; any of the three above does too while recording
 #   hyprdori-record status      prints "recording" or "idle" (exit 0 or 1), for the shell
 
@@ -179,4 +180,6 @@ launch() {
 disown
 
 qs ipc call record state on >/dev/null 2>&1
+# a selection (not a whole monitor): the shell frames it until the recording stops
+[[ $1 == region && -z $monitor ]] && qs ipc call record frame "$x $y $w $h" >/dev/null 2>&1
 "$HOME/.local/bin/hyprdori-osd" video "Recording"

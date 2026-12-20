@@ -11,10 +11,12 @@ RowLayout {
     property string hint: ""
     // Only used in Default: dimmed and locked in Game mode
     property bool normalOnly: false
+    // dimmed and locked for a reason of the page's own (Reveal when active while not hidden)
+    property bool locked: false
     default property alias control: holder.data
 
     Layout.fillWidth: true
-    enabled: !normalOnly || !Theme.gamemode
+    enabled: !locked && (!normalOnly || !Theme.gamemode)
     opacity: enabled ? 1 : 0.4
     spacing: 12
 
@@ -30,7 +32,7 @@ RowLayout {
         StyledText {
             Layout.fillWidth: true
             visible: text !== ""
-            text: root.enabled ? root.hint : "Not used in Game mode"
+            text: root.normalOnly && Theme.gamemode ? "Not used in Game mode" : root.hint
             color: Theme.dimText
             font.pixelSize: Theme.captionSize
         }

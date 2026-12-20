@@ -117,8 +117,11 @@ Singleton {
         return Math.max(0, (screen?.height ?? 0) - barHeight - barMargin - 12);
     }
 
-    // the bar's small icons, a step smaller than the rest: the workspace dots, the tray's arrow
+    // the bar's small icons, a step smaller than the rest: the workspace dots, the hidden icons'
+    // arrow, the recording dot on the right, and the icons of the modules beside the clock
     readonly property int barSmallIconSize: Math.round(textSize * 0.85)
+    // a step smaller again: the recording dot beside the clock (a full circle, among small icons)
+    readonly property int barSmallestIconSize: Math.round(textSize * 0.7)
     // the bar's height: 26 at 12 px
     readonly property int barHeight: Math.round(26 * textScale)
     // Floating bar (Settings > Bar): its own margin on the left, right and

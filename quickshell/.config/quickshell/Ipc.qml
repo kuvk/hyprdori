@@ -100,6 +100,11 @@ Scope {
         function state(on: string): void {
             System.recording = on === "on";
         }
+
+        // the selection being recorded, "X Y W H"; framed until the recording stops
+        function frame(geometry: string): void {
+            System.recordFrame = geometry;
+        }
     }
 
     IpcHandler {
