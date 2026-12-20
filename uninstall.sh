@@ -367,6 +367,13 @@ back; packages are removed only if you choose so below."
         for name in "${listed[@]}"; do rows "    " "$name"; done
         echo
         echo "* Packages other apps still need stay installed."
+        if [[ " ${pkgs[*]} " == *" cardwire "* ]]; then
+            if grep -qx ogc < <(logged repo); then
+                echo "* Cardwire goes back to Hybrid first; its settings, and the [ogc] repo, go with it."
+            else
+                echo "* Cardwire goes back to Hybrid first; its settings go with it."
+            fi
+        fi
         if ask "Remove?" n; then
             remove_pkgs=true
             local count=${#pkgs[@]}
@@ -745,9 +752,22 @@ PY
     # --- Packages ---------------------------------------------------------------------------------
     step "Packages"
     # pacman leaves out what other packages still need ("removing ... from target list")
+    # Cardwire: back to Hybrid and stopped first, so no GPU stays hidden and the service leaves no
+    # link behind
+    local cardwire=false
+    $remove_pkgs && [[ " ${pkgs[*]} " == *" cardwire "* ]] && cardwire=true
+    if $cardwire; then
+        run cardwire set hybrid
+        run sudo systemctl disable --now cardwired.service
+    fi
     if $remove_pkgs; then
         $numberpad && { run sudo pacman -Rns --noconfirm hyprdori-asus-numberpad || note "Kept the NumberPad's driver."; }
         ((${#pkgs[@]})) && { run sudo pacman -Rnsu --noconfirm "${pkgs[@]}" || note "Kept the packages."; }
+    fi
+    # What Cardwire wrote (its settings and state), and the repo it came from, once it's gone
+    if $cardwire && { $dry || ! pacman -Q cardwire &>/dev/null; }; then
+        run sudo rm -rf /etc/cardwire /var/lib/cardwire
+        grep -qx ogc < <(logged repo) && run "$bin/hyprdori-ogc" remove
     fi
     # SDDM removed with them while still the login screen: its link goes too, so the boot reaches
     # the console without a failed unit

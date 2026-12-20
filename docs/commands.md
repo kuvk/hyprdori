@@ -878,7 +878,9 @@ pacman's `gpg.conf` names, else `keyserver.ubuntu.com`) and trusted (`pacman-key
 `[ogc]` added at the end of `/etc/pacman.conf`; its package list comes with the next full upgrade
 (`hyprdori-update`), never with `pacman -Sy` alone, which would leave a partial upgrade.
 `hyprdori-ogc remove`: `[ogc]` taken out again (the new file read back with `pacman-conf` first);
-the key and anything installed from it stay. Run by hand.
+the key and anything installed from it stay. Run by hand, and by `install.sh` with the graphics
+modes (Cardwire comes from `[ogc]`) and `uninstall.sh` once Cardwire is removed, where `install.sh`
+added the repo.
 
 ### `hyprdori-hw`
 
@@ -892,6 +894,7 @@ several checks all must hold. Nothing is cached; a check reads a few files under
 | `laptop` `asus` `vm` | a laptop's case; a laptop made by ASUS; inside a virtual machine |
 | `numberpad` | an ASUS touchpad with the NumberPad `hyprdori-numberpad` is set up for (`ASCF1400 2808:0242`, a ROG Strix G16 G615LR's) |
 | `nvidia` `intel` `amd` `hybrid` | a GPU of that maker; a laptop with NVIDIA next to another GPU |
+| `dual-gpu` | a laptop with two GPUs of any maker (the built-in one and a graphics card: Cardwire's graphics modes) |
 | `intel-wifi` | an Intel Wi-Fi card (the `iwlwifi` driver has one) |
 | `battery` `on-battery` | a battery of its own (a mouse's doesn't count); running on it |
 | `btrfs` `encrypted` | the root file system is btrfs; the initramfs unlocks encrypted drives |

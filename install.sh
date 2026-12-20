@@ -330,6 +330,7 @@ services_for() {
         $laptop && services+=(nvidia-powerd)
     fi
     [[ " ${groups[*]} " == *" desktop "* ]] && services+=(coolercontrold)
+    [[ " ${groups[*]} " == *" graphics-modes "* ]] && services+=(cardwired)
     $guest && services+=(qemu-guest-agent spice-vdagentd)
     [[ " ${groups[*]} " == *" vm "* ]] && services+=(libvirtd docker.socket)
     printf '%s\n' "${services[@]}"
@@ -343,6 +344,8 @@ dry_report() {
     echo "Root: $(findmnt -no FSTYPE /); encrypted drives in the initramfs: $encrypted"
     step "pacman.conf"
     grep -q '^#\[multilib\]$' /etc/pacman.conf && echo "multilib would be turned on" || echo "multilib is on already"
+    [[ " ${groups[*]} " == *" graphics-modes "* ]] && ! grep -q '^\[ogc\]' /etc/pacman.conf &&
+        echo "[ogc] would be added at the end, with its key, for Cardwire (hyprdori-ogc add)"
     step "Mirrors"
     [[ -f /etc/pacman.d/mirrorlist.bak ]] && echo "Ranked before; left as they are" || echo "Would be ranked with reflector"
     step "Links"
@@ -376,6 +379,8 @@ dry_report() {
     [[ " ${groups[*]} " == *" laptop "* && $(systemctl is-enabled power-profiles-daemon 2>/dev/null) != masked ]] &&
         echo "Would mask power-profiles-daemon (asusd sets the power mode)"
     $nvidia_power && echo "Would build and install the NVIDIA card's power settings (hyprdori-nvidia-power install)"
+    [[ " ${groups[*]} " == *" graphics-modes "* ]] &&
+        echo "Would start cardwired (in Hybrid)$(has_gpu 0x10de && echo ", and hide the NVIDIA card's own device files in Eco too (experimental-nvidia-block)")"
     $laptop && "$hw" intel-wifi && [[ ! -e /etc/modprobe.d/hyprdori-iwlwifi.conf ]] &&
         echo "Would turn on the Intel Wi-Fi's power saving (/etc/modprobe.d/hyprdori-iwlwifi.conf)"
     $numberpad && echo "Would build and install the NumberPad's driver (hyprdori-numberpad install)"
@@ -542,6 +547,16 @@ if [[ " ${groups[*]} " == *" laptop "* ]] && "$hw" numberpad &&
 working on ROG Strix G16 G615LR (2025) touchpad in Hyprland."; then
     numberpad=true
     chosen+=("ASUS NumberPad Driver")
+fi
+# Eco and Hybrid without a reboot: Cardwire, on a laptop with two GPUs of any maker. It comes from
+# [ogc], added for it at the end of pacman.conf (below)
+if "$hw" dual-gpu && ! $guest &&
+    offer "Graphics Modes" y "$(list graphics-modes | xargs)" \
+        "Eco (apps can't use the graphics card, so it sleeps) or Hybrid, switched from the bar,
+the Control Center or Settings, without a reboot." \
+        "From the [ogc] repo, added to pacman.conf. Tested on ROG Strix G16 G615LR (2025)."; then
+    groups+=(graphics-modes)
+    chosen+=("Graphics Modes")
 fi
 if offer "Fan & RGB Control" "$($laptop || $guest && echo n || echo y)" "$(list desktop | xargs)" \
     "Maintainer uses as part of [desktop] packages. Skip if not using."; then
@@ -827,6 +842,18 @@ sudo sed -i -e '/^#\[multilib\]$/,/^#Include/ s/^#//' \
 # the progress bar as Pac-Man eating dots, under Color
 grep -q '^ILoveCandy$' "$conf" || sudo sed -i 's/^Color$/Color\nILoveCandy/' "$conf"
 echo "Done (the old one is $conf.bak)."
+# [ogc] for Cardwire (Graphics Modes): last, so it gives only what Arch's repos don't have. Without
+# it, no Cardwire, and the install goes on
+if [[ " ${groups[*]} " == *" graphics-modes "* ]] && ! grep -q '^\[ogc\]' "$conf"; then
+    if "$hyprdori/local/.local/bin/hyprdori-ogc" add; then
+        record repo ogc
+    else
+        note "[ogc] wasn't added, so Cardwire isn't installed: hyprdori-ogc add, then sudo pacman -Syu cardwire."
+        kept_groups=()
+        for group in "${groups[@]}"; do [[ $group == graphics-modes ]] || kept_groups+=("$group"); done
+        groups=("${kept_groups[@]}")
+    fi
+fi
 
 # --- Mirrors ----------------------------------------------------------------------------------------
 step "Mirrors"
@@ -1002,6 +1029,24 @@ if [[ " ${groups[*]} " == *" laptop "* && $(systemctl is-enabled power-profiles-
         record mask power-profiles-daemon.service
     else
         note "Couldn't mask power-profiles-daemon"
+    fi
+fi
+# Cardwire started now, as its settings are set through it running. It starts in Hybrid, so
+# nothing open changes. With an NVIDIA card, Eco hides its own device files too (/dev/nvidia*):
+# Vulkan and nvidia-smi open them, and would wake the card
+if [[ " ${groups[*]} " == *" graphics-modes "* ]] && systemctl is-enabled -q cardwired.service 2>/dev/null; then
+    if ! sudo systemctl start cardwired.service; then
+        note "Couldn't start cardwired: the graphics modes come after a reboot"
+    elif has_gpu 0x10de; then
+        for _ in {1..20}; do
+            cardwire manager status &>/dev/null && break
+            sleep 0.5
+        done
+        if cardwire config experimental-nvidia-block true >/dev/null; then
+            echo "Cardwire: Eco hides the NVIDIA card's own device files too"
+        else
+            note "Cardwire's NVIDIA block isn't on: cardwire config experimental-nvidia-block true"
+        fi
     fi
 fi
 # Per user: the weekly update check (Saturdays; a notification when updates wait), linked from bin

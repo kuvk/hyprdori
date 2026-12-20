@@ -17,7 +17,8 @@ each file's opening comment says how.
   font only when the config names it.
 - By hardware (picked by `hyprdori-hw`): `[nvidia]`, `[intel]`, `[amd]`, `[hybrid]`, `[guest]`
   (inside a VM); asked, with the hardware's answer as the default: `[laptop]` (ASUS ROG; its NVIDIA
-  power settings are built from `packages/` by `hyprdori-nvidia-power`), `[desktop]`.
+  power settings are built from `packages/` by `hyprdori-nvidia-power`), `[graphics-modes]` (a
+  laptop with two GPUs: Cardwire, from the `[ogc]` repo `install.sh` adds for it), `[desktop]`.
 - The boot parts, each installed only when chosen: `[menu]`, `[splash]`, `[login]`, `[snapshots]` (a
   btrfs root). A section named with `+` (`[menu+snapshots]`, `[vm+nvidia]`) installs when all its
   names are chosen.

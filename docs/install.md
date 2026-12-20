@@ -137,7 +137,10 @@ Hyprdori's own files where they're known by name, on a machine installed before 
 6. **Packages:** asked once, kept by default: the ones `install.sh` added, still installed, and the
    NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however it was installed)
    go to `pacman -Rnsu`, which keeps what other packages still need; `limine` only when Limine
-   itself was removed, as it boots the machine otherwise. Then the Flathub apps it added, asked.
+   itself was removed, as it boots the machine otherwise. Cardwire, when among them, goes back to
+   Hybrid and its service is turned off first; once it's gone, its settings (`/etc/cardwire`,
+   `/var/lib/cardwire`) go, and `[ogc]` where `install.sh` added it. Then the Flathub apps it added,
+   asked.
    SDDM removed with them while it was the login screen takes its `display-manager.service` link
    along: the console is the way in. Without a record (installed before it existed) nothing is
    offered.
@@ -180,7 +183,8 @@ It runs these steps, in order:
    hardware's packages (one question: no ends the install), CUDA with an NVIDIA GPU (`[cuda]`), ASUS
    laptop (`[laptop]` in `packages/system.conf`, and with an NVIDIA card next to another GPU its
    power settings), and with it the NumberPad's driver where the touchpad has the one it's set up
-   for (`hyprdori-hw numberpad`), fan and RGB control (`[desktop]`), the lists to pick from
+   for (`hyprdori-hw numberpad`), graphics modes on a laptop with two GPUs (`[graphics-modes]`:
+   Cardwire, from `[ogc]`; `hyprdori-hw dual-gpu`), fan and RGB control (`[desktop]`), the lists to pick from
    ([above](#packages)), games (`[gaming]`: packages and Flathub's Heroic together), virtual
    machines and Docker (`[vm]`), the login screen, the boot splash and the boot menu
    ([above](#install)), snapshots on a btrfs root (`[snapshots]`), autologin with Hyprdori's login
@@ -191,8 +195,10 @@ It runs these steps, in order:
    together in `install.sh` under "Questions", their wording in the calls to `offer`, `choose` and
    `ask`.
 3. **pacman.conf:** multilib, colors, Pac-Man as the progress bar (`ILoveCandy`), parallel
-   downloads. The ASUS-Linux project's own repo, `[ogc]`, isn't added: `hyprdori-ogc add` adds it
-   later ([commands.md](commands.md#hyprdori-ogc)).
+   downloads. The ASUS-Linux project's own repo, `[ogc]`, is added last only with the graphics
+   modes, for Cardwire (`hyprdori-ogc add`, recorded); without them `hyprdori-ogc add` adds it later
+   ([commands.md](commands.md#hyprdori-ogc)). When it can't be added, Cardwire is left out and the
+   install goes on.
 4. **Mirrors:** reflector ranks them now and weekly (`reflector.timer`).
 5. **Links:** every folder except `docs`, `limine`, `migrations`, `packages`, `plymouth` and `sddm`
    is stowed into your home folder; what's in the way moves to `~/.hyprdori-backup/<date>/`: an
@@ -218,7 +224,9 @@ It runs these steps, in order:
 7. **Services:** NetworkManager, bluetooth, power-profiles-daemon (masked on an ASUS laptop instead,
    as the ASUS-Linux guide says: asusd sets the power mode there, and the two would fight),
    fstrim.timer; sddm with Hyprdori's login screen (another one it replaces turned off); NVIDIA's
-   suspend services (and nvidia-powerd on laptops); coolercontrold on a desktop; qemu-guest-agent
+   suspend services (and nvidia-powerd on laptops); cardwired with the graphics modes, started at
+   once in Hybrid (with an NVIDIA card, its device files hidden in Eco too:
+   `experimental-nvidia-block`); coolercontrold on a desktop; qemu-guest-agent
    and spice-vdagentd in a VM; libvirtd and Docker's socket with VMs (and you in the `libvirt`
    group, its NAT network on at boot); your weekly update check (`hyprdori-update-check.timer`).
    logind gets 15 s to wait for the lock before a suspend. A laptop's Intel Wi-Fi saves power
@@ -311,12 +319,13 @@ login screen's colors follow on their own (`/var/lib/hyprdori/theme.conf`).
 | `/etc/hyprdori/menu` | the boot menu is Hyprdori's (for `hyprdori-installed` where the ESP is mounted for root only) | `limine/install.sh` (`--plain` removes it) |
 | A Limine's own menu, `ESP/…/limine.conf.hyprdori-bak` and `/etc/default/limine.hyprdori-bak`, and the tools that wrote it (`limine-mkinitcpio-hook`, `limine-entry-tool`) removed | when Hyprdori's menu takes its place; `uninstall.sh` offers it all back, and then removes Hyprdori's `ESP/EFI/limine/` and its boot entry where they were added and don't read the own menu (archinstall's Limine in `EFI/BOOT/`, say: Hyprdori's, first in the boot order, would find no menu) | `install.sh` |
 | `/etc/hyprdori/limine-entries.conf` | other systems' boot menu entries, added below Arch Linux, and above them up to four menu options (timeout, quiet, remember_last_entry, default_entry) (`hyprdori-archinstall` writes the ones it finds: [arch-install.md](arch-install.md)); otherwise made with only comments and examples from `limine/limine-entries.conf` | `hyprdori-archinstall` or `install.sh` once, then you; read by `limine/install.sh` |
-| `/etc/hyprdori/install.log` | what `install.sh` changed outside the home folder and the packages and Flathub apps it added, a line each (`backup`, `file`, `enable`, `disable`, `mask`, `hook`, `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`, `removed`, `limine-efi`: whether `ESP/EFI/limine/` and its boot entry were there before the menu's first install) | `install.sh`; read by `uninstall.sh` |
+| `/etc/hyprdori/install.log` | what `install.sh` changed outside the home folder and the packages and Flathub apps it added, a line each (`backup`, `file`, `enable`, `disable`, `mask`, `hook`, `kernel-option`, `shell`, `home-backup`, `package`, `flatpak`, `removed`, `repo`: `[ogc]` added, `limine-efi`: whether `ESP/EFI/limine/` and its boot entry were there before the menu's first install) | `install.sh`; read by `uninstall.sh` |
 | `/etc/hyprdori/boot-theme` | what the boot splash and menu were last built from (a checksum) | `hyprdori-theme-boot` |
 | `/usr/share/plymouth/themes/hyprdori/`, `/etc/plymouth/plymouthd.conf` (`.bak` when another theme was set), `/etc/initcpio/install/luks-poweroff` and `/etc/initcpio/hooks/luks-poweroff` (and the hook in `HOOKS`), `/etc/systemd/system/plymouth-quit.service.d/hyprdori.conf` (the splash kept until the login screen or desktop shows) | the boot splash | `plymouth/install.sh` |
 | `/etc/sddm.conf.d/hyprdori.conf`, `/etc/sddm.conf.d/autologin.conf`, `/etc/sddm.conf` (yours), `/etc/sddm.hyprdori-backup/` (settings files set aside), `/usr/share/sddm/themes/hyprdori/`, `/usr/share/sddm/hypr/`, `/usr/share/sddm/faces/<you>.face.icon` | the login screen | `sddm/install.sh`, `hyprdori-theme-boot` |
 | `/var/lib/hyprdori/` | what the login screen reads (see [commands.md](commands.md#files-outside-the-repo)) | the commands, as you |
 | `/usr/local/bin/browser-theme-policy`, `/etc/sudoers.d/zz-hyprdori-browser-theme`, `/etc/{chromium,brave,opt/chrome}/policies/managed/color.json` | the browsers' color | `hyprdori-browser-theme-setup`, `hyprdori-theme-set` |
+| `[ogc]` at the end of `/etc/pacman.conf` (its key trusted in pacman's keyring), the package `cardwire` and what its service writes: `/etc/cardwire/`, `/var/lib/cardwire/` | the graphics modes, on a laptop with two GPUs | `install.sh` (`hyprdori-ogc add`), Cardwire |
 | The package `nvidia-laptop-power-cfg`: `/etc/modprobe.d/nvidia.conf`, `/usr/lib/udev/rules.d/80-nvidia-pm.rules` | the NVIDIA card's power management on ASUS laptops | `hyprdori-nvidia-power` (from `install.sh` too) |
 | The package `hyprdori-asus-numberpad`: `/usr/share/hyprdori-asus-numberpad/`, `/usr/lib/systemd/user/hyprdori-asus-numberpad.service`, `/usr/lib/udev/rules.d/70-hyprdori-asus-numberpad.rules`, `/usr/lib/modules-load.d/hyprdori-asus-numberpad.conf`; the leftovers of upstream's own installer removed (its user service, udev rules, module files, `/usr/share/asus-numberpad-driver`, the `numberpad` group) | the ASUS NumberPad's driver | `hyprdori-numberpad` (from `install.sh` too) |
 
