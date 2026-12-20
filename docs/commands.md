@@ -539,8 +539,9 @@ booting a snapshot, an offer to restore it; `limine-snapper-notify`: menu sync e
 journal) as Hyprland doesn't run their autostart entries, Spotify's theme setup
 (`hyprdori-spicetify`, until done), in a virtual machine `hyprdori-vm-clipboard` (the clipboard
 shared with the host, which the spice-vdagent package's own agent carries through Xwayland, to and
-from Wayland apps; a second agent started here kept one busy until the first copy), and ROG Control
-Center in the background when installed. Your own additions go here. Called by autostart.
+from Wayland apps; a second agent started here kept one busy until the first copy). ROG Control
+Center isn't started: it's opened from the launcher when needed. Your own additions go here. Called
+by autostart.
 
 ### `hyprdori-browser`
 

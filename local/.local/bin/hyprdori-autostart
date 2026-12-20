@@ -60,8 +60,3 @@ if command -v spice-vdagent >/dev/null && "$HOME/.local/bin/hyprdori-hw" vm; the
     # VM: the host's text reaches every app (remove this line to go without)
     command -v clipnotify >/dev/null && "$HOME/.local/bin/hyprdori-vm-clipboard" &
 fi
-
-# ROG Control Center
-if command -v rog-control-center >/dev/null; then
-    sleep 5 && rog-control-center --background --autostart &
-fi
