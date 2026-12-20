@@ -335,6 +335,27 @@ it. The script then tells the shell (`qs ipc call theme mode MODE`), which sets 
 and Stay Awake, and pauses or resumes live wallpapers (`hyprdori-wallpaper pause`). The new mode
 shows on the on-screen display (`hyprdori-osd`).
 
+### `hyprdori-gpu-mode`
+
+The laptop's graphics mode, through Cardwire (`cardwired`, from the `[ogc]` repo), on a laptop with
+two GPUs, where `install.sh` sets it up. **Eco** is Cardwire's Integrated: apps can't open the dGPU,
+the graphics card, so it stays asleep. **Hybrid**: apps may use it, and it sleeps while unused. The
+firmware stays in its own Hybrid mode throughout, so a switch takes no password or reboot, and no
+GPU disappears from under the session. Only what opens the card afterwards sees a switch: apps
+already open keep it until they restart, and Hyprland picks its GPUs at login, so in a session
+started in Eco the monitors on the card's ports work after logging out and in. Tested only on a ROG
+Strix G16.
+
+`hyprdori-gpu-mode` prints the mode and the GPUs as JSON for the shell (`services/Gpu.qml`), with
+whether Hyprland has the card open; without Cardwire, no modes and exit 1. `eco` and `hybrid` switch
+(`cardwire set integrated|hybrid`); a notification (`graphics`) asks for a logout or reboot whenever
+the desktop's GPUs differ from the new mode, and after a switch to Eco names the apps still on the
+card. `users` lists what has the card open, without the system's own holders. `watch` prints the
+JSON again at every change Cardwire announces on the system D-Bus (the mode, a GPU waking or
+sleeping): one `dbus-monitor`, asleep in between, for the whole shell; Cardwire itself reads the
+card's power state twice a second. The shell shows the switch on the on-screen display, whoever made
+it.
+
 ### `hyprdori-session`
 
 Logs out, reboots or shuts down once the open apps have closed. Every window is asked to close, as
@@ -358,8 +379,8 @@ running, a notification. Called by `hyprdori-mode`, `hyprdori-single-window`,
 
 A notification from one of the commands, with the sender's name and icon kept in one place, so every
 notification of a kind looks the same. The shell knows the senders by these names
-(`services/Notifs.qml` gives Theme, Wallpapers, Screenshot, Screen recording, Bluetooth and Web apps
-the bar's own icons). Without `notify-send` installed nothing happens.
+(`services/Notifs.qml` gives Theme, Wallpapers, Screenshot, Screen recording, Bluetooth, Web apps
+and Graphics the bar's own icons). Without `notify-send` installed nothing happens.
 
 `hyprdori-notify SENDER TITLE [BODY] [notify-send's options...]`. What follows SENDER goes to
 `notify-send` as it is (`-u critical`, `-A update=Update` for a button, `-c x-hyprdori.hint` for a
@@ -382,6 +403,7 @@ smaller key hint as the body), and the button clicked is printed.
 | `record` | Screen recording | `hyprdori-record`: saved (a frame, its length and size, an Open button), or failed |
 | `bluetooth` | Bluetooth | `hyprdori-bluetooth`: a pairing to confirm (Confirm, Deny), a code to type on the device, or a failed pairing |
 | `webapps` | Web apps | `hyprdori-webapp`: a web app that can't open, with no Chromium-based browser installed |
+| `graphics` | Graphics | `hyprdori-gpu-mode` after a switch, and the shell (`services/Gpu.qml`) as the dGPU wakes or sleeps |
 
 ### `hyprdori-nightlight`
 

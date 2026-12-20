@@ -51,11 +51,17 @@ Singleton {
                     icon: Battery.modeFor(kernelName).icon,
                     label: Battery.modeFor(kernelName).label,
                     quiet: Panels.dropdown === "battery"
+                }),
+            // the laptop's graphics mode (services/Gpu.qml)
+            gpu: () => ({
+                    icon: Icons.gpu,
+                    label: Gpu.modeLabel,
+                    quiet: Panels.dropdown === "gpu"
                 })
         })
 
     // Every label a state can show above, so all states get the width of the widest
-    readonly property var labels: ["Muted", "Sound on", "Microphone off", "Microphone on", ...Battery.powerModes.map(m => m.label)]
+    readonly property var labels: ["Muted", "Sound on", "Microphone off", "Microphone on", ...Battery.powerModes.map(m => m.label), "Eco", "Hybrid"]
 
     // What's on screen: { icon, level (-1: none), steps (0: one bar), label, dim }
     property var entry: ({ icon: "", level: -1, steps: 0, label: "", dim: false })
@@ -150,6 +156,20 @@ Singleton {
         function onProfileChanged(): void {
             if (root.settled)
                 root.show("power", "");
+        }
+    }
+
+    // The graphics mode, whoever switches it (the dropdown, Settings, the command, Cardwire's
+    // battery switch); the first report is where it is, not a change
+    property string lastGpuMode: ""
+
+    Connections {
+        target: Gpu
+
+        function onModeChanged(): void {
+            if (root.lastGpuMode !== "" && Gpu.mode !== "" && Gpu.mode !== root.lastGpuMode)
+                root.show("gpu", 0);
+            root.lastGpuMode = Gpu.mode;
         }
     }
 

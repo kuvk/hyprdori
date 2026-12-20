@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# The laptop's graphics mode, through Cardwire: Eco (apps can't open the dGPU, the graphics card,
+# so it stays asleep: the most battery) or Hybrid (apps may use it; it sleeps while unused). A
+# switch takes no password or reboot, but only what opens the dGPU afterwards sees it: apps already
+# open keep it until they restart, and Hyprland picks its GPUs at login, so in a session started in
+# Eco the monitors on the dGPU's ports work only after logging out and in. Without Cardwire (not a
+# laptop with two GPUs) there are no modes. Tested only on a ROG Strix G16.
+#
+#   hyprdori-gpu-mode               the mode and the GPUs as JSON, for the shell: {"mode": "hybrid",
+#                                   "modes": ["eco", "hybrid"], "desktop": true, "gpus": [{"id": 1,
+#                                   "name": "...", "discrete": true, "default": false, "blocked":
+#                                   false, "power": "D3cold"}, ...]}; "desktop": whether Hyprland
+#                                   has the dGPU open (its monitors work). Without Cardwire:
+#                                   {"mode": "", "modes": [], "desktop": false, "gpus": []}, exit 1
+#   hyprdori-gpu-mode eco|hybrid    switch; a notification says what still keeps the old mode
+#   hyprdori-gpu-mode users         what has the dGPU open, a name a line (the system's own
+#                                   holders left out)
+#   hyprdori-gpu-mode watch         the JSON above now and at every change Cardwire announces on
+#                                   D-Bus (the mode, a GPU waking or sleeping); for the shell
+
+# -h, --help: the comment above, then nothing else runs
+case ${1:-} in -h | --help)
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0
+    ;;
+esac
+set -uo pipefail
+
+none='{"mode": "", "modes": [], "desktop": false, "gpus": []}'
+
+# Cardwire's names for the modes are integrated and hybrid; Hyprdori says Eco for integrated.
+# Smart isn't offered yet.
+to_cardwire() { case $1 in eco) echo integrated ;; *) echo "$1" ;; esac; }
+from_cardwire() {
+    case ${1,,} in
+        integrated) echo eco ;;
+        hybrid) echo hybrid ;;
+    esac
+}
+
+available() {
+    command -v cardwire >/dev/null && cardwire manager status >/dev/null 2>&1
+}
+
+# The discrete GPU apps offload to: Cardwire's list, the discrete one that isn't the default
+dgpu_field() {
+    cardwire list --json 2>/dev/null |
+        jq -r --arg f "$1" 'first(.[] | select(.discrete and (.default | not)) | .[$f] | tostring) // empty'
+}
+
+# Whether Hyprland has the NVIDIA card's /dev/dri/cardN open
+desktop_has_dgpu() {
+    local card pid
+    card=$(dgpu_field card)
+    [[ -n $card ]] || return 1
+    for pid in $(pgrep -x -u "$UID" Hyprland); do
+        [[ -n $(find "/proc/$pid/fd" -lname "/dev/dri/card$card" -print -quit 2>/dev/null) ]] && return 0
+    done
+    return 1
+}
+
+status() {
+    available || {
+        echo "$none"; return 1
+    }
+    local current modes=() list desktop=false id ids power=() mode
+    current=$(cardwire get | sed -n 's/^Current Mode: //p')
+    for mode in $(cardwire get | sed -n 's/^Available Mode: //p' | tr ',' ' '); do
+        mode=$(from_cardwire "$mode")
+        [[ -n $mode ]] && modes+=("$mode")
+    done
+    list=$(cardwire list --json) || {
+        echo "$none"; return 1
+    }
+    mapfile -t ids < <(jq -r '.[].id' <<<"$list")
+    for id in "${ids[@]}"; do
+        power+=("$id" "$(cardwire gpu "$id" --power 2>/dev/null)")
+    done
+    desktop_has_dgpu && desktop=true
+    jq -c --arg mode "$(from_cardwire "$current")" --argjson desktop "$desktop" \
+        --argjson modes "$(printf '%s\n' "${modes[@]}" | jq -R . | jq -s .)" \
+        --argjson power "$(printf '%s\n' "${power[@]}" | jq -R . | jq -s '[range(0; length; 2) as $i | {(.[$i]): .[$i + 1]}] | add // {}')" \
+        '{mode: $mode, modes: $modes, desktop: $desktop,
+          gpus: [.[] | {id, name, discrete, default, blocked, power: ($power[.id | tostring] // "")}]}' \
+        <<<"$list"
+}
+
+# What has the NVIDIA card open, without the system's own (systemd, logind, Cardwire,
+# nvidia-powerd)
+users() {
+    local id
+    id=$(dgpu_field id)
+    [[ -n $id ]] || return 0
+    cardwire gpu "$id" --lsof 2>/dev/null | grep -o '"[^"]*"' | tr -d '"' | sort -u |
+        grep -v -x -E 'systemd|systemd-logind|cardwired|nvidia-powerd'
+}
+
+switch() {
+    local target=$1 apps
+    available || {
+        echo "No graphics modes here: Cardwire isn't running" >&2; exit 1
+    }
+    cardwire set "$(to_cardwire "$target")" >/dev/null || {
+        echo "Cardwire didn't switch to $target" >&2; exit 1
+    }
+    echo "Switched to $target"
+    case $target in
+        hybrid)
+            # Hyprland opened its GPUs at login: started in Eco, it has only the built-in one
+            desktop_has_dgpu ||
+                "$HOME/.local/bin/hyprdori-notify" graphics "Switched to Hybrid" \
+                    "Log out or reboot for full effect."
+            ;;
+        eco)
+            # Apps restart one by one; the desktop lets go of the card only at logout. Started in
+            # Eco with nothing open on the card, there's nothing to do.
+            apps=$(users | grep -v -x -E 'Hyprland|Xwayland|hyprpaper|quickshell|qs' | paste -sd, - | sed 's/,/, /g')
+            body="Log out or reboot for full effect."
+            [[ -n $apps ]] && body="Restart apps still on dGPU: $apps."$'\n'"$body"
+            if [[ -n $apps ]] || desktop_has_dgpu; then
+                "$HOME/.local/bin/hyprdori-notify" graphics "Switched to Eco" "$body"
+            fi
+            ;;
+    esac
+}
+
+# The JSON again at every change: Cardwire's signals (the mode's and each GPU's properties, a GPU
+# waking or sleeping), several at once for a switch, read together. Started over when dbus-monitor
+# ends (Cardwire restarted).
+watch() {
+    status || exit 0
+    while true; do
+        # dbus-monitor's warning that it listens the older way stays out of the journal; it ends
+        # with this script however that ends (the shell reloading kills it)
+        coproc events { exec setpriv --pdeathsig TERM dbus-monitor --system "type='signal',path_namespace='/org/opengamingcollective/cardwire'" 2>/dev/null; }
+        # shellcheck disable=SC2154  # coproc sets events_PID
+        trap 'kill "$events_PID" 2>/dev/null' EXIT
+        while read -r line <&"${events[0]}"; do
+            [[ $line == signal* ]] || continue
+            while read -r -t 0.3 _ <&"${events[0]}"; do :; done
+            status
+        done
+        echo "watching Cardwire stopped (dbus-monitor ended); starting over" >&2
+        sleep 5
+        status || exit 0
+    done
+}
+
+case ${1:-} in
+    "") status ;;
+    eco | hybrid) switch "$1" ;;
+    users) users ;;
+    watch) watch ;;
+    *)
+        echo "hyprdori-gpu-mode: eco, hybrid, users or watch, not $1" >&2; exit 1
+        ;;
+esac

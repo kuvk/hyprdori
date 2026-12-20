@@ -52,6 +52,7 @@ install starts with; **Reset to defaults** goes back to it.
 | Bar > Per monitor | the modules on each connected monitor's bar, by connector name (`barHidden`); a new monitor shows all | the shell |
 | Displays | the display settings, the same editor as the bar's Displays dropdown (`DisplaysEditor`): every option a `SettingRow`/`SettingSlider`, the selected monitor's name beside the monitor buttons; enabled, primary, workspaces (centered, Defaults on the right) | resolution, refresh rate, scale, rotation, brightness, text size | variable refresh, colors, color depth; Reset, Revert, Apply | `hyprdori-monitors` on Apply, `reset` on Reset |
 | Power & Sleep > Idle | lock and sleep times (a battery pair on laptops) | the shell |
+| Power & Sleep > Graphics | Eco or Hybrid (a laptop with Cardwire) | Cardwire, through `hyprdori-gpu-mode` |
 | Screen > Night light | night light temperature and schedule | `hyprdori-nightlight` |
 
 **Shell windows and opacity:** Settings, Displays and Keybindings draw their own background at Shell

@@ -99,7 +99,7 @@ ColumnLayout {
                     Icon {
                         visible: text !== ""
                         text: Notifs.appGlyphs[group.modelData.app] ?? ""
-                        color: Theme.accent
+                        color: Notifs.glyphColor(group.modelData.app, "")
                     }
 
                     IconImage {

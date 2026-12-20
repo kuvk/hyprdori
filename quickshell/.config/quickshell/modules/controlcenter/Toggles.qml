@@ -7,7 +7,8 @@ import qs.components
 import qs.services
 import qs.modules.notifications
 
-// Quick toggles: Wi-Fi, Bluetooth, Do not disturb, Stay Awake, Mode, Night Light (Control Center)
+// Quick toggles: Wi-Fi, Bluetooth, Do not disturb, Night light, Stay Awake, Game, the graphics mode
+// (on a laptop with Cardwire), Theme (Control Center)
 ColumnLayout {
     Layout.fillWidth: true
     spacing: 14
@@ -49,11 +50,29 @@ ColumnLayout {
         }
 
         QuickToggle {
+            icon: Icons.coffee
+            label: "Stay Awake"
+            sublabel: System.stayAwake ? "On" : "Off"
+            checked: System.stayAwake
+            onClicked: System.stayAwake = !System.stayAwake
+        }
+
+        QuickToggle {
             icon: Icons.rocket
-            label: "Mode"
-            sublabel: System.modeLabel
+            label: "Game"
+            sublabel: System.gamemode ? "On" : "Off"
             checked: System.gamemode
             onClicked: System.toggleMode()
+        }
+
+        // Eco or Hybrid; lit while apps may use the NVIDIA card, as the bar's icon
+        QuickToggle {
+            visible: Gpu.available
+            icon: Gpu.mode === "eco" ? Icons.leaf : Icons.gpu
+            label: "Graphics"
+            sublabel: Gpu.modeLabel
+            checked: Gpu.mode === "hybrid"
+            onClicked: Gpu.setMode(Gpu.mode === "eco" ? "hybrid" : "eco")
         }
 
         QuickToggle {

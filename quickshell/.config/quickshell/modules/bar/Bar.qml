@@ -185,8 +185,9 @@ PanelWindow {
             }
         }
 
+        // the tray, then graphics, and Stay Awake and Game while they're off
         Tray {
-            shown: barWindow.shows("tray")
+            bar: barWindow
         }
 
         // A screen recording runs: a red dot. Click: stop it
@@ -204,33 +205,9 @@ PanelWindow {
             }
         }
 
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            visible: barWindow.shows("stayAwake")
-            tooltip: System.stayAwake ? "Allow Idle Lock & Screensaver" : "Stay Awake"
-            onClicked: System.stayAwake = !System.stayAwake
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.coffee
-                color: Hues.stayAwake
-            }
-        }
-
-        // Mode: the rocket, magenta in Game. Click: Game on or off
-        BarButton {
-            sidePadding: barWindow.iconPadding
-            visible: barWindow.shows("workGame")
-            tooltip: System.modeLabel
-            onClicked: System.toggleMode()
-
-            Icon {
-                font.pixelSize: Theme.barIconSize
-                width: barWindow.iconSlot
-                text: Icons.rocket
-                color: Hues.mode
-            }
+        // Stay Awake and Game while they're on
+        StatusToggles {
+            bar: barWindow
         }
 
         BarButton {
@@ -394,6 +371,10 @@ PanelWindow {
     }
 
     BatteryDropdown {
+        bar: barWindow
+    }
+
+    GpuDropdown {
         bar: barWindow
     }
 

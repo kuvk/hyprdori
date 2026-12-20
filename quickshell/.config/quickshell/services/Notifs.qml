@@ -75,8 +75,18 @@ Singleton {
             "Screenshot": Icons.camera,
             "Screen recording": Icons.video,
             "Bluetooth": Icons.bluetooth,
-            "Web apps": Icons.globe
+            "Web apps": Icons.globe,
+            "Graphics": Icons.gpu
         })
+
+    // Their color: the accent, but Graphics in the bar graphics icon's colors. A card naming the
+    // dGPU's state takes that state's color, even once the card has moved on (it can wake for a
+    // second only); the rest, and the Control Center's group, the state now.
+    function glyphColor(app: string, summary: string): color {
+        if (app !== "Graphics")
+            return Theme.accent;
+        return summary.startsWith("dGPU ") ? Hues.gpuState(summary.slice(5)) : Hues.gpu;
+    }
 
     // The body is markup (the notification spec's), and its pictures are kept only from a local
     // file: Qt loads a picture from wherever it points, so a website or a nearby device's name

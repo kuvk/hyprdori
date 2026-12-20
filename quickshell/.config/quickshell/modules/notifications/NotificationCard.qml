@@ -135,7 +135,7 @@ Item {
                     Layout.preferredHeight: 40
                     visible: text !== "" && !root.ownImage
                     text: Notifs.appGlyphs[root.appName] ?? ""
-                    color: Theme.accent
+                    color: Notifs.glyphColor(root.appName, root.notification.summary)
                     font.pixelSize: Math.round(26 * Theme.textScale)
                 }
 

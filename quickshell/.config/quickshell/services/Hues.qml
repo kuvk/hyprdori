@@ -41,6 +41,12 @@ Singleton {
             return Theme.yellow;
         return Theme.green;
     }
+    // the NVIDIA card (services/Gpu.qml): awake red, asleep in Hybrid bright cyan, Eco dimmed
+    readonly property color gpu: gpuState(Gpu.state)
+    // also a Graphics notification's, by the state it names
+    function gpuState(state: string): color {
+        return state === "running" ? Theme.red : (state === "suspended" ? Theme.brightCyan : off);
+    }
     readonly property color system: Theme.cyan
     // do not disturb magenta, else blue
     readonly property color notifications: Notifs.dnd ? Theme.magenta : Theme.blue

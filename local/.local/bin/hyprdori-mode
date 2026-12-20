@@ -41,9 +41,9 @@ set_mode() {
     qs ipc call theme mode "$target" >/dev/null 2>&1 || true
 
     if [[ $target == game ]]; then
-        "$HOME/.local/bin/hyprdori-osd" rocket "Game"
+        "$HOME/.local/bin/hyprdori-osd" rocket "Game on"
     else
-        "$HOME/.local/bin/hyprdori-osd" rocket "Default"
+        "$HOME/.local/bin/hyprdori-osd" rocket "Game off"
     fi
 }
 

@@ -87,6 +87,10 @@ Singleton {
     readonly property string school: g(0xf19d)
     readonly property string tools: g(0xf0ad)
     readonly property string chip: g(0xf2db)
+    // a graphics card: the laptop's graphics mode (services/Gpu.qml)
+    readonly property string gpu: g(0xf08ae)
+    // the graphics mode's Eco
+    readonly property string leaf: g(0xf032a)
     readonly property string grid: g(0xf00a)
     readonly property string box: g(0xf1b2)
     readonly property string chrome: g(0xf268)

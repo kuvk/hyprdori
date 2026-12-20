@@ -18,8 +18,8 @@ Singleton {
     // Mode: "default" or "game" (hyprdori-mode reports it over IPC)
     property string mode: "default"
     readonly property bool gamemode: mode !== "default"
-    // For the bar's tooltip and the Control Center tile
-    readonly property string modeLabel: gamemode ? "Game" : "Default"
+    // For the bar's tooltip
+    readonly property string modeLabel: gamemode ? "Game on" : "Game off"
     // Stay Awake was switched on by Game mode, so leaving it switches it off
     property bool awakeForGamemode: false
     // A screen recording runs (hyprdori-record reports it over IPC): the bar's red dot

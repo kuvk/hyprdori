@@ -5,17 +5,24 @@ import qs.config
 import qs.components
 import qs.services
 
-// System tray behind a left arrow. Hovering slides the icons out to the
-// right of the arrow; they stay while the pointer is over them or a menu is open.
+// System tray behind a left arrow, followed by the graphics mode icon, and Stay Awake and Game while
+// they're off (StatusToggles; while on, those two are in the bar). Hovering slides the icons out to
+// the right of the arrow; they stay while the pointer is over them or a menu or the graphics
+// dropdown is open. The arrow is there while any of them may show: the tray with apps in
+// it, or one of the three modules on in Settings > Bar.
 Item {
     id: root
 
-    readonly property bool menuOpen: Panels.dropdown === "traymenu" && Panels.dropdownScreen === QsWindow.window?.screen
+    // the bar it's in: which modules this monitor shows, the icon slot, its dropdowns
+    required property var bar
+
+    readonly property bool menuOpen: (Panels.dropdown === "traymenu" || Panels.dropdown === "gpu") && Panels.dropdownScreen === QsWindow.window?.screen
     readonly property bool expanded: hover.hovered || menuOpen || collapseDelay.running
 
-    property bool shown: true
+    readonly property bool trayShown: bar.shows("tray") && SystemTray.items.values.length > 0
+    readonly property bool graphicsModule: bar.shows("graphics") && Gpu.available
 
-    visible: shown && SystemTray.items.values.length > 0
+    visible: trayShown || graphicsModule || bar.shows("stayAwake") || bar.shows("workGame")
     implicitWidth: arrow.implicitWidth + drawer.width
     implicitHeight: Theme.barHeight
 
@@ -40,7 +47,7 @@ Item {
 
         Icon {
             text: Icons.chevronLeft
-            color: root.expanded ? Theme.accent : Theme.subtext
+            color: Theme.subtext
             font.pixelSize: Theme.barSmallIconSize
         }
     }
@@ -64,7 +71,7 @@ Item {
             id: icons
 
             Repeater {
-                model: SystemTray.items
+                model: root.bar.shows("tray") ? SystemTray.items : null
 
                 BarButton {
                     id: item
@@ -94,6 +101,12 @@ Item {
                         item: item.modelData
                     }
                 }
+            }
+
+            // graphics, and Stay Awake and Game while they're off
+            StatusToggles {
+                bar: root.bar
+                off: true
             }
         }
     }
