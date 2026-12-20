@@ -398,6 +398,13 @@ outline is the accent and the selection stays clear.
 ## Bar icons
 
 The status icons on the right (not the tray or media) each sit in a slot of one width, 1.2 × the
-bar's icon size (15 px at 12 px), with 9 px on each side, so the open-dropdown underline is the same
-length under every one (`iconSlot`, `iconPadding` in `modules/bar/Bar.qml`; `sidePadding` in
-`BarButton`). The font's icons are 6 to 14 px wide, so without the slot each underline differed.
+bar's icon size (17 px at 14 px), with 9 px on each side at 14 px, so the open-dropdown underline is
+the same length under every one (`iconSlot`, `iconPadding` in `modules/bar/Bar.qml`; `sidePadding`
+in `BarButton`). The font's icons are 6 to 14 px wide, so without the slot each underline differed.
+
+Every size in the bar follows the text size (Displays). The icons and the bar's height are
+fractions of it (`barIconSize`, `barSmallIconSize`, `barSmallestIconSize`, `barHeight`); the rest
+were set at 14 and scale from there (`Theme.barScale`): tray icons and their buttons, the arrow's
+and the workspace dots' widths, the visualizer's width, the longest titles, and the paddings and
+gaps (`barPadding`, `barIconPadding`, `barSpacing`, `barTitleSpacing`, `barEdge`). At 14 they're
+the numbers they were set at; a new size in the bar joins them, never a number of its own.

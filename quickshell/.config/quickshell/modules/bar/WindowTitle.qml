@@ -32,8 +32,8 @@ Row {
     property bool shown: true
 
     visible: shown && toplevel !== null && toplevel.activated && Hyprland.focusedMonitor?.name === screen?.name
-    spacing: 8
-    leftPadding: 8
+    spacing: Theme.barTitleSpacing
+    leftPadding: Theme.barTitleSpacing
 
     IconImage {
         anchors.verticalCenter: parent.verticalCenter
@@ -52,7 +52,7 @@ Row {
 
     BarText {
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(implicitWidth, 220)
+        width: Math.min(implicitWidth, Theme.barWindowTitleWidth)
         text: root.shellWindow ? (root.toplevel?.title ?? "") : (root.entry?.name || root.toplevel?.appId || root.toplevel?.title || "")
         // the clock's color
         color: Theme.foreground

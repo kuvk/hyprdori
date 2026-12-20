@@ -122,6 +122,26 @@ Singleton {
     readonly property int barSmallIconSize: Math.round(textSize * 0.85)
     // a step smaller again: the recording dot beside the clock (a full circle, among small icons)
     readonly property int barSmallestIconSize: Math.round(textSize * 0.7)
+    // The bar's other sizes, set at text size 14 and scaled with it from there: at 14 they're
+    // these numbers
+    readonly property real barScale: textSize / 14
+    // a tray app's icon, and its button's width
+    readonly property int barTrayIconSize: Math.round(14 * barScale)
+    readonly property int barTrayButtonWidth: Math.round(30 * barScale)
+    // the hidden icons' arrow's width, and a workspace dot's button's
+    readonly property int barArrowWidth: Math.round(26 * barScale)
+    readonly property int barWorkspaceWidth: Math.round(28 * barScale)
+    // the player's visualizer's width; the longest the player's and the window's titles get
+    readonly property int barVisualizerWidth: Math.round(26 * barScale)
+    readonly property int barMediaTitleWidth: Math.round(260 * barScale)
+    readonly property int barWindowTitleWidth: Math.round(220 * barScale)
+    // the space on each side of a bar button, less for the status icons; between a button's parts
+    // (an icon and its text); between the window title's parts; inside the bar's ends
+    readonly property int barPadding: Math.round(12 * barScale)
+    readonly property int barIconPadding: Math.round(9 * barScale)
+    readonly property int barSpacing: Math.round(6 * barScale)
+    readonly property int barTitleSpacing: Math.round(8 * barScale)
+    readonly property int barEdge: Math.round(4 * barScale)
     // the bar's height: 26 at 12 px
     readonly property int barHeight: Math.round(26 * textScale)
     // Floating bar (Settings > Bar): its own margin on the left, right and

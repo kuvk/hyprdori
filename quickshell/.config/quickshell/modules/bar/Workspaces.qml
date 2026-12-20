@@ -25,7 +25,7 @@ Row {
             required property HyprlandWorkspace modelData
             readonly property bool current: Hyprland.focusedWorkspace === modelData
 
-            implicitWidth: 28
+            implicitWidth: Theme.barWorkspaceWidth
             indicator: false
             onClicked: Hypr.focusWorkspace(modelData.id)
 

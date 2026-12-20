@@ -15,7 +15,7 @@ MouseArea {
     property bool indicator: true
     property string tooltip: ""
     // the space on each side of the content (the bar's icons on the right use less)
-    property real sidePadding: Theme.padding
+    property real sidePadding: Theme.barPadding
 
     implicitWidth: row.implicitWidth + sidePadding * 2
     implicitHeight: Theme.barHeight
@@ -77,7 +77,7 @@ MouseArea {
         id: row
 
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Theme.barSpacing
     }
 
     // Open dropdown

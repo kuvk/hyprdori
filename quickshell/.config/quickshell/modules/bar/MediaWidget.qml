@@ -34,7 +34,7 @@ BarButton {
         CavaBars {
             anchors.verticalCenter: parent.verticalCenter
             visible: Config.cava
-            width: 26
+            width: Theme.barVisualizerWidth
             height: Theme.iconSize
             count: 8
             spacing: 1
@@ -44,7 +44,7 @@ BarButton {
         BarText {
             id: title
 
-            width: Math.min(implicitWidth, 260)
+            width: Math.min(implicitWidth, Theme.barMediaTitleWidth)
             text: Media.label
             color: Media.active?.isPlaying ? Theme.brightCyan : Theme.subtext
         }

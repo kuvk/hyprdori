@@ -13,7 +13,7 @@ Item {
     id: root
 
     required property SystemTrayItem item
-    property int size: 15
+    property int size: Theme.barTrayIconSize
 
     readonly property bool keepColors: {
         const norm = s => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");

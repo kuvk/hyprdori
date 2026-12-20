@@ -13,7 +13,7 @@ BarButton {
 
     required property SystemTrayItem modelData
 
-    implicitWidth: 30
+    implicitWidth: Theme.barTrayButtonWidth
     // its app's second action and its menu
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     tooltip: modelData.tooltipTitle || modelData.title || modelData.id

@@ -68,7 +68,7 @@ Row {
     }
 
     BarButton {
-        implicitWidth: 26
+        implicitWidth: Theme.barArrowWidth
         indicator: false
         tooltip: root.expanded ? "" : "Hidden icons"
 

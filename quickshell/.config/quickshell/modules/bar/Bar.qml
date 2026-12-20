@@ -18,7 +18,7 @@ PanelWindow {
     // their open-dropdown underline is the same length; the font's icons are 6 to 14 px wide at
     // the bar's 12 px. Less padding than other bar items keeps them no wider than before.
     readonly property int iconSlot: Math.ceil(Theme.barIconSize * 1.2)
-    readonly property int iconPadding: 9
+    readonly property int iconPadding: Theme.barIconPadding
     // Settings > Bar > Modules: enabled, and on for this monitor (all of them for one not set yet)
     function shows(id: string): bool {
         return Config.barShows(screen?.name ?? "", id);
@@ -148,7 +148,7 @@ PanelWindow {
     // Left: launcher, workspaces, focused window (no hover dots here)
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 4
+        anchors.leftMargin: Theme.barEdge
         anchors.verticalCenter: parent.verticalCenter
 
         BarButton {
@@ -259,7 +259,7 @@ PanelWindow {
 
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: 4
+        anchors.rightMargin: Theme.barEdge
         anchors.verticalCenter: parent.verticalCenter
 
         Repeater {
