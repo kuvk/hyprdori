@@ -98,9 +98,10 @@ The boot splash (Plymouth) and boot menu (Limine) in the current theme, for the 
 has (`hyprdori-installed`), and the login screen's QML copied where SDDM reads it. With the boot
 menu it first runs `hyprdori-kernel-preset`, so a kernel installed since (`linux-lts`, ...) goes on
 the ESP and the menu (one that doesn't fit is named and the rest goes on). Then it runs
-`plymouth/install.sh --monospace` (the splash's lines in the system's monospace font), then `limine/install.sh` with the options it was installed with (kept in
-`limine.conf`), with one password prompt (sudo in a terminal, pkexec from the desktop). On battery
-it first asks whether to go on, and it keeps the machine awake while it runs (`hyprdori-awake`).
+`plymouth/install.sh --monospace` (the splash's lines in the system's monospace font), then
+`limine/install.sh` with the options it was installed with (kept in `limine.conf`), with one
+password prompt (sudo in a terminal, pkexec from the desktop). On battery it first asks whether to
+go on, and it keeps the machine awake while it runs (`hyprdori-awake`).
 
 <!-- prettier-ignore -->
 | Arguments | Does | Called by |
@@ -145,8 +146,8 @@ screen height (the logo ending 6 % of the height above the middle and the text s
 it; with that space never more than 50 % of the height, nor 60 % of the width; the numbers at the
 top of the command), the largest connected monitor's own resolution (the first of its modes, not a
 larger one it only scales down), into the current theme's folder
-`~/.local/share/hyprdori/backgrounds/default/<theme>` as `dori-FG-on-BG-SIZE.png`, at 8 bits a
-color (ImageMagick's default 16 add nothing to flat colors and can double what loading takes).
+`~/.local/share/hyprdori/backgrounds/default/<theme>` as `dori-FG-on-BG-SIZE.png`, at 8 bits a color
+(ImageMagick's default 16 add nothing to flat colors and can double what loading takes).
 `hyprdori-theme-set` uses `--output` for each theme's background. Reads
 `~/.config/theme/current/quickshell.json` for the colors.
 
@@ -274,11 +275,10 @@ they change. No HDR anywhere (`supports_hdr = -1`).
 
 The text size goes to the shell (it reads `monitors.json`), to kitty
 (`~/.config/kitty/text-size.conf`, 0.75 pt a px) and to GTK and Qt
-(`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also:
-the journal (`journalctl -t hyprdori-monitors`: each profile applied and why),
-`$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time;
-the same monitors again within 10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login
-screen's layout).
+(`hyprdori-theme-set --text-size`). Brightness isn't saved: the screen keeps it. Also: the journal
+(`journalctl -t hyprdori-monitors`: each profile applied and why),
+`$XDG_RUNTIME_DIR/hypr-monitors.lock` and `.last` (one run at a time; the same monitors again within
+10 s are skipped), `/var/lib/hyprdori/monitors.conf` (the login screen's layout).
 
 Its parts (`local/.local/lib/hyprdori`): `monitors_base.py` (files, limits, asking Hyprland, the
 log), `monitors_screens.py` (EDID, names, modes, scales), `monitors_profiles.py` (`monitors.json`, a
@@ -407,8 +407,8 @@ smaller key hint as the body), and the button clicked is printed.
 
 ### `hyprdori-nightlight`
 
-The night light (hyprsunset) at Settings > Screen > Night light's temperature, read from the
-shell's settings file.
+The night light (hyprsunset) at Settings > Screen > Night light's temperature, read from the shell's
+settings file.
 
 `hyprdori-nightlight` (toggle: `SUPER+CTRL+N`, the Control Center tile), `on|off` (the schedule,
 from `services/System.qml`), `apply` (again at a new temperature, from Settings).
@@ -520,9 +520,9 @@ without control or text-direction marks: a device names itself, and a name with 
 length that pushes the code out of the popup, or U+202E (which draws what follows backwards) could
 otherwise show a code of its choosing. A device without a screen accepts the code on its own, so the
 confirmation asks only to check the code where the device shows one. Pairing waits up to 60 s,
-connecting 30 s; a failure is a notification. Each step goes to the journal (`journalctl -t
-hyprdori-bluetooth`): the device's name as it gave it, what BlueZ asked, the answer (Confirm, Deny,
-or closed), and the pairing's and connection's result.
+connecting 30 s; a failure is a notification. Each step goes to the journal
+(`journalctl -t hyprdori-bluetooth`): the device's name as it gave it, what BlueZ asked, the answer
+(Confirm, Deny, or closed), and the pairing's and connection's result.
 
 `hyprdori-bluetooth pair ADDRESS`. Called by the shell (`services/Bluetooth.qml`) for a device that
 isn't paired; a paired one is trusted and connected by the shell itself. Needs `python-dbus` and
@@ -667,19 +667,19 @@ it; when a step that runs through sudo (the snapshot, the packages, the boot men
 asks whether to go on, as Ctrl+C there reaches only pacman: Ctrl+C or n stops, no answer in 30 s (or
 `--yes`) goes on. In the window, Ctrl+C ends the update and leaves its output to read. Flathub's app
 catalogue is refreshed behind a spinner before the apps' update, as on a slow connection it takes a
-while and prints nothing. DaVinci Resolve is left out of the packages (`paru --ignore
-davinci-resolve`) and of the counts below: `hyprdori-davinci` installs it from the zip downloaded by
-hand, whatever the AUR has. `hyprdori-update [--yes]`. Run by hand; `hyprdori-maintenance --upgrade`
-runs it first. `hyprdori-update --notify`: counts the updates waiting (`checkupdates`, `paru -Qua`,
-Flatpak; nothing installed) and, with any, a notification whose Update opens the update window; run
-every Saturday at 10:00 (or the next login after) by `hyprdori-update-check.timer`
-(`local/.local/share/systemd/user/`, enabled by `install.sh`). `hyprdori-update --window`: a
-`hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update button, the app launcher's
-**Update**) to choose: Check for updates (lists what's waiting in the repos, the AUR and Flatpak,
-with no password, keeps the count for the update button, then asks whether to update; counted as
-`--notify` counts), this, the boot menu and splash (`hyprdori-theme-boot --force`), maintenance
-(`hyprdori-maintenance`) or Spotify's theme (`hyprdori-spicetify --force`, with Spotify closed),
-then its output.
+while and prints nothing. DaVinci Resolve is left out of the packages
+(`paru --ignore davinci-resolve`) and of the counts below: `hyprdori-davinci` installs it from the
+zip downloaded by hand, whatever the AUR has. `hyprdori-update [--yes]`. Run by hand;
+`hyprdori-maintenance --upgrade` runs it first. `hyprdori-update --notify`: counts the updates
+waiting (`checkupdates`, `paru -Qua`, Flatpak; nothing installed) and, with any, a notification
+whose Update opens the update window; run every Saturday at 10:00 (or the next login after) by
+`hyprdori-update-check.timer` (`local/.local/share/systemd/user/`, enabled by `install.sh`).
+`hyprdori-update --window`: a `hyprdori-present` window (`SUPER+CTRL+U`, the Control Center's update
+button, the app launcher's **Update**) to choose: Check for updates (lists what's waiting in the
+repos, the AUR and Flatpak, with no password, keeps the count for the update button, then asks
+whether to update; counted as `--notify` counts), this, the boot menu and splash
+(`hyprdori-theme-boot --force`), maintenance (`hyprdori-maintenance`) or Spotify's theme
+(`hyprdori-spicetify --force`, with Spotify closed), then its output.
 
 ### `hyprdori-kernel-preset`
 
@@ -760,8 +760,8 @@ Leaves browser, shader and Spotify caches. On battery it first asks whether to g
 machine awake while it runs (`hyprdori-awake`), and asks for the password once
 (`hyprdori-sudo-hold`). Its output also goes to
 `~/.local/state/hyprdori/logs/sysmaintenance-<date>.log`; it keeps the newest 10 of those and the
-newest 3 of `install.sh`'s logs there (each with its PKGBUILDs).
-`hyprdori-maintenance [--upgrade]` (`--upgrade` runs `hyprdori-update` first).
+newest 3 of `install.sh`'s logs there (each with its PKGBUILDs). `hyprdori-maintenance [--upgrade]`
+(`--upgrade` runs `hyprdori-update` first).
 
 ### `hyprdori-davinci`
 
@@ -968,8 +968,8 @@ that log from anywhere they're started write to the journal themselves (`syslog`
 What's logged is events (a sleep, a pairing step, a profile applied, a shell restart, a failure),
 never a poll. What stays in files: the install and clean-up output (`~/.local/state/hyprdori/logs/`,
 read like a terminal), `hyprdori-record`'s recorder output (`$XDG_RUNTIME_DIR`, read back for a
-failed recording's reason), `/etc/hyprdori/install.log` (the record `uninstall.sh` reads, not a log),
-and the installer's `/var/log/hyprdori-archinstall.log`. The shell keeps its own messages and
+failed recording's reason), `/etc/hyprdori/install.log` (the record `uninstall.sh` reads, not a
+log), and the installer's `/var/log/hyprdori-archinstall.log`. The shell keeps its own messages and
 warnings (`qs log`) and runs without its detailed log (`--no-detailed-logs`), which would keep every
 debug line in memory until logout; Hyprland keeps its own in `$XDG_RUNTIME_DIR/hypr/`.
 
