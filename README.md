@@ -13,10 +13,11 @@ On an Arch install, after the first boot, as yourself with the network up (no Ar
 curl -fsSL https://raw.githubusercontent.com/kuvk/hyprdori/main/boot.sh | bash
 ```
 
-It clones Hyprdori to `~/.src/hyprdori` and installs it. Any boot loader, login screen, file system
-and drive layout, encrypted or not: Hyprdori's boot menu, splash and login screen are offered, on by
-default where nothing else is in their place. What it does, step by step, and every file it changes:
-[docs/install.md](docs/install.md).
+It clones Hyprdori to `~/.src/hyprdori` and installs it; to keep it elsewhere, clone it there and
+run its `install.sh` (not inside `~/.config`, `~/.local` or `~/.cache`). Any boot loader, login
+screen, file system and drive layout, encrypted or not: Hyprdori's boot menu, splash and login
+screen are offered, on by default where nothing else is in their place. What it does, step by step,
+and every file it changes: [docs/install.md](docs/install.md).
 
 Hyprdori is made for a fresh Arch install. It also works on one already in use, but it replaces the
 config of every app it covers (the files in the way are kept in `~/.hyprdori-backup`), adds its

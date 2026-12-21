@@ -16,8 +16,13 @@ there) and runs `install.sh` with the terminal for its questions. Installing git
 install's log itself (below) and runs the rest in it, so the sudo password is asked once: sudo keeps
 it for one terminal, and the log's `script` is a terminal of its own. `... | bash -s -- --dry-run`
 shows what an install would do and changes nothing; `HYPRDORI_REF=<branch>` clones another branch.
-From a clone, `install.sh` runs the same way; the clone can live anywhere: the commands find the
-repo through their own links.
+
+**Elsewhere:** clone the repo where it should live and run its `install.sh`, which works the same
+way; the commands find the repo through their own links. Any folder will do (`~/hyprdori`,
+`~/.hyprdori`) except inside `~/.config`, `~/.local` or `~/.cache`: Hyprdori keeps files of its own
+there that `uninstall.sh` deletes (`~/.config/hyprdori`, `~/.local/share/hyprdori`,
+`~/.local/state/hyprdori`), and caches get cleared. The clone stays where it was installed from: the
+links point into it, so moving or deleting it breaks them. To move it, uninstall first.
 
 **What it expects:** an Arch install with the packages of `[base]` in `packages/system.conf`
 (`base`, `sudo`, `linux-firmware`; it checks them first), a user who can use sudo, and the network
