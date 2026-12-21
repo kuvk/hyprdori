@@ -12,11 +12,11 @@ Singleton {
     readonly property UPowerDevice device: UPower.displayDevice
     readonly property bool available: device?.isLaptopBattery ?? false
     readonly property real percent: device?.energyCapacity > 0 ? Math.min(1, device.energy / device.energyCapacity) : 0
-    readonly property bool charging: device?.state === UPowerDeviceState.Charging
+    readonly property bool charging: kernelStatus ? kernelStatus === "Charging" : device?.state === UPowerDeviceState.Charging
     // Plugged in and not charging: held at a charge limit (ROG Control Center's, set below the
     // charge it has), or waiting to charge. UPower calls a battery above its limit "fully
     // charged" at any level, so only one that's (almost) full counts as full.
-    readonly property bool held: device?.state === UPowerDeviceState.PendingCharge
+    readonly property bool held: kernelStatus ? kernelStatus === "Not charging" : device?.state === UPowerDeviceState.PendingCharge
         || (device?.state === UPowerDeviceState.FullyCharged && percent < 0.98)
     readonly property bool full: device?.state === UPowerDeviceState.FullyCharged && !held
     readonly property real watts: Math.abs(device?.changeRate ?? 0)
@@ -53,6 +53,40 @@ Singleton {
             return;
         chargeLimit = p;
         Quickshell.execDetached(["busctl", "--system", "set-property", "xyz.ljones.Asusd", "/xyz/ljones", "xyz.ljones.Platform", "ChargeControlEndThreshold", "y", String(p)]);
+        statusPoll.left = 120;
+        statusPoll.restart();
+    }
+
+    // A new limit starts or stops charging without telling UPower, which notices only at its next
+    // poll, up to minutes later. Until it agrees, the battery's own status (sysfs) is read once a
+    // second and stands in for UPower's: charging, or held. At least 10 s (the battery can take a
+    // few seconds to switch, and its old status still agrees), at most 2 minutes.
+    property string kernelStatus: ""
+    readonly property bool upowerAgrees: (kernelStatus === "Charging") === (device?.state === UPowerDeviceState.Charging)
+        && (kernelStatus === "Discharging") === (device?.state === UPowerDeviceState.Discharging)
+
+    Timer {
+        id: statusPoll
+
+        property int left: 0
+
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            if (--left <= 0 || (left <= 110 && root.kernelStatus && root.upowerAgrees)) {
+                stop();
+                root.kernelStatus = "";
+            } else {
+                statusFile.reload();
+            }
+        }
+    }
+
+    FileView {
+        id: statusFile
+
+        path: root.battery ? `/sys/class/power_supply/${root.battery.nativePath}/status` : ""
+        onLoaded: root.kernelStatus = text().trim()
     }
 
     FileView {
@@ -117,6 +151,10 @@ Singleton {
     }
 
     readonly property string state: {
+        if (kernelStatus === "Charging" || kernelStatus === "Discharging")
+            return kernelStatus;
+        if (kernelStatus === "Not charging")
+            return "Plugged in, not charging";
         switch (device?.state) {
         case UPowerDeviceState.Charging:
             return "Charging";
