@@ -86,6 +86,12 @@ log out, reboot or restart SDDM.
   `sudo` before `script` starts doesn't count inside it. So `boot.sh`, when it must install git,
   does that in the log's session too. Test which terminal each `sudo` runs on with a stand-in `sudo`
   that prints `ps -o tty= -p $PPID`, in a pseudo-terminal from Python (`pty.fork`).
+- A pacman run with `--noconfirm` must not start while the terminal is still being resized: a
+  resize mid-transaction has left pacman spinning forever at 100% CPU right after copying a
+  package's removal script (`uninstall.sh` in a VM, at zsh). Unlinking the home folder's configs
+  reloads kitty, Hyprland and the bar, which resizes the window a moment later, so `uninstall.sh`
+  waits for the size to hold (`settle_terminal`) before its pacman runs. A stuck pacman shows state
+  `R`, rising CPU time, and its read position at the end of the file it copied (`/proc/PID/fdinfo`).
 - A system file another program owns is changed with a drop-in where one exists
   (`/etc/sddm.conf.d/`, `/etc/systemd/logind.conf.d/`,
   `/etc/systemd/system/plymouth-quit.service.d/`), and a file replaced whole is kept as `.bak`

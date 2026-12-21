@@ -74,6 +74,25 @@ uninstall() {
             "$@"
         fi
     }
+    # Waits until the terminal has kept its size for 2 s (at most 10 s). Unlinking the home folder's
+    # configs makes the terminal, Hyprland and the bar reload, which resizes this window a moment
+    # later; a resize reaching pacman mid-transaction can leave it spinning forever at the first
+    # package with a removal script (seen in a VM: pacman at 100% CPU after copying zsh's). Without
+    # a terminal it doesn't wait.
+    settle_terminal() {
+        local size last waited=0 still=0
+        last=$(stty size </dev/tty 2>/dev/null) || return 0
+        while ((still < 10 && waited < 50)); do
+            sleep 0.2
+            size=$(stty size </dev/tty 2>/dev/null) || return 0
+            if [[ $size == "$last" ]]; then
+                ((still++))
+            else
+                still=0 last=$size
+            fi
+            ((waited++))
+        done
+    }
     # The record's lines of one kind, newest first, without the date: "backup PATH BACKUP" gives
     # "PATH BACKUP"
     logged() { [[ -r $ledger ]] && tac "$ledger" | awk -v kind="$1" '$2 == kind { $1 = ""; $2 = ""; sub(/^ +/, ""); print }'; }
@@ -761,6 +780,7 @@ PY
         run sudo systemctl disable --now cardwired.service
     fi
     if $remove_pkgs; then
+        $dry || settle_terminal
         $numberpad && { run sudo pacman -Rns --noconfirm hyprdori-asus-numberpad || note "Kept the NumberPad's driver."; }
         ((${#pkgs[@]})) && { run sudo pacman -Rnsu --noconfirm "${pkgs[@]}" || note "Kept the packages."; }
     fi
