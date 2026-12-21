@@ -595,6 +595,11 @@ back; packages are removed only if you choose so below."
     if [[ -e /usr/local/bin/browser-theme-policy ]]; then
         run sudo "$bin/hyprdori-browser-theme-setup" --remove
     fi
+    # The drop-in folders install.sh made (no package owns them), where nothing else is in them
+    local dropins
+    for dropins in /etc/sddm.conf.d /etc/systemd/logind.conf.d /etc/systemd/resolved.conf.d; do
+        [[ -d $dropins && -z $(ls -A "$dropins" 2>/dev/null) ]] && run sudo rmdir "$dropins"
+    done
     # The boot menu: plain, or gone with the kernels back in /boot
     if $menu && $remove_limine; then
         local preset base modules
@@ -673,13 +678,17 @@ back; packages are removed only if you choose so below."
     # --- The home folder --------------------------------------------------------------------------
     step "Home folder"
     run systemctl --user disable --now hyprdori-update-check.timer
+    # systemd's record of its last run goes with it
+    local stamps=${XDG_DATA_HOME:-$HOME/.local/share}/systemd/timers
+    run rm -f "$stamps/stamp-hyprdori-update-check.timer"
     if pacman -Q hyprdori-asus-numberpad &>/dev/null; then
         run systemctl --user disable --now hyprdori-asus-numberpad.service
     fi
     # Theme files rendered outside the repo, where they're still what the theme made
-    local rendered
+    local rendered rendered_dirs=()
     while IFS= read -r rendered; do
         run rm -f "$rendered"
+        rendered_dirs+=("${rendered%/*}")
     done < <(PYTHONDONTWRITEBYTECODE=1 python3 -I - "$hyprdori" <<'PY'
 import sys
 from pathlib import Path
@@ -764,9 +773,49 @@ PY
     # The machine's own Hyprland settings (~/.config/hypr/user) are in the clone when
     # ~/.config/hypr was a link to it, which went with the links above
     if $delete_state; then
+        # The shell first (its restarter, then itself): still running, it writes its settings back
+        # after they're deleted. The bar's config is already unlinked.
+        run pkill -u "$USER" -f 'bin/hyprdori-shell' || true
+        run pkill -u "$USER" -x qs || true
+        if ! $dry; then
+            for _ in {1..30}; do
+                pgrep -u "$USER" -x qs >/dev/null || break
+                sleep 0.1
+            done
+        fi
         run rm -rf "$HOME/.config/hyprdori" "$HOME/.local/state/hyprdori" "$HOME/.local/state/quickshell" "$HOME/.local/state/wallpaper" \
             "$HOME/.config/hypr/user" "$hyprdori/hypr/.config/hypr/user"
     fi
+    # zsh's cache, Hyprdori's zsh config's own: its tools' init scripts, links to the plugins
+    run rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+    # herdr's plugins, installed for Hyprdori's herdr config; kept where a config of one's own came
+    # back
+    if [[ ! -e $HOME/.config/herdr/config.toml ]]; then
+        run rm -rf "$HOME/.config/herdr/plugins" "$HOME/.config/herdr/plugins.json" "$HOME/.config/herdr/.plugins.lock"
+    fi
+    # The folders the links and theme files went into, where nothing is left in them, and their
+    # parents up to ~/.config, ~/.local/share and the like, which always stay
+    local -a made=("${rendered_dirs[@]}" "$HOME/.config/systemd/user/timers.target.wants" "$stamps")
+    local package rel dir
+    for package in "${packages[@]}"; do
+        while IFS= read -r -d '' rel; do
+            made+=("$HOME/$rel")
+        done < <(cd "$hyprdori/$package" && find . -mindepth 1 -type d -printf '%P\0')
+    done
+    while IFS= read -r dir; do
+        # from the nearest one still there (systemctl removes an emptied .wants folder itself)
+        while [[ $dir == "$HOME"/?* && ! -e $dir && ! -L $dir ]]; do
+            dir=${dir%/*}
+        done
+        while [[ $dir == "$HOME"/?* && -d $dir && ! -L $dir && -z $(ls -A "$dir" 2>/dev/null) ]]; do
+            case $dir in
+                "$HOME"/.config | "$HOME"/.local | "$HOME"/.local/share | "$HOME"/.local/state | "$HOME"/.cache | "$HOME"/.src) break ;;
+            esac
+            run rmdir "$dir"
+            $dry && break
+            dir=${dir%/*}
+        done
+    done < <(printf '%s\n' "${made[@]}" | awk '{ print gsub("/", "/") "\t" $0 }' | sort -rn | cut -f2- | uniq)
 
     # --- Packages ---------------------------------------------------------------------------------
     step "Packages"

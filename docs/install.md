@@ -122,18 +122,23 @@ Hyprdori's own files where they're known by name, on a machine installed before 
 4. **System files:** logind's lock delay, the Wi-Fi's power saving, the DNS through systemd-resolved
    (NetworkManager writes `/etc/resolv.conf` again; resolved off where Hyprdori turned it on), the
    browsers' color policy, the services masked for an ASUS laptop (power-profiles-daemon) unmasked,
-   `/var/lib/hyprdori`, `/etc/hyprdori`; it asks whether to keep the snapshots.
-5. **Home folder:** the update check's timer, the NumberPad's service, the theme files rendered
-   outside the repo (while they're still what the theme made), Firefox's, Zen's and Thunderbird's
-   theme links and `user.js` block (`hyprdori-mozilla-theme --remove`), Obsidian's Hyprdori theme in
-   its vaults (`hyprdori-obsidian-theme --remove`), the links; the files moved out of their way go
-   back, the login shell goes back; `~/.local/share/hyprdori` goes (each theme's background, live
-   wallpapers' converted copies, which a new install makes again, and the copies of pictures set
-   from elsewhere, whose originals stay; the folders in `backgrounds.json` are yours and never
-   touched); it asks whether to delete Hyprdori's settings and state (the Settings choices, the
-   wallpaper choice, the machine's own Hyprland settings in `~/.config/hypr/user` (in the clone when
-   `~/.config/hypr` was a link to it), `~/.config/hyprdori`, `~/.local/state/hyprdori` with the
-   install logs), kept by default for a new install.
+   `/var/lib/hyprdori`, `/etc/hyprdori`, and the drop-in folders it made once empty
+   (`/etc/sddm.conf.d`, `logind.conf.d`, `resolved.conf.d`); it asks whether to keep the snapshots.
+5. **Home folder:** the update check's timer and systemd's record of its last run, the NumberPad's
+   service, the theme files rendered outside the repo (while they're still what the theme made),
+   Firefox's, Zen's and Thunderbird's theme links and `user.js` block (`hyprdori-mozilla-theme
+   --remove`), Obsidian's Hyprdori theme in its vaults (`hyprdori-obsidian-theme --remove`), the
+   links; the files moved out of their way go back, the login shell goes back;
+   `~/.local/share/hyprdori` goes (each theme's background, live wallpapers' converted copies, which
+   a new install makes again, and the copies of pictures set from elsewhere, whose originals stay;
+   the folders in `backgrounds.json` are yours and never touched); it asks whether to delete
+   Hyprdori's settings and state (the Settings choices, the wallpaper choice, the machine's own
+   Hyprland settings in `~/.config/hypr/user` (in the clone when `~/.config/hypr` was a link to it),
+   `~/.config/hyprdori`, `~/.local/state/hyprdori` with the install logs), kept by default for a new
+   install; deleting them stops the shell first, which would write its settings back. Then zsh's
+   cache (`~/.cache/zsh`, Hyprdori's zsh config's), herdr's plugins (unless a herdr config of one's
+   own came back), and the folders the links and theme files went into, once nothing is left in them
+   (never `~/.config`, `~/.local` and the like themselves).
 6. **Packages:** asked once, kept by default: the ones `install.sh` added, still installed, and the
    NumberPad's driver (`hyprdori-asus-numberpad`, Hyprdori's own package, however it was installed)
    go to `pacman -Rnsu`, which keeps what other packages still need; `limine` only when Limine
