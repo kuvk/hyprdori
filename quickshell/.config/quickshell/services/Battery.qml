@@ -33,6 +33,39 @@ Singleton {
     }
     readonly property real health: battery?.healthSupported ? battery.healthPercentage : -1
 
+    // Charge limit, on an ASUS laptop whose battery has one (the kernel's
+    // charge_control_end_threshold): asusd sets it, as ROG Control Center and `asusctl battery
+    // limit` do, keeps it and sets it again at boot. 20 to 100 %; 0 where there's none. Read when
+    // the battery dropdown opens (readChargeLimit), nothing is polled. Tested only on a ROG Strix
+    // G16.
+    readonly property int chargeLimitMin: 20
+    property int chargeLimit: 0
+    readonly property bool hasChargeLimit: asusd && chargeLimit > 0
+
+    function readChargeLimit(): void {
+        if (asusd && battery)
+            limitFile.reload();
+    }
+
+    function setChargeLimit(percent: int): void {
+        const p = Math.max(chargeLimitMin, Math.min(100, Math.round(percent)));
+        if (!hasChargeLimit || p === chargeLimit)
+            return;
+        chargeLimit = p;
+        Quickshell.execDetached(["busctl", "--system", "set-property", "xyz.ljones.Asusd", "/xyz/ljones", "xyz.ljones.Platform", "ChargeControlEndThreshold", "y", String(p)]);
+    }
+
+    FileView {
+        id: limitFile
+
+        path: root.asusd && root.battery ? `/sys/class/power_supply/${root.battery.nativePath}/charge_control_end_threshold` : ""
+        onLoaded: {
+            const n = parseInt(text());
+            root.chargeLimit = n >= root.chargeLimitMin && n <= 100 ? n : 0;
+        }
+        onLoadFailed: root.chargeLimit = 0
+    }
+
     // Power modes, for the battery dropdown and the OSD. Where asusctl is installed (an ASUS
     // laptop) asusd sets them, and power-profiles-daemon is masked (install.sh, as the ASUS-Linux
     // guide says: the two would fight): the mode is the kernel's platform_profile, which the OSD

@@ -5,11 +5,23 @@ import qs.config
 import qs.components
 import qs.services
 
-// Battery details and power mode (the modes: services/Battery.qml)
+// Battery details, the charge limit where the laptop has one, and power mode (both:
+// services/Battery.qml)
 Dropdown {
     id: root
 
     name: "battery"
+    onShownChanged: if (shown) Battery.readChargeLimit()
+
+    // the limit while dragging, set once the slider rests: one asusd call, not one per step
+    property int pendingLimit: 0
+
+    Timer {
+        id: limitTimer
+
+        interval: 300
+        onTriggered: Battery.setChargeLimit(root.pendingLimit)
+    }
     // the power mode buttons share the width equally, each wide enough for the longest label
     contentWidth: Math.max(340, modes.count * (modeWidth + 20) + (modes.count - 1) * 6 + Theme.padding * 2)
 
@@ -65,6 +77,28 @@ Dropdown {
         Value {
             visible: Battery.health >= 0
             text: `${Math.round(Battery.health)}%`
+        }
+    }
+
+    // Charging stops at the limit, kinder to a battery that's mostly plugged in
+    Separator {
+        visible: Battery.hasChargeLimit
+    }
+
+    SectionLabel {
+        visible: Battery.hasChargeLimit
+        text: "Charge limit"
+        value: `${limitTimer.running ? root.pendingLimit : Battery.chargeLimit}%`
+    }
+
+    SliderRow {
+        visible: Battery.hasChargeLimit
+        value: limitTimer.running ? root.pendingLimit : Battery.chargeLimit
+        to: 100
+        step: 1
+        onMoved: v => {
+            root.pendingLimit = Math.max(Battery.chargeLimitMin, Math.round(v));
+            limitTimer.restart();
         }
     }
 
