@@ -28,10 +28,20 @@ Row {
             "Boot screens": Icons.reboot
         })
     readonly property var entry: toplevel && !shellWindow ? DesktopEntries.heuristicLookup(toplevel.appId) : null
+    // Hyprland's view of the same window: a workspace with no windows leaves the last one
+    // activated, so the title shows only while its window is on the workspace in view (or on a
+    // special workspace, shown over it while that window has focus)
+    readonly property HyprlandToplevel hyprWindow: Hyprland.activeToplevel
+    readonly property bool inView: {
+        const ws = hyprWindow?.workspace;
+        if (!hyprWindow)
+            return false;
+        return !ws || ws === Hyprland.focusedWorkspace || ws.name.startsWith("special");
+    }
 
     property bool shown: true
 
-    visible: shown && toplevel !== null && toplevel.activated && Hyprland.focusedMonitor?.name === screen?.name
+    visible: shown && toplevel !== null && toplevel.activated && inView && Hyprland.focusedMonitor?.name === screen?.name
     spacing: Theme.barTitleSpacing
     leftPadding: Theme.barTitleSpacing
 

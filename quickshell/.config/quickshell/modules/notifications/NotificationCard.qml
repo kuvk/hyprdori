@@ -109,12 +109,18 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                const def = root.notification.actions.find(a => a.identifier === "default");
+                // the default action can close the notification, and this card with it: what
+                // closing needs is taken first
+                const notification = root.notification, popup = root.popup;
+                const def = notification.actions.find(a => a.identifier === "default");
                 if (def) {
                     Panels.closeAll();
                     def.invoke();
                 }
-                root.close();
+                if (popup)
+                    Notifs.dismissPopup(notification);
+                else if (notification)
+                    notification.dismiss();
             }
         }
 
